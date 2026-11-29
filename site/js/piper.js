@@ -163,6 +163,10 @@ export class PiperSpeaker extends Speaker {
   usesForegroundAudio() { return shouldUseAudioElement(this.opts); }
   play() {
     if (!this.queue.length) return false;
+    // already starting or playing: a second play() (Media Session 'play', a double tap, a re-entrant
+    // playbackState change) must not open another BufferSource / <audio> of the same chunk – that was
+    // heard as two voices in unison, a little apart, including during ordinary read-aloud (1.0.241).
+    if (this.state === 'playing') return true;
     if (!this.usesForegroundAudio()) this.ctx(); // created/resumed inside the user's click; skipped for the iOS <audio> path
     this.state = 'playing'; this.onState?.('playing');
     this.mediaSession(true);
@@ -195,6 +199,9 @@ export class PiperSpeaker extends Speaker {
     if (globalThis.__piperLog) globalThis.__piperLog.push({ text: q.text, ipa: m.ipa, ms: m.ms, sec: m.audio.length / m.sampleRate, gender: ['female', 'deep', 'natural'].includes(this.opts.voiceGender) ? this.opts.voiceGender : 'male', havara: this.opts.havara || 'israeli', pitch: this.opts.pitch || 0, f0: f0Stats(m.audio, m.sampleRate).mean });
   }
   playPcm(m, pad, token) {
+    // always release whatever is already coming out of the speaker before starting the new chunk
+    try { this.src?.stop(); } catch { /* not started or already stopped */ }
+    this.src = null;
     if (this.usesForegroundAudio()) {
       const samples = pad ? new Float32Array(m.audio.length + pad) : m.audio;
       if (pad) samples.set(m.audio, 0);
@@ -203,6 +210,7 @@ export class PiperSpeaker extends Speaker {
       this.audioUrl = URL.createObjectURL(blob);
       const el = this.ensureAudioEl();
       el.onended = null;
+      try { el.pause(); } catch { /* not playing */ }
       el.src = this.audioUrl;
       el.onended = () => { if (this.token !== token || this.state !== 'playing') return; this.advanceFromChunk(null); };
       const p = el.play();

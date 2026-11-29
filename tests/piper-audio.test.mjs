@@ -121,3 +121,51 @@ test('WebAudio path is used when the hook is false, even with lockscreen', () =>
   delete globalThis.AudioContext;
   PiperSpeaker.ac = null;
 });
+
+test('1.0.241: playPcm stops a previous Web Audio source before starting the next', () => {
+  globalThis.__piperUseAudioEl = false;
+  const events = [];
+  const ac = {
+    state: 'running',
+    resume: async () => {},
+    createBuffer(ch, len, rate) { return { length: len, sampleRate: rate, copyToChannel() {} }; },
+    createBufferSource() {
+      const rec = { buffer: null, connect() {}, start() { events.push({ typ: 'start', rec }); }, stop() { events.push({ typ: 'stop', rec }); }, onended: null };
+      return rec;
+    },
+    destination: {},
+  };
+  globalThis.AudioContext = function () { return ac; };
+  const s = new PiperSpeaker({});
+  s.opts = { lockscreen: true, rate: 1 };
+  s.state = 'playing';
+  PiperSpeaker.ac = ac;
+  const a = s.token = Symbol();
+  s.playPcm({ audio: new Float32Array(8).fill(0.1), sampleRate: 16000 }, 0, a);
+  const first = s.src;
+  const b = s.token = Symbol();
+  s.playPcm({ audio: new Float32Array(8).fill(0.2), sampleRate: 16000 }, 0, b);
+  assert.equal(events.filter(e => e.typ === 'start').length, 2);
+  assert.ok(events.some(e => e.typ === 'stop' && e.rec === first), 'first source must be stopped');
+  const stopAt = events.findIndex(e => e.typ === 'stop' && e.rec === first);
+  const secondStart = events.findIndex(e => e.typ === 'start' && e.rec === s.src);
+  assert.ok(stopAt >= 0 && secondStart > stopAt, 'stop the first source before the second starts');
+  delete globalThis.__piperUseAudioEl;
+  delete globalThis.AudioContext;
+  PiperSpeaker.ac = null;
+});
+
+test('1.0.241: play() while already playing does not start a second pipeline', () => {
+  const s = new PiperSpeaker({});
+  s.opts = { voiceGender: 'deep', variant: 'full' };
+  s.queue = [{ si: 0, text: 'א', gap: 0, frac: 0 }];
+  s.state = 'playing';
+  s.token = Symbol();
+  s.src = { stop() {} };
+  let called = 0;
+  s.speakCurrent = () => { called++; };
+  s.mediaSession = () => { called += 10; };
+  assert.equal(s.play(), true);
+  assert.equal(s.state, 'playing');
+  assert.equal(called, 0, 'must not re-enter speakCurrent / mediaSession');
+});

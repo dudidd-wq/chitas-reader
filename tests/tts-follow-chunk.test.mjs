@@ -107,7 +107,7 @@ test('t362u: ttsSpeakSize defaults to mid; bad values sanitize to mid', () => {
 
 test('t362u: source keeps frozen pins and adds the size control next to the highlight toggle', () => {
   const sw = fs.readFileSync(new URL('../site/sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /VERSION = '1\.0\.240'/);
+  assert.match(sw, /VERSION = '1\.0\.(24[0-9]|2[5-9]\d|[3-9]\d\d)'/);  // 1.0.240+ (feature shipped in 240)
   assert.match(sw, /'js\/tts-live-hl\.js'/);
   const app = fs.readFileSync(new URL('../site/js/app.js', import.meta.url), 'utf8');
   assert.match(app, /הגדלת הטקסט המוקרא/);

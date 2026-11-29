@@ -104,9 +104,12 @@ export function psola(x, sr, ratio, { time = 1, track } = {}) {
   // repeats/skips their waveform even though their pitch must not change. Interpolated voicing gives
   // a 10 ms crossfade at voiced boundaries, with an original-signal fallback at uncovered edges.
   const { f0, hop, offset } = track;
+  // When time ≠ 1, do not interpolate x[i/time] for unvoiced frames: that is a resample and raises/lowers
+  // frequencies by 1/time (preview shrink, Codex r3). Use spectrum-preserving OLA, which is meant for noise.
+  const unv = Math.abs(time - 1) > 1e-6 ? stretchOla(x, outLen, x.length / outLen, sr) : null;
   for (let i = 0; i < outLen; i++) {
     const t = Math.min(x.length - 1, i / time), j = Math.floor(t), frac = t - j;
-    const original = x[j] * (1 - frac) + x[Math.min(x.length - 1, j + 1)] * frac;
+    const original = unv ? unv[i] : x[j] * (1 - frac) + x[Math.min(x.length - 1, j + 1)] * frac;
     const f = Math.max(0, Math.min(f0.length - 1, (t - offset) / hop));
     const k = Math.floor(f), u = f - k;
     const voiced = (f0[k] > 0 ? 1 - u : 0) + (f0[Math.min(f0.length - 1, k + 1)] > 0 ? u : 0);
@@ -211,5 +214,32 @@ export const timbreFor = (gender, pitch = 0) => {
  *  Applied with the same formant-preserving PSOLA as the male timbre, so speed and duration stay the same. */
 export const PITCH_MIN = -6, PITCH_MAX = 6, PITCH_STEP = 0.5;
 export const clampPitch = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(PITCH_MIN, Math.min(PITCH_MAX, Math.round(n / PITCH_STEP) * PITCH_STEP)) || 0 : 0; };
+/** 1.0.241: which short preview file to play, and which single maleTimbre pass (if any) to apply.
+ *  At pitch 0 the pre-rendered sample of that choice is played as-is. When the slider is not 0, male/deep/female
+ *  start from the unshifted female sample and apply timbreFor(kind, pitch) once (same as live speech). A second
+ *  PSOLA pass on an already-shifted male/deep sample was an audible chorus/echo. Havara previews stay on their
+ *  own files (already the default male timbre) and only apply the slider. */
+export const previewSource = (kind, pitch = 0) => {
+  const p = clampPitch(pitch);
+  if (String(kind).startsWith('havara-')) return { url: `voice-samples/${kind}.mp3`, timbre: p ? { semitones: p, formant: 1 } : null };
+  if (!p) return { url: `voice-samples/${kind}.mp3`, timbre: null };
+  const url = `voice-samples/${kind === 'natural' ? 'natural' : 'female'}.mp3`;
+  return { url, timbre: timbreFor(kind, p) };
+};
+/** Apply a preview timbre to an already-recorded buffer, keeping the input duration, pitch and formants.
+ *  Live speech first synthesises `formant` times faster (phonetic tempo, same F0/formants), then maleTimbre
+ *  lengthens by 1/formant. A recorded file is already at normal tempo, so maleTimbre is applied first (correct
+ *  pitch and formants, longer buffer) and then a formant-preserving PSOLA time-stretch restores duration.
+ *  Do not pre-shorten by resampling (Codex r2): that raises every frequency and cancels the formant shift.
+ *  The shrink uses psola ratio 1 with a lower F0 floor (40 Hz) so notes already lowered by maleTimbre stay voiced,
+ *  and psola's unvoiced mix uses OLA rather than interpolating x[i/time] (Codex r3; that raised unvoiced spectra
+ *  and low notes the default 70 Hz tracker missed). Live maleTimbre still uses psola at time=1 (unchanged). */
+export function applyPreviewTimbre(x, sr, timbre) {
+  if (!timbre || !x.length) return x;
+  const y = maleTimbre(x, sr, timbre);
+  const f = timbre.formant > 0 && timbre.formant < 1 ? timbre.formant : 1;
+  if (f >= 1) return y;
+  return psola(y, sr, 1, { time: f, track: estimateF0(y, sr, { fmin: 40 }) });
+}
 /** Web Speech (device voice): utterance.pitch is 0…2 with 1 = the voice's own; one semitone ≈ ×2^(1/12) as a rough mapping. */
 export const webPitch = v => Math.max(0.5, Math.min(2, 2 ** (clampPitch(v) / 12)));

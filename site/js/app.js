@@ -14,7 +14,7 @@ import { divineNamesForParts } from './divine-tts.js';
 import { resolveSaidEngine, speechForSegment } from './tts-said.js';
 import { shouldFollow, nextPauseUntil, sanitizeSpeakSize, prepareFollowChunks, applyHlNow, clearHlNow, letterBudget, cloneWithoutFollowChunks } from './tts-live-hl.js';
 import { addWrongReport, loadWrongReports, removeWrongReport, clearWrongReports, renderWrongHtml, downloadWrongJson, importWrongJson } from './tts-wrong.js';
-import { maleTimbre, clampPitch, PITCH_MIN, PITCH_MAX, PITCH_STEP } from './voice-pitch.js';
+import { applyPreviewTimbre, clampPitch, previewSource, PITCH_MIN, PITCH_MAX, PITCH_STEP } from './voice-pitch.js';
 import { PiperSpeaker, piperSupported, voiceStatus, installVoice, removeVoice, voiceBytes, voiceMissingBytes, modelFor, mb } from './piper.js';
 import { storageEstimate, storagePersisted, spaceWarning, spaceWarningText, voiceEvicted, persistStatusText, EVICTED_TEXT, DELETE_CONFIRM } from './voice-ux.js';
 import { VOICE_FILES } from './voice-files.js';
@@ -757,18 +757,28 @@ function qvForm() {
   </fieldset>`;
 }
 // a short pre-recorded sample (site/voice-samples/, ~40KB, fetched only on the click); 1.0.92: with the manual pitch applied
-let sample = null, sampleCtx = null;
-async function playSample(url) {
+// 1.0.241: one PSOLA pass from the unshifted base (previewSource); a generation token drops stale clicks so two
+// overlapping "שמע דוגמה" requests cannot play at once (a delayed second start sounded like two voices in unison).
+let sample = null, sampleCtx = null, sampleGen = 0;
+async function playSample(kind) {
+  const gen = ++sampleGen;
   try { sample?.pause?.(); sample?.stop?.(); } catch { /* ended */ }
-  const p = clampPitch(prefs.ttsPitch), fail = () => toast('לא ניתן להשמיע את הדוגמה (אין חיבור?)');
-  if (!p) { sample = new Audio(url); sample.play().catch(fail); return; }
+  sample = null;
+  const { url, timbre } = previewSource(kind, prefs.ttsPitch);
+  const fail = () => { if (gen === sampleGen) toast('לא ניתן להשמיע את הדוגמה (אין חיבור?)'); };
+  if (!timbre) { if (gen !== sampleGen) return; const a = new Audio(url); sample = a; a.play().catch(fail); return; }
   try {
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext; sampleCtx ||= new AC();
     if (sampleCtx.state === 'suspended') sampleCtx.resume().catch(() => {});
     const buf = await sampleCtx.decodeAudioData(await (await fetch(url)).arrayBuffer());
-    const y = maleTimbre(buf.getChannelData(0).slice(), buf.sampleRate, { semitones: p, formant: 1 });
+    if (gen !== sampleGen) return;
+    const y = applyPreviewTimbre(buf.getChannelData(0).slice(), buf.sampleRate, timbre);
+    if (gen !== sampleGen) return;
     const out = sampleCtx.createBuffer(1, y.length, buf.sampleRate); out.getChannelData(0).set(y);
-    const src = sampleCtx.createBufferSource(); src.buffer = out; src.connect(sampleCtx.destination); src.start(); sample = src;
+    const src = sampleCtx.createBufferSource(); src.buffer = out; src.connect(sampleCtx.destination);
+    if (gen !== sampleGen) return;
+    sample = src; src.start();
+    if (gen !== sampleGen) { try { src.stop(); } catch { /* stopped */ } if (sample === src) sample = null; }
   } catch { fail(); }
 }
 async function bindQv(root) {
@@ -794,7 +804,7 @@ async function bindQv(root) {
     }
     if (note) { note.textContent = extras.join(' '); note.hidden = !extras.length; }
   };
-  root.querySelectorAll('.qv-prev').forEach(b => { b.onclick = () => playSample(`voice-samples/${b.dataset.v}.mp3`); });
+  root.querySelectorAll('.qv-prev').forEach(b => { b.onclick = () => playSample(b.dataset.v); });
   const pin = root.querySelector('#qv-pitch-in'), pout = root.querySelector('#o-pitch'), preset = root.querySelector('#qv-pitch-reset');
   const showPitch = v => { if (pout) pout.textContent = pitchText(v); pin?.setAttribute('aria-valuetext', pitchText(v)); if (preset) preset.disabled = !v; };
   if (pin) pin.addEventListener('change', () => R.speaker?.setPitch?.(prefs.ttsPitch));   // on release: the running chunk is said again

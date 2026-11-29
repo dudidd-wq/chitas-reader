@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { TIMBRES, timbreFor, clampPitch, webPitch, f0Stats, PITCH_MIN, PITCH_MAX, PITCH_STEP } from '../site/js/voice-pitch.js';
+import { TIMBRES, timbreFor, maleTimbre, clampPitch, previewSource, applyPreviewTimbre, webPitch, f0Stats, PITCH_MIN, PITCH_MAX, PITCH_STEP } from '../site/js/voice-pitch.js';
 import { nodeVoice } from '../tools/voice-synth.mjs';
 import { serve, launch, pageWith, CHROME } from './helpers.mjs';
 
@@ -21,10 +21,36 @@ test('1.0.92: offset 0 is exactly the old timbre of every voice; offsets add sem
   assert.equal(Object.is(clampPitch(-0.1), -0), false);
   assert.equal(webPitch(0), 1); assert.ok(Math.abs(webPitch(6) - 2 ** 0.5) < 1e-9); assert.ok(Math.abs(webPitch(-6) - 2 ** -0.5) < 1e-9);
 });
+test('1.0.241: previewSource plays the baked file at pitch 0 and applies one combined timbre pass from the unshifted base otherwise', () => {
+  assert.deepEqual(previewSource('deep', 0), { url: 'voice-samples/deep.mp3', timbre: null });
+  assert.deepEqual(previewSource('male', 0), { url: 'voice-samples/male.mp3', timbre: null });
+  assert.deepEqual(previewSource('female', 0), { url: 'voice-samples/female.mp3', timbre: null });
+  assert.deepEqual(previewSource('natural', 0), { url: 'voice-samples/natural.mp3', timbre: null });
+  assert.deepEqual(previewSource('deep', -3), { url: 'voice-samples/female.mp3', timbre: { semitones: -11, formant: 0.82 } });
+  assert.deepEqual(previewSource('male', 2), { url: 'voice-samples/female.mp3', timbre: { semitones: -4, formant: 0.88 } });
+  assert.deepEqual(previewSource('female', -3), { url: 'voice-samples/female.mp3', timbre: { semitones: -3, formant: 1 } });
+  assert.deepEqual(previewSource('natural', -2.5), { url: 'voice-samples/natural.mp3', timbre: { semitones: -2.5, formant: 1 } });
+  assert.deepEqual(previewSource('havara-chabad', 0), { url: 'voice-samples/havara-chabad.mp3', timbre: null });
+  assert.deepEqual(previewSource('havara-israeli', -3), { url: 'voice-samples/havara-israeli.mp3', timbre: { semitones: -3, formant: 1 } });
+  // must not be a second pass on the already-shifted deep/male sample
+  assert.notEqual(previewSource('deep', -3).url, 'voice-samples/deep.mp3');
+  assert.notEqual(previewSource('male', -3).url, 'voice-samples/male.mp3');
+});
 test('1.0.92: stored, validated, default 0; version bumped; previews still files; device voice only gets pitch when moved', () => {
   const store = read('site/js/store.js'); assert.match(store, /ttsPitch: 0/); assert.match(store, /prefs\.ttsPitch = clampPitch\(prefs\.ttsPitch\)/);
   assert.match(read('site/sw.js'), /VERSION = '1\.0\.(9[2-9]|[1-9]\d\d)'/);
   assert.match(read('site/js/tts.js'), /if \(clampPitch\(this\.opts\.pitch\)\) u\.pitch = webPitch/);
+  const app = read('site/js/app.js');
+  assert.match(app, /previewSource\(kind, prefs\.ttsPitch\)/);
+  assert.match(app, /sampleGen/);
+  assert.match(app, /if \(gen !== sampleGen\) return/);
+  assert.match(app, /playSample\(b\.dataset\.v\)/);
+  assert.doesNotMatch(app, /playSample\(`voice-samples\/\$\{b\.dataset\.v\}\.mp3`\)/);
+  assert.doesNotMatch(app, /maleTimbre\([^)]*semitones: p, formant: 1\)/);
+  assert.match(app, /applyPreviewTimbre\(/);
+  assert.doesNotMatch(app, /maleTimbre\(buf\.getChannelData/);
+  assert.doesNotMatch(app, /import \{ maleTimbre/);
+
 });
 test('1.0.92: in Node the four voices move by the offset and keep their duration (no added latency)', { timeout: 180000 }, async () => {
   const T = 'שָׁלוֹם, זֶה הַקּוֹל שֶׁיַּקְרִיא אֶת הַשִּׁעוּר, וְהוּא צִוָּה עַל יִשְׂרָאֵל.';
@@ -80,7 +106,11 @@ test('1.0.92 browser: the local voice reads with the offset, and the preview pla
     await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-st');
     assert.equal(await p.$eval('#qv-pitch-in', e => e.value), '2');
     await p.click('.qv-prev[data-v=male]'); await p.waitForTimeout(1500);
-    assert.ok(log.some(x => x.includes('/voice-samples/male.mp3')), 'preview fetched');
+    assert.ok(log.some(x => x.includes('/voice-samples/female.mp3')), 'shifted male preview fetched from unshifted base');
+    assert.ok(!log.some(x => x.includes('/voice-samples/male.mp3')), 'must not re-shift the already-male sample');
+    await p.click('.qv-prev[data-v=deep]'); await p.waitForTimeout(1500);
+    assert.ok(log.some(x => x.includes('/voice-samples/female.mp3')), 'shifted deep preview also from female base');
+    assert.ok(!log.some(x => x.includes('/voice-samples/deep.mp3')), 'must not re-shift the already-deep sample');
     await p.click('#qv-dl');
     await p.waitForFunction(() => /מותקן במכשיר/.test(document.querySelector('#qv-st').textContent), null, { timeout: 150000 });
     await p.goto(srv.url + '#/r/hayomyom/2026-11-09'); await p.waitForSelector('#rc .seg');
@@ -91,4 +121,61 @@ test('1.0.92 browser: the local voice reads with the offset, and the preview pla
     assert.equal(await p.evaluate(() => window.__spoken.length), 0);
     assert.deepEqual(p.errors, []);
   } finally { await b.close(); srv.close(); }
+});
+
+test("1.0.241: applyPreviewTimbre keeps duration, requested pitch and formants on a recorded buffer", () => {
+  const sr = 16000, n = 32000, f0 = 180;
+  const x = Float32Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * f0 * i / sr) * 0.2);
+  const want = (semi, base = f0) => base * 2 ** (semi / 12);
+  const mid = (a, opts) => f0Stats(a.subarray(4000, a.length - 4000), sr, opts).mean;
+  const cases = [
+    ['deep', -3, want(-11)],
+    ['male', 2, want(-4)],
+    ['female', -3, want(-3)],
+    ['natural', -2.5, want(-2.5)],
+  ];
+  for (const [kind, pitch, exp] of cases) {
+    const y = applyPreviewTimbre(x, sr, timbreFor(kind, pitch));
+    const raw = maleTimbre(x, sr, timbreFor(kind, pitch));
+    assert.ok(Math.abs(y.length / n - 1) < 0.03, `${kind} duration ${y.length}/${n}`);
+    const got = mid(y), rawF0 = mid(raw);
+    assert.ok(Math.abs(got / exp - 1) < 0.03, `${kind} F0 ${got} vs ${exp}`);
+    assert.ok(Math.abs(rawF0 / exp - 1) < 0.03, `${kind} maleTimbre F0 ${rawF0} vs ${exp}`);
+  }
+  // Codex r3: notes that fall below the default ~70 Hz tracker, and unvoiced noise, must not be sharpened by 1/formant
+  const low = Float32Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * 120 * i / sr) * 0.2);
+  const deepLow = applyPreviewTimbre(low, sr, timbreFor('deep', -3));
+  const deepRaw = maleTimbre(low, sr, timbreFor('deep', -3));
+  const expLow = want(-11, 120);
+  const opt = { fmin: 40 };
+  assert.ok(Math.abs(deepLow.length / n - 1) < 0.03, `deep-low duration ${deepLow.length}/${n}`);
+  assert.ok(Math.abs(mid(deepRaw, opt) / expLow - 1) < 0.03, `deep-low maleTimbre F0 ${mid(deepRaw, opt)} vs ${expLow}`);
+  assert.ok(Math.abs(mid(deepLow, opt) / expLow - 1) < 0.04, `deep-low preview F0 ${mid(deepLow, opt)} vs ${expLow}`);
+
+  let seed = 1234567;
+  const rnd = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return seed / 0x100000000; };
+  const noise = new Float32Array(n);
+  for (let k = 0; k < 240; k++) {
+    const freq = 2400 + 1200 * rnd(), ph = 2 * Math.PI * rnd();
+    for (let i = 0; i < n; i++) noise[i] += 0.004 * Math.sin(2 * Math.PI * freq * i / sr + ph);
+  }
+  const centroid = (a, lo = 1800, hi = 5000) => {
+    const seg = a.subarray(4000, 12000), N = seg.length;
+    let num = 0, den = 0;
+    for (let f = lo; f <= hi; f += 10) {
+      let re = 0, im = 0;
+      for (let i = 0; i < N; i++) {
+        const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N), ang = 2 * Math.PI * f * i / sr;
+        re += w * seg[i] * Math.cos(ang); im += w * seg[i] * Math.sin(ang);
+      }
+      const e = re * re + im * im; num += f * e; den += e;
+    }
+    return num / den;
+  };
+  const rawN = maleTimbre(noise, sr, timbreFor('deep', -3));
+  const prevN = applyPreviewTimbre(noise, sr, timbreFor('deep', -3));
+  const cRaw = centroid(rawN), cPrev = centroid(prevN);
+  assert.ok(Math.abs(cPrev / cRaw - 1) < 0.08, `unvoiced centroid ${cPrev} vs maleTimbre ${cRaw}`);
+  assert.ok(cPrev / cRaw < 1.12, `unvoiced must not jump toward 1/formant (${cPrev} / ${cRaw})`);
+  assert.equal(applyPreviewTimbre(x, sr, null).length, n);
 });
