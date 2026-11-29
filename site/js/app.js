@@ -2349,6 +2349,7 @@ function ttsSegments() {
   // 1.0.101: every source uses pauseChunks (0.18 s / 0.38 s). 1.0.96 introduced this for Gemara.
   // 1.0.90: Kaddish paragraphs of the siddur are skipped by the read-aloud when the reader chose so; they stay on screen
   const skipK = R.doc.siddur && prefs.siddurKaddish === 'skip' ? new Set(R.doc.blocks.filter(b => b.kaddish).map(b => String(b.id))) : null;
+  const lessonVerses = (R.doc?.blocks || []).filter(b => b.src === 'tanakh' && b.text).map(b => b.text);
   return R.segs.map(s => {
     if (skipK?.has(s.dataset.id)) return { el: s, parts: [], cites: [], acc: null, accParts: [], primaryParts: [], kaddish: true };
     const srcBlock = allById.get(s.dataset.id);
@@ -2389,7 +2390,7 @@ function ttsSegments() {
     if (prefs.ttsRashi) s.querySelectorAll('.rashi p').forEach((rp, i) => {
       const raw = block?.subSay?.[i];
       const rpSrc = cloneWithoutFollowChunks(rp) || rp;
-      const speech = fillUnvocalFromVerse(raw || vowelHeadword(rpSrc.innerHTML, verseSpeech), verseSpeech);
+      const speech = fillUnvocalFromVerse(raw || vowelHeadword(rpSrc.innerHTML, verseSpeech), verseSpeech, lessonVerses);
       pushPart(speech, raw || null, !!raw, wrapHost(rp, `s${s.dataset.id}-r${i}`), baseNames[ni++]);
     });
     if (sbv) pushPart(sbv, sbv, true, null, baseNames[ni++]);

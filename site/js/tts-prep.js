@@ -372,13 +372,79 @@ export function ambiguousAbbr(sk, words, i, opt, out) {
   return null;
 }
 
+const RASHI_PREV_BOOK = /^(בראשית|שמות|ויקרא|במדבר|דברים|יהושע|שופטים|שמואל|מלכים|ישעיה|ישעיהו|ירמיה|ירמיהו|יחזקאל|הושע|יואל|עמוס|עובדיה|יונה|מיכה|נחום|חבקוק|צפניה|חגי|זכריה|מלאכי|תהילים|תהלים|משלי|איוב|שיר|רות|איכה|קהלת|אסתר|דניאל|עזרא|נחמיה|דברי|שם|דף|פסוק|פרק|סימן|עמוד|משנה|הלכה|מכות|שבת|פסחים|זבחים|נדה|קידושין|סנהדרין|בכורות|סוטה|מנחות|יבמות|כתובות|חולין|עירובין|גיטין|תענית|מגילה|ברכות|מציעא|קמא|בתרא|ב"מ|ב"ק|ב"ב|סנה'|פסח'|יומא|הוריות|ערכין|תמורה|כריתות|מעילה|תמיד|מדות|קינים|עדיות|אבות|כלים|אהלות|נגעים|פרה|טהרות|מקואות|מכשירין|זבים|עוקצין|ירמ'|ישע'|תה'|דב'|שמ"א|שמ"ב|מל"א|מל"ב)$/;
+// Known cited works (books, tractates, midrashim, unit words). Used so running
+// מ"א / ס"א / נ"א do not fire immediately after a source title. A generic
+// "any 3+ letter word" test is NOT used here: it would treat prose (ויש, במצחו)
+// as a title and swallow midrash/variant expansions.
+function isCiteSourcePrev(pv) {
+  if (!pv) return false;
+  return RASHI_PREV_BOOK.test(pv) || CITE_UNIT.test(pv) || CITE_FIRST.has(pv);
+}
+// For מ"א = מלכים, also treat an unknown 3+ letter Hebrew title as a source
+// (שבועות / סוכה and any tractate not yet listed), but not intro verbs.
+function isBookAbbrPrev(pv) {
+  if (isCiteSourcePrev(pv)) return true;
+  if (!pv) return false;
+  if (CITE_INTRO.test(pv) || /^(וכן|כן|כמו|כדכתיב|דכתיב|שנאמר|כתיב|וכתיב|אומר|ואומר|וגו)$/.test(pv)) return false;
+  return /^[א-ת]{3,}$/.test(pv);
+}
+
+
 export function contextAbbr(words, i, opt = {}) {
   const w = words[i];
+  const near = dir => { for (let j = i + dir; j >= 0 && j < words.length; j += dir) if (words[j] && !/^\s+$/.test(words[j])) return words[j]; return ''; };
+  const norm = x => skeleton(x || '').replace(/״/g, '"').replace(/׳/g, "'").replace(/^[([]+/, '').replace(/[.,:;)\]]+$/, '');
+  const isNumEarly = x => /^[\u05D0-\u05EA]{1,3}["'][\u05D0-\u05EA]?$/.test(x) && !ABBR.has(x) && !ABBR_112.has(x) && !!splitNumeral(x) && !splitNumeral(x).pre;
+  // In Rashi on the Chumash, common abbreviations are expanded for speech only
+  // (Wikisource "רש״י מנוקד על המקרא", Wikipedia List of Hebrew abbreviations, and
+  // this app's Torah-Rashi corpus). Ambiguous tokens are left unexpanded rather than guessed.
+  // מ"א / מִ"אַ is מִדְרַשׁ אַגָּדָה, except the book מלכים א׳ or the number 41 after a book / דף / פסוק.
+  if (opt.unit === 'chumash') {
+    const sk0 = norm(w);
+    const pv0 = norm(near(-1)), nx0 = norm(near(1));
+    const lead0 = String(w || '').match(/^[^\u05D0-\u05EA]*/)?.[0] || '';
+    const punct0 = String(w || '').match(/[.,:;)\]]+$/)?.[0] || '';
+    const outCh = form => lead0 + form + punct0;
+    const pref = (p, form) => (p ? withPrefix(p, form) : form);
+    const citePrev = isCiteSourcePrev(pv0);
+    const ma = /^(ו)?מ"א$/.exec(sk0);
+    if (ma && !citePrev && !isNumEarly(nx0) && !countedNoun(nx0, 41)) return outCh(pref(ma[1], 'מִדְרַשׁ אַגָּדָה'));
+    const mes = /^(ו|ב|וב|ל|מ)?מע"ש$/.exec(sk0);
+    if (mes) return outCh(pref(mes[1], 'מַעֲשֵׂר שֵׁנִי'));
+    const esh = /^(ו|ב|וב)?ע"ש$/.exec(sk0);
+    if (esh) return outCh(pref(esh[1], 'עַל שֵׁם'));
+    const ek = /^(ו)?ע"כ$/.exec(sk0);
+    if (ek) {
+      if (/^(ברש"י|רש"י|פרש"י|תרגום)$/.test(pv0) || /^(ברש"י|רש"י|פרש"י|תרגום)$/.test(nx0)) return outCh(pref(ek[1], 'עַד כָּאן'));
+      if (/^המקרא/.test(nx0)) return outCh(pref(ek[1], 'עַל כָּרְחֲךָ'));
+      return w; // do not fall through to the global עַל כֵּן
+    }
+    const loaz = /^(ו)?בלע"ז$/.exec(sk0);
+    if (loaz) return outCh(pref(loaz[1], 'בְּלַעַז'));
+    const leaz = /^(ו)?לע"ז$/.exec(sk0);
+    if (leaz) {
+      if (/לשון/.test(pv0)) return outCh(pref(leaz[1], 'לַעַז'));
+      return outCh(leaz[1] ? withPrefix(leaz[1], 'לַעֲבוֹדָה זָרָה') : 'לַעֲבוֹדָה זָרָה');
+    }
+    const at = /^(ו)?א"ת$/.exec(sk0);
+    if (at && !/^ב"ש$/.test(nx0)) return outCh(pref(at[1], 'אִם תֹּאמַר'));
+    const tk = /^(ו)?ת"כ$/.exec(sk0);
+    if (tk) return outCh(pref(tk[1], 'תּוֹרַת כֹּהֲנִים'));
+    const sa = /^(ו)?ס"א$/.exec(sk0);
+    if (sa) {
+      if (citePrev) { /* citation / folio: leave for numeralReading */ }
+      else if (nx0 && !isNumEarly(nx0) && !countedNoun(nx0, 61) && !/^ע"[אב]$/.test(nx0)) return outCh(pref(sa[1], 'סְפָרִים אֲחֵרִים'));
+      else if (!citePrev && !countedNoun(nx0, 61) && !isNumEarly(nx0)) return w; // block סִטְרָא אָחֳרָא
+    }
+    const na = /^(ו)?נ"א$/.exec(sk0);
+    if (na && !citePrev && !/גימטרי/.test(pv0) && nx0 && !isNumEarly(nx0) && !countedNoun(nx0, 51) && !/^ע"[אב]$/.test(nx0) && /[\u05D0-\u05EA]{2,}/.test(nx0.replace(/["']/g, ''))) {
+      return outCh(pref(na[1], 'נוּסָח אַחֵר'));
+    }
+  }
   // (letter-name chapters after ס״פ / ר״פ – ר״פ צדי – reviewed 9.2 in round 3: not deployed; such a ר״פ stays as in 1.0.110)
   const m = /^([^\u05D0-\u05EA]*)([\u05D0-\u05EA]+["״][\u05D0-\u05EA])([.,:;)\]]*)$/.exec(w || '');
   if (!m || /[\u0591-\u05C7]/.test(w)) return null;
-  const near = dir => { for (let j = i + dir; j >= 0 && j < words.length; j += dir) if (words[j] && !/^\s+$/.test(words[j])) return words[j]; return ''; };
-  const norm = x => skeleton(x || '').replace(/״/g, '"').replace(/׳/g, "'").replace(/^[([]+/, '').replace(/[.,:;)\]]+$/, '');
   const sk = norm(m[2]), nx = norm(near(1)), pv = norm(near(-1)), out = s => m[1] + s + m[3];
   const amb = ambiguousAbbr(sk, words, i, opt, out);
   if (amb !== null) return amb;
@@ -407,6 +473,16 @@ export function contextAbbr(words, i, opt = {}) {
   const yg = /^([ובדלמשה]*)י"ג$/.exec(sk);
   if (yg && (nx === 'ת"ד' || nx === 'מדה"ר')) { const nw = numberWords(13, nx === 'ת"ד' ? 'm' : 'f'); return out(yg[1] ? withPrefix(yg[1], nw) : nw); }
   if (/^[ובדלמשה]*י"ג$/.test(pv)) { if (sk === 'ת"ד') return out('תִּיקּוּנֵי דִּ֫יקְנָא'); if (sk === 'מדה"ר') return out('מִדּוֹת הָרַחֲמִים'); }
+  // Rashi book abbreviations: מ״א = מלכים א׳ only when it is the book name (followed by a
+  // chapter numeral, and not after a book / tractate / דף / פסוק, where מ״א is chapter 41).
+  const BOOK_ABBR = {
+    'מ"א': 'מְלָכִים אָלֶף', 'מ"ב': 'מְלָכִים בֵּית',
+    'ש"א': 'שְׁמוּאֵל אָלֶף', 'ש"ב': 'שְׁמוּאֵל בֵּית',
+    'דה"א': 'דִּבְרֵי הַיָּמִים אָלֶף', 'דה"ב': 'דִּבְרֵי הַיָּמִים בֵּית',
+    'דהי"א': 'דִּבְרֵי הַיָּמִים אָלֶף', 'דהי"ב': 'דִּבְרֵי הַיָּמִים בֵּית',
+    'דבהי"א': 'דִּבְרֵי הַיָּמִים אָלֶף',
+  };
+  if (BOOK_ABBR[sk] && !isBookAbbrPrev(pv) && isNum(nx)) return out(BOOK_ABBR[sk]);
   return null;
 }
 /** The counted noun after a numeral: {g, def} or null. "בחי׳" counts as בחינות. */
@@ -429,7 +505,9 @@ export function splitNumeral(sk) {
   for (let p = 1; p <= 2; p++) {
     if (!/^[ובלמכשהד]+$/.test(sk.slice(0, p))) break;
     const rest = sk.slice(p);
-    if (rest === "י'") break;   // בי׳ / לי׳ / די׳ are truncated words (בֵּיהּ, לֵיהּ), not "in 10"
+    // בי׳ / לי׳ / די׳ are usually truncated Aramaic (בֵּיהּ, לֵיהּ), not "in 10".
+    // numeralReading still reads them as 10 when a counted noun follows (בי׳ דורות).
+    if (rest === "י'") break;
     if ((n = gematria(rest))) return { pre: sk.slice(0, p), num: rest, n };
   }
   return null;
@@ -442,7 +520,18 @@ export function numeralReading(words, i) {
   if (!m) return plainNumeral(words, i);
   const sk = skeleton(m[2]).replace(/״/g, '"').replace(/׳/g, "'");
   const sp = splitNumeral(sk);
-  if (!sp) return null;
+  // בי׳ / לי׳ / ובי׳ + a counted noun: ב + 10 (Rashi Hebrew "בי׳ דורות" = בַּעֲשָׂרָה דורות),
+  // not the Aramaic truncated word. Without a counted noun, splitNumeral stays null.
+  if (!sp) {
+    const yp = /^([ובלמכשהד]{1,2})י'$/.exec(sk);
+    if (yp) {
+      const near = dir => { for (let j = i + dir; j >= 0 && j < words.length; j += dir) if (words[j] && !/^\s+$/.test(words[j])) return words[j]; return ''; };
+      const nx = near(1);
+      const noun = /[.,;:)]$/.test(w) ? null : countedNoun(nx, 10);
+      if (noun) return m[1] + withPrefix(yp[1], numberWords(10, noun.g, noun.def ? 'def' : 'count')) + m[3];
+    }
+    return null;
+  }
   // 1.0.112: a prefix before a new abbreviation (לחו״ג, מחו״ב: ל/מ + חו״ג, not the number 47 / 56) – replaceWord reads it
   if (!ABBR.has(sk) && [1, 2].some(p => /^[ובלמכשד]+$/.test(sk.slice(0, p)) && ABBR_112.has(sk.slice(p)))) return null;
   // a vocalised prefix (וְד׳) keeps its own vowel; an unvocalised one is vocalised by rule
@@ -746,30 +835,96 @@ function isKetivOf(qere, ketiv) {
  *  (same consonants; unique vocalisation in this verse) are read with the verse's vowels.
  *  Mid-comment quotes such as "ביום ההוא" were left unpointed after the opening lemma was filled.
  *  Abbreviations and loaz (quotes in the token) are left as printed. Display is unchanged. */
-export function fillUnvocalFromVerse(speech, verseHtml) {
+// Common commentary lemmas that must not take another verse's vowels.
+// ישב is intentionally absent so a unique lesson quote of וישב can still be filled.
+const COMMON_PROSE_KEYS = new Set('אמר דבר הלך בא יצא לקח נתן עשה היה ראה שמע ידע קרא נשא שוב מות אכל ירד עלה עמד נפל שלח שים את על אל כל לא כי אם כן גם זה הוא היא הם הן אשר מה מי אין יש עד מן עם בן בת איש יום לו לי לה להם אות כמו שם פה אז רק עוד אף אבל או של בין ילך יבא יאמר'.split(' '));
+function isCommonProseKey(k) {
+  const forms = [k];
+  for (let n = 1; n <= 2; n++) {
+    if (/^[ובלמכשהד]+$/.test(k.slice(0, n))) forms.push(k.slice(n));
+  }
+  // wayyiqtol: ויאמר / ויאמרו → אמר / אמרו (not וישב, only four letters)
+  if (k[0] === 'ו' && k[1] === 'י' && k.length >= 5) forms.push(k.slice(2));
+  const suf = /^(ו|ה|ת|י|ים|ות|ן|ם|נו|תי|תם|תן|תה|נא|וה|יו|ני|הו|ך|כם|כן|נה)?$/;
+  for (const s of forms) {
+    if (COMMON_PROSE_KEYS.has(s)) return true;
+    for (const lemma of COMMON_PROSE_KEYS) {
+      if (lemma.length < 3) continue;
+      if (s.startsWith(lemma) && suf.test(s.slice(lemma.length))) return true;
+      // participle / imperfect infix: אומר
+      if (s.length >= lemma.length + 1 && s[0] === lemma[0] && (s[1] === 'ו' || s[1] === 'י')
+          && s.slice(2, 1 + lemma.length) === lemma.slice(1) && suf.test(s.slice(1 + lemma.length))) return true;
+    }
+  }
+  return false;
+}
+
+export function fillUnvocalFromVerse(speech, verseHtml, moreVerseHtml) {
   if (!speech || !verseHtml) return speech;
   const key = w => w.replace(/[^\u05D0-\u05EA]/g, '');
-  const verseWords = String(verseHtml).replace(/<[^>]+>/g, '').replace(RE_TAAMIM, '').replace(/[\u05C0\u05C3|]/g, ' ').split(/[\s\u05BE]+/).filter(w => key(w) && /[\u05B0-\u05BC\u05C7]/.test(w));
-  const map = new Map();
+  const wordsOf = html => String(html || '').replace(/<[^>]+>/g, '').replace(RE_TAAMIM, '').replace(/[\u05C0\u05C3|]/g, ' ').split(/[\s\u05BE]+/).filter(w => key(w) && /[\u05B0-\u05BC\u05C7]/.test(w));
   const vocalOf = w => w.replace(/[^\u05D0-\u05EA\u05B0-\u05BC\u05C1\u05C2\u05C7]/g, '');
-  for (const w of verseWords) {
-    const k = key(w), vocal = vocalOf(w);
-    if (!map.has(k)) map.set(k, vocal);
-    else if (map.get(k) !== vocal) map.set(k, null);
-  }
-  return String(speech).replace(/[\u05D0-\u05EA][\u05D0-\u05EA\u0591-\u05C7'"׳״]*/g, tok => {
-    if (/[\u05B0-\u05BC\u05C7]/.test(tok) || /["'״׳]/.test(tok)) return tok;
+  const uniqueMap = words => {
+    const map = new Map();
+    for (const w of words) {
+      const k = key(w), vocal = vocalOf(w);
+      if (!map.has(k)) map.set(k, vocal);
+      else if (map.get(k) !== vocal) map.set(k, null);
+    }
+    return map;
+  };
+  const map = uniqueMap(wordsOf(verseHtml));
+  // Extra verses (the same lesson or chapter) fill exact consonant keys only.
+  // Plene/defective (noMatres) matching stays limited to the current verse, so a short
+  // word like איוב cannot take the vowels of אב from another verse.
+  const extra = uniqueMap(wordsOf(Array.isArray(moreVerseHtml) ? moreVerseHtml.join(' ') : moreVerseHtml));
+  // A neighbouring-verse form is used only when the token looks like a quote
+  // (a cue such as נדרש / שנאמר / דכתיב in the previous few words). A unique
+  // match alone is not enough: commentary verbs (אמר, אמרו, זכרו, …) must not
+  // take a verse's imperative vowels. Current-verse fill is unchanged and
+  // does not require a cue.
+  const quoteCue = tok => {
+    const k = key(tok), sk = (tok || '').replace(/[֑-ׇ]/g, '').replace(/״/g, '"').replace(/׳/g, "'");
+    return /^(ו|ב|וב|ש|כ|ד)?(נדרש|דרש|שנאמר|נאמר|דכתיב|כתיב|וכתיב|שכתוב|ככתוב|שנכתב)$/.test(k)
+      || /^(ד"א|ד״א|וגו|וגומר)$/.test(sk);
+  };
+  const parts = String(speech).split(/([א-ת][א-ת֑-ׇ'"׳״]*)/);
+  const wix = [];
+  for (let i = 0; i < parts.length; i++) if (/^[א-ת]/.test(parts[i] || '')) wix.push(i);
+  // Only the particles of a real midrash-quote formula (נדרש בו / שנאמר כאן)
+  // may stand between a cue and the quoted token. Length alone is not enough:
+  // כי and הם are two letters and must not bridge reported prose to a cue.
+  const quoteParticle = k => /^(בו|בה|בם|ביה|כאן|שם)$/.test(k);
+  const hasQuoteCue = partI => {
+    const at = wix.indexOf(partI);
+    for (let n = 1; n <= 3 && at - n >= 0; n++) {
+      const prevI = wix[at - n];
+      if (/[.?!;:׃]/.test(parts.slice(prevI + 1, partI).join(''))) return false;
+      if (quoteCue(parts[prevI])) return true;
+      if (!quoteParticle(key(parts[prevI]))) return false;
+    }
+    return false;
+  };
+
+  for (const i of wix) {
+    const tok = parts[i];
+    if (/[\u05B0-\u05BC\u05C7]/.test(tok) || /["'״׳]/.test(tok)) continue;
     const k = key(tok);
-    if (k.length < 2) return tok;
-    if (map.get(k)) return map.get(k);
+    if (k.length < 2) continue;
+    if (map.get(k)) { parts[i] = map.get(k); continue; }
+    if (map.get(k) == null && map.has(k)) continue; // ambiguous in the current verse
+    if (k.length >= 4 && !isCommonProseKey(k) && extra.get(k) && hasQuoteCue(i)) {
+      parts[i] = extra.get(k);
+      continue;
+    }
     if (k.length >= 3) {
       const nm = noMatres(k);
       const cands = [...map.entries()].filter(([, val]) => val).filter(([vk]) => noMatres(vk) === nm);
       const forms = new Set(cands.map(([, val]) => val));
-      if (forms.size === 1) return cands[0][1];
+      if (forms.size === 1) parts[i] = cands[0][1];
     }
-    return tok;
-  });
+  }
+  return parts.join('');
 }
 
 export function vowelHeadword(rashiHtml, verseHtml) {
