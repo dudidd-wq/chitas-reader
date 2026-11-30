@@ -46,7 +46,7 @@ test('citations are read when the setting is off', { skip }, async () => {
   try {
     const p = await pageWith(b, srv.url, { init: synth, prefs: { ttsContinuous: false, ttsSkipCites: false } });
     const q = await queue(p, srv.url + '#/r/chumash/2026-02-06');
-    assert.match(q.join(' '), /\(מכילתא\)/);
+    assert.match(q.join(' '), /\(שמות כ,יח\)/);
   } finally { await b.close(); srv.close(); }
 });
 

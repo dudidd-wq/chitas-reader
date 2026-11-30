@@ -1,0 +1,10 @@
+{
+  "S1": 9.8,
+  "S2": 9.8,
+  "S3": 9.8,
+  "S4": 9.7,
+  "S5": 10.0,
+  "overall": 9.7,
+  "harmful_error_count": 0,
+  "verdict": "SHIP"
+}

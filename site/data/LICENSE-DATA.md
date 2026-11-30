@@ -7,7 +7,7 @@ version number; Wikisource itself states CC BY-SA 4.0). Per-file metadata: `sour
 | Path | Text | Source | Licence |
 |---|---|---|---|
 | `torah/`, `tehillim/` (verses) | Miqra according to the Masorah | Wikisource via Sefaria | CC BY-SA |
-| `torah/` (Rashi) | Rosenbaum–Silbermann 1929–34 | Sefaria | Public domain (per Sefaria's label) |
+| `torah/` (Rashi) | Vocalized Rashi on the Tanakh, Hebrew Wikisource, based on Chumash Silberman (Rosenbaum–Silbermann 1929–34); a small number of unmatched comments keep the Sefaria text of the same edition with automatic vocalization | Wikisource; Sefaria | **CC BY-SA 4.0** (share-alike derived work from Wikisource). Do not relicense as Public Domain or GPL. The app code remains GPL. Commercial use is allowed under BY-SA (attribution + share-alike), unlike Tanya (CC BY-NC). |
 | `tanya/` | Tanya, Kehot Publication Society | Sefaria | **CC BY-NC – non-commercial use only** |
 | `rambam/` | Mishneh Torah, Torat Emet 363/370 | Sefaria | Public domain (per Sefaria's label) |
 | `rambam/` (overrides listed in `sources.json`) | Mishneh Torah | Wikisource via Sefaria | CC BY-SA |
@@ -37,6 +37,7 @@ must not ship `tanya/`, `tolt/`, `notes/tolt/`, `sbiur/tanya/`, `sbiur/tolt/`, `
 The niqqud in `tolt/` (Chassidut Behirah) was permitted for this non-commercial site only; it may not be reused elsewhere
 without asking Chassidut Behirah and Kehot.
 
+רש״י על התורה באתר זה מוגש כ־CC BY-SA 4.0: נוסח מנוקד מוויקיטקסט (רש״י מנוקד על המקרא), על בסיס חומש זילברמן (רוזנבאום–זילברמן, לונדון תר״ץ–תרצ״ה). פסקאות בודדות שלא התאימו בוודאות נשארו בנוסח ספריא של אותה מהדורה ונוקדו אוטומטית. אין לשחרר את המאגר המעורב מחדש כנחלת הכלל או כ־GPL. הקוד נשאר GPL.
 עברית: הקוד ב-GPL; הטקסטים – לפי רישיון המקור. **התניא ב-CC BY-NC – שימוש לא מסחרי בלבד**, ומי שמעתיק את המאגר לשימוש מסחרי צריך להסיר אותו או להחליפו.
 תורה אור ולקוטי תורה: נוסח מנוקד: חסידות בהירה, על פי מהדורת קה״ת ה׳תשע״ה; באישור, לשימוש לא מסחרי בלבד. לפי דיווח בעל האתר, אושר ע״י חסידות בהירה וקה״ת, לשימוש לא מסחרי בלבד. אין בידינו מסמך רישיון בכתב. מי שמעתיק את המאגר צריך להסיר את הניקוד (להריץ מחדש את tools/build-tolt.mjs), אלא אם קיבל רשות בעצמו.
 

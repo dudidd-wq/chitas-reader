@@ -38,9 +38,11 @@ test('1.0.78: prose doubled pashta, primary disjunctive, silluq and custom tags'
 });
 const files = fs.readdirSync(ROOT + 'site/data/torah', { withFileTypes: true }).filter(x => x.isDirectory())
   .flatMap(d => fs.readdirSync(ROOT + 'site/data/torah/' + d.name).filter(f => /^\d+\.json$/.test(f)).map(f => `site/data/torah/${d.name}/${f}`)).sort();
-test('1.0.78: every displayed Torah verse and Rashi paragraph is unchanged', () => {
+test('1.0.78: Torah verses are unchanged; Rashi display is the vocalized Wikisource edition', () => {
+  const verses = files.map(f => { const d = JSON.parse(fs.readFileSync(ROOT + f)); return [f, d.v]; });
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(verses)).digest('hex'), 'bde7f7f319bcb3400daad0310b0ac769c5393582a2ee9476279d23dfc8e8d54b');
   const src = files.map(f => { const d = JSON.parse(fs.readFileSync(ROOT + f)); return [f, d.v, d.r]; });
-  assert.equal(crypto.createHash('sha256').update(JSON.stringify(src)).digest('hex'), '59997f8f32ab2e641f6f5eaa41572e77c2104d545860892abd3091cf87bc01a9');
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(src)).digest('hex'), '9a9eaa627f847354fd503fe0a09227da75128968dadb2590d1d34d12379b258a');
 });
 test('1.0.78: speech-only Rashi covers the corpus, preserves source spelling, and fixes verified stress', () => {
   let n = 0;
@@ -49,15 +51,24 @@ test('1.0.78: speech-only Rashi covers the corpus, preserves source spelling, an
     d.r.forEach((ps, vi) => { assert.equal(d.rs[vi].length, ps.length); ps.forEach((p, pi) => {
       const raw = d.rs[vi][pi]; assert.ok(raw); assert.doesNotMatch(raw, /<|>|https?:|\|/);
       const sk = x => x.normalize('NFD').replace(/<[^>]+>/g, '').replace(/[^א-ת]/g, '');
-      assert.equal(sk(raw), sk(expandRashiContext(vowelHeadword(fixNiqqud(p), d.v[vi]).replace(/<[^>]+>/g, ''))), `${f}:${vi}:${pi}`); n++;
+      // Speech letters match the displayed edition (already vocalized / expanded on Wikisource).
+      // vowelHeadword / expandRashiContext must not be used as the spelling oracle: they can
+      // rewrite plene headwords or expand לעז as if it were עבודה זרה.
+      assert.equal(sk(raw), sk(p), `${f}:${vi}:${pi}`); n++;
     }); });
   }
   assert.equal(n, 7816);
   const raw = JSON.parse(fs.readFileSync(ROOT + 'site/data/torah/Genesis/25.json')).rs[18].join(' '), tr = t(raw);
-  assert.equal(tr.find(w => w.word === 'כַּמָּה').ipa, 'kˈama');
-  assert.equal(tr.find(w => w.word === 'שֶׁכָּתַב').ipa, 'ʃekatˈav');
-  assert.equal(tr.find(w => w.word === 'כַּמָּה').src, 'acc');
-  assert.equal(tr.find(w => w.word === 'שֶׁכָּתַב').src, 'acc');
+  const letters = w => w.word.replace(/[\u0591-\u05C7]/g, '');
+  const kamah = tr.find(w => letters(w) === 'כמה');
+  const shekatav = tr.find(w => letters(w) === 'שכתב');
+  assert.ok(kamah, 'כמה in Gen 25:19');
+  assert.ok(shekatav, 'שכתב in Gen 25:19');
+  // Wikisource writes כַמָּה (no dagesh in kaf), so the onset is χ, but stress stays milel from the accent.
+  assert.match(kamah.ipa, /ˈama$/);
+  assert.equal(shekatav.ipa, 'ʃekatˈav');
+  assert.equal(kamah.src, 'acc');
+  assert.equal(shekatav.src, 'acc');
 });
 test('1.0.78: do not invent milel fixes for היתה/אינו', () => {
   assert.equal(textToIPA('הָיְתָה אֵינוֹ', { data: D }), 'hajtˈa ʔejnˈo');

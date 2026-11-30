@@ -73,7 +73,7 @@ test('reader credits the Wikisource chapter (Chametz uMatzah ch. 9) with a link 
     await p.goto(srv.url + '#/r/chumash/2026-11-02'); await p.waitForSelector('.seg');
     const ch = await p.textContent('.doc-credit');
     assert.match(ch, /חומש: מקרא על פי המסורה \(CC BY-SA \(במקור, ויקיטקסט: CC BY-SA 4\.0\)\)/);
-    assert.match(ch, /רש״י: מהדורת רוזנבאום–זילברמן.*נחלת הכלל/);
+    assert.match(ch, /רש״י: רש״י מנוקד על המקרא \(ויקיטקסט, על בסיס חומש זילברמן\).*CC BY-SA/);
     await p.goto(srv.url + '#/r/tanya/2026-11-02'); await p.waitForSelector('.seg');
     assert.match(await p.textContent('.doc-credit'), /תניא: הוצאת קה״ת \(Kehot\) \(CC BY-NC\)$/);
     // …and the read-aloud sheet names the source of what it reads

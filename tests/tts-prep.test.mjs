@@ -97,7 +97,7 @@ test('round 3: Rashi headwords are read with the verse\'s vowels when they are t
   const nf = x => x.normalize('NFC');
   const V = (a, b) => nf(vowelHeadword(a, b));
   const r = V(g23.r[1][0], g23.v[1]);
-  assert.ok(r.startsWith(nf('<b>בְּקִרְיַת אַרְבַּע.</b> עַל שֵׁם')), r);
+  assert.match(nf(r), /^<b>בְּקִרְיַת אַרְבַּע\.?<\/b>\.? עַל שֵׁם/);
   assert.doesNotMatch(r.match(/<b>(.*?)<\/b>/)[1], /[\u0591-\u05AF]/);
   // with the "רש״י" label span in front, and maqaf-joined verse words
   assert.equal(V('<span class="lbl">רש״י </span><b>ויבא אברהם.</b> מִבְּאֵר שֶׁבַע:', g23.v[1]), nf('<span class="lbl">רש״י </span><b>וַיָּבֹא אַבְרָהָם.</b> מִבְּאֵר שֶׁבַע:'));
@@ -105,15 +105,24 @@ test('round 3: Rashi headwords are read with the verse\'s vowels when they are t
   assert.equal(V('<b>ותפקחנה וגו\'.</b> x', 'וַתִּפָּקַ֨חְנָה֙ עֵינֵ֣י'), nf('<b>וַתִּפָּקַחְנָה וגו\'.</b> x'));
   assert.equal(V('<b>כאשר צוה ה\'.</b> x', 'כַּאֲשֶׁ֛ר צִוָּ֥ה יְהֹוָ֖ה'), nf('<b>כַּאֲשֶׁר צִוָּה ה\'.</b> x'));
   assert.equal(V('<b>ארץ המוריה.</b> x', 'אֶ֖רֶץ הַמֹּרִיָּ֑ה'), nf('<b>אֶרֶץ הַמֹּרִיָּה.</b> x'));
+  // already-vocalized plene spelling is not replaced by the verse's defective form
+  assert.equal(V('<b>רְאֵה אָנֹכִי נוֹתֵן בְּרָכָה וּקְלָלָה.</b> x', 'רְאֵ֗ה אָנֹכִ֛י נֹתֵ֥ן לִפְנֵיכֶ֖ם הַיּ֑וֹם בְּרָכָ֖ה וּקְלָלָֽה׃'), nf('<b>רְאֵה אָנֹכִי נוֹתֵן בְּרָכָה וּקְלָלָה.</b> x'));
+
   // not the verse's words: unchanged
   assert.equal(V('<b>דבר אחר.</b> x', 'וַיְהִ֣י'), nf('<b>דבר אחר.</b> x'));
-  // coverage across the Torah: at least 90% of headwords get vowels
-  let tot = 0, ch = 0;
+  // coverage: after fill, at least 90% of headwords are vocalized (already-vocalized
+  // Wikisource heads are left as written, so the function often returns the same string)
+  let tot = 0, vocal = 0;
   for (const b of ['Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy']) for (const f of fs.readdirSync(new URL(`../site/data/torah/${b}`, import.meta.url))) {
     const d = JSON.parse(fs.readFileSync(new URL(`../site/data/torah/${b}/${f}`, import.meta.url)));
-    d.r.forEach((rs, i) => rs.forEach(x => { tot++; if (vowelHeadword(x, d.v[i]) !== x) ch++; }));
+    d.r.forEach((rs, i) => rs.forEach(x => {
+      tot++;
+      const out = vowelHeadword(x, d.v[i]);
+      const head = (out.match(/<b>([\s\S]*?)<\/b>/) || [])[1] || '';
+      if (/[\u05B0-\u05BC\u05C7]/.test(head)) vocal++;
+    }));
   }
-  assert.ok(ch / tot > 0.9, `${ch}/${tot}`);
+  assert.ok(vocal / tot > 0.9, `${vocal}/${tot}`);
 });
 
 test('round 4: petucha/setuma markers and other aria-hidden content are never spoken', async () => {

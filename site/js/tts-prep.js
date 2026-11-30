@@ -944,8 +944,16 @@ export function vowelHeadword(rashiHtml, verseHtml) {
     if (best?.n === hk.length) break;
   }
   if (!best) return rashiHtml;
-  // the Name stays as the headword writes it (ה'), so the usual reading rules apply
-  const words = verse.slice(best.i, best.i + best.n).map((w, k) => NAME.test(hw[k]) ? hw[k] : w.replace(/[^\u05D0-\u05EA\u05B0-\u05BC\u05C1\u05C2\u05C7]/g, ''));
+  // the Name stays as the headword writes it (ה'), so the usual reading rules apply.
+  // An already-vocalized headword keeps its own letters and vowels (plene/defective
+  // may differ from the verse, as in Wikisource נוֹתֵן vs the verse's נֹתֵן).
+  const vocalMarks = /[\u05B0-\u05BC\u05C1\u05C2\u05C7]/;
+  const lettersAndVowels = w => w.replace(/[^\u05D0-\u05EA\u05B0-\u05BC\u05C1\u05C2\u05C7]/g, '');
+  const words = verse.slice(best.i, best.i + best.n).map((w, k) => {
+    if (NAME.test(hw[k])) return hw[k];
+    if (vocalMarks.test(hw[k])) return lettersAndVowels(hw[k]);
+    return lettersAndVowels(w);
+  });
   const rest = hw.slice(best.n);
   return m[1] + [...words, ...rest].join(' ') + (/[.:]\s*$/.test(m[2]) ? '.' : '') + m[3] + rashiHtml.slice(m[0].length);
 }

@@ -1,42 +1,42 @@
 {
  "v": 1,
- "source": "fe2b7a948bcedc61",
- "bytes": 15632210,
+ "source": "7001d3e0723ad8e5",
+ "bytes": 15724291,
  "segs": 69216,
  "shards": [
   {
    "id": "torah-Genesis",
    "fam": "torah",
    "he": "חומש בראשית ורש״י",
-   "bytes": 349843,
+   "bytes": 381841,
    "segs": 3549
   },
   {
    "id": "torah-Exodus",
    "fam": "torah",
    "he": "חומש שמות ורש״י",
-   "bytes": 335399,
+   "bytes": 355287,
    "segs": 3021
   },
   {
    "id": "torah-Leviticus",
    "fam": "torah",
    "he": "חומש ויקרא ורש״י",
-   "bytes": 213940,
+   "bytes": 225996,
    "segs": 2188
   },
   {
    "id": "torah-Numbers",
    "fam": "torah",
    "he": "חומש במדבר ורש״י",
-   "bytes": 254130,
+   "bytes": 268540,
    "segs": 2580
   },
   {
    "id": "torah-Deuteronomy",
    "fam": "torah",
    "he": "חומש דברים ורש״י",
-   "bytes": 234390,
+   "bytes": 248119,
    "segs": 2324
   },
   {

@@ -25,29 +25,32 @@ test('בי׳ before a counted noun is ten, not a truncated Aramaic word', () => 
 test("today's Vayeshev Rashi: בי' דורות is read as ten generations", () => {
   const filled = fillUnvocalFromVerse(g37.rs[0][0], g37.v[0], g37.v);
   const spoken = P(filled, { ...H, cites: true });
-  const want = withPrefix('ב', numberWords(10, 'm', 'count'));
-  const n = spoken.split(want).length - 1;
-  assert.equal(n, 2, `expected two readings of ${want} in: ${spoken}`);
+  const n = (spoken.match(/ב[\u05B0-\u05C7]*עֲשָׂרָה/g) || []).length;
+  assert.equal(n, 2, `expected two readings of ten (baasarah) in: ${spoken}`);
   assert.doesNotMatch(spoken.replace(/[\u0591-\u05C7]/g, ''), /בי'? דורות|בְּי'/);
 });
 
 test("today's mid-comment and neighbouring-verse quotes take the verse's vowels", () => {
   // 37:1 mid-comment ד״א וישב יעקב – same verse
   const mid = fillUnvocalFromVerse(g37.rs[0][0], g37.v[0]);
-  assert.match(letters(mid), /ד"א וישב יעקב/);
-  assert.match(mid, /וַי[\u05B0-\u05C7]+[שׁש][\u05B0-\u05C7]*ב יַעֲקֹב/);
-  // 37:2 quotes וישב from 37:1. In today's aliyah (vv. 1–11) the form is unique
-  // (וַיֵּשֶׁב). Later in the chapter (vv. 29–30) וַיָּשׇׁב shares the consonants,
-  // so a whole-chapter map must stay fail-closed rather than guess.
+  assert.match(letters(mid), /דבר אחר[:.]?\s*וישב יעקב|ד"א וישב יעקב/);
+  assert.match(mid, /וַי[\u0591-\u05C7]+[שׁש][\u0591-\u05C7]*ב יַעֲקֹ[\u0591-\u05C7]*ב/);
+  // 37:2 already carries Wikisource vowels on the quoted וישב; helpers must not strip them.
+  const vayeshev = /וַי[\u0591-\u05C7]+[שׁש][\u0591-\u05C7]*ב/;
   const onlyCurrent = fillUnvocalFromVerse(g37.rs[1][0], g37.v[1]);
-  assert.match(onlyCurrent, /וישב/);
+  assert.match(onlyCurrent, vayeshev);
   const lesson = g37.v.slice(0, 11);
   const withLesson = fillUnvocalFromVerse(g37.rs[1][0], g37.v[1], lesson);
-  assert.match(withLesson, /וַי[\u05B0-\u05C7]+[שׁש][\u05B0-\u05C7]*ב/);
+  assert.match(withLesson, vayeshev);
   const unvoc = s => [...s.matchAll(/[\u05D0-\u05EA][\u05D0-\u05EA\u0591-\u05C7'"׳״]*/g)].map(m => m[0]).filter(tok => !/[\u05B0-\u05BC\u05C7]/.test(tok));
   assert.ok(!unvoc(withLesson).some(tok => tok.replace(/[^\u05D0-\u05EA]/g, '') === 'וישב'), unvoc(withLesson).join(', '));
   const wholeChapter = fillUnvocalFromVerse(g37.rs[1][0], g37.v[1], g37.v);
-  assert.match(wholeChapter, /וישב/); // ambiguous in the chapter: leave unpointed
+  assert.match(wholeChapter, vayeshev);
+  // An unpointed quote is still fail-closed when the chapter has two readings
+  // (וַיֵּשֶׁב in 37:1 vs וַיָּשׇׁב in 37:29–30).
+  const unpointed = fillUnvocalFromVerse('ועוד נדרש בו: וישב. בקש יעקב', g37.v[1], g37.v);
+  assert.match(unpointed, /וישב/);
+  assert.doesNotMatch(unpointed, vayeshev);
   // noMatres from extra verses must not turn איוב into אב
   const job = fillUnvocalFromVerse('כמו באיוב', g37.v[10], lesson);
   assert.match(job, /איוב/);
@@ -74,15 +77,18 @@ test('in Rashi on the Chumash, מ"א / מִ"אַ is midrash aggadah (today: וּ
   assert.doesNotMatch(letters(spoken), /מדרש אחר/);
 });
 
-test('display Rashi HTML is unchanged: vowel helpers only affect a speech copy', () => {
+test('display Rashi is the vocalized Wikisource edition; speech helpers do not mutate the file', () => {
   const display = g37.r[0][0];
+  assert.match(display, /<b>וַי[\u05B0-\u05C7]*[שׁש]/);
+  assert.match(display, /בַּעֲשָׂרָה/);
+  assert.doesNotMatch(display, /בְּי'/);
+  assert.match(display, /דָּבָר אַחֵר/);
   const spoken = fillUnvocalFromVerse(vowelHeadword(display, g37.v[0]), g37.v[0], g37.v);
-  assert.notEqual(spoken, display);
-  assert.match(display, /<b>וישב יעקב וגו'\.<\/b>/);
-  assert.match(display, /בְּי' דוֹרוֹת/);
-  // the source file bytes are the display text
+  // already-vocalized display may equal the speech copy aside from ole in rs
+  assert.match(spoken, /בַּעֲשָׂרָה/);
   const disk = JSON.parse(fs.readFileSync(new URL('../site/data/torah/Genesis/37.json', import.meta.url)));
   assert.equal(disk.r[0][0], display);
+  assert.equal(disk.r[0][0], g37.r[0][0]);
 });
 
 test('Chumash verse read-aloud is unchanged (no regression on the verse itself)', () => {
@@ -99,7 +105,7 @@ test('Chumash verse read-aloud is unchanged (no regression on the verse itself)'
 test("today's Vayeshev 37:3: ומ\"א ע\"ש צרותיו is midrash aggadah + al shem", () => {
   const spoken = N(P('וּמִ"אַ עַ"שֵׁ צָרוֹתָיו', H));
   assert.match(spoken, /וּמִדְרַשׁ אַגָּדָה עַל שֵׁם צָרוֹתָיו/);
-  const filled = fillUnvocalFromVerse((g37.rs[2] || g37.r[2]).find(x => /ע["״]ש|מִ["״]א/.test(x)) || g37.rs[2]?.[1] || g37.r[2][1], g37.v[2], g37.v.slice(0, 11));
+  const filled = fillUnvocalFromVerse((g37.rs[2] || g37.r[2]).find(x => /ע["״]ש|מִ["״]א|מִדְרַשׁ אַגָּדָה|עַל שֵׁם צָרוֹתָיו/.test(x)) || g37.rs[2]?.[1] || g37.r[2][1], g37.v[2], g37.v.slice(0, 11));
   const all = P(filled, { ...H, cites: true });
   assert.match(N(all), /מִדְרַשׁ אַגָּדָה/);
   assert.match(N(all), /עַל שֵׁם צָרוֹתָיו/);
