@@ -45,7 +45,7 @@ test('settings sources credit Wikisource CC BY-SA and Chumash Silberman', () => 
   assert.match(sources.rashi.versionTitleInHebrew, /ויקיטקסט/);
   assert.match(sources.rashi.versionTitleInHebrew, /זילברמן/);
   assert.match(sources.rashi.versionSource, /wikisource\.org/);
-  assert.match(sw, /const VERSION = '1\.0\.243'/);
+  assert.match(sw, /const VERSION = '1\.0\.(24[3-9]|2[5-9]\d|[3-9]\d\d)'/); // 1.0.244+: later deploys keep this release
 });
 
 test('verses are unchanged and every comment still has speech text', () => {

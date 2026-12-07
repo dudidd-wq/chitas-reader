@@ -22,7 +22,7 @@ test('1.0.80: compiled Siddur has prayer-only speech, unchanged consonants, no a
  for(const b of doc.blocks){if(!['p','table'].includes(b.type)||/x\d+$/.test(b.id))continue;const i=b.id.split('-').at(-1),say=d.say[i];
  const html=b.type==='table'?b.rows.flatMap(r=>r.filter(c=>c.k==='p').map(c=>c.html)).join(', '):b.text;
  const sk=x=>x.replace(/[^א-ת]/g,'');const original=siddurRepairs(siddurSpeechHtml(html));if(!/[א-ת]/.test(original))continue;assert.ok(say,b.id);assert.doesNotMatch(say,/[A-Za-z<>]|[\u0591-\u05AA\u05AC-\u05AF]/);assert.equal(sk(say),sk(original),b.id);const A=letters(original),B=letters(say);assert.equal(A.length,B.length,b.id);A.forEach((l,j)=>{for(const mark of l.all)if(/[\u05B0-\u05BC\u05BF\u05C1\u05C2\u05C7]/.test(mark))assert.ok(B[j].all.includes(mark),b.id+' lost vowel/point '+l.ch+mark);});n++;}}
- assert.equal(n,1994);
+ assert.equal(n,1993); // 1.0.244: Birkat haMazon "מַגְדִּיל" is not shown – Chabad always says מִגְדּוֹל
 });
 test('1.0.80: modeh ani stress and netilat yadayim are corrected in the compiled IPA',()=>{
  const d=JSON.parse(fs.readFileSync(ROOT+'site/data/siddur/boker/1.json')),tr=trace(Object.values(d.say).join(' '));

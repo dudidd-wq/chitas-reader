@@ -12,6 +12,7 @@ export const DEFAULT_PREFS = {
   ttsLockscreen: true, ttsLiveHighlight: true, ttsSpeakSize: 'mid', ttsEngine: 'web', ttsModel: 'full', ttsGender: 'male', ttsHavara: 'israeli', ttsPitch: 0, ttsSleep: 0, wakeLock: true, spread: true, locationChosen: false,
   zmanPlace: '', zmanGeo: null, kivunPlace: '', kivunGeo: null, kivunManual: null, candleMins: 0,
   divine: 'full', siddurLang: 'he', tachanunMode: 'off', shabbatMode: 'off', // 1.0.74 same three values
+  smartSiddur: true, purimJerusalem: 'auto', // 1.0.244 smart siddur (replaces tachanunMode / shabbatMode in the UI)
   siddurKaddish: 'read', // 1.0.90: 'read' | 'skip' (Kaddish in the siddur read-aloud)
   // 1.0.73: 'off' | 'date' | 'always' (1.0.72 boolean hideNoTachanun true → 'date')
   // round 7: language of the siddur's instructions – 'he' | 'en' | 'both'
@@ -73,6 +74,8 @@ export function normalizePrefs(raw) {
   prefs.ttsSleep = snapSleep(Number(prefs.ttsSleep) || 0);
   if ('hideNoTachanun' in src) { if (src.hideNoTachanun === true && !src.tachanunMode) prefs.tachanunMode = 'date'; }
   for (const k of ['tachanunMode', 'shabbatMode']) if (!['off', 'date', 'always'].includes(prefs[k])) prefs[k] = 'off';
+  if (typeof prefs.smartSiddur !== 'boolean') prefs.smartSiddur = true;
+  if (!['auto', 'yes', 'no'].includes(prefs.purimJerusalem)) prefs.purimJerusalem = 'auto';
   if (!['read', 'skip'].includes(prefs.siddurKaddish)) prefs.siddurKaddish = 'read';
   if (!['he', 'en', 'both'].includes(prefs.siddurLang)) prefs.siddurLang = 'he';
   if (!['web', 'piper'].includes(prefs.ttsEngine)) prefs.ttsEngine = 'web';

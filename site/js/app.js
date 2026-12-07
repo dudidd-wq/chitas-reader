@@ -5,7 +5,8 @@ import { dayPlan, isoDate, toHDate, HDate, Locale, gem, fmtDmy, parseDmy, format
 import { buildDoc, describe, filesFor, UNITS, data, LICENSE_URL, WIKISOURCE_DEED, WS_TANYA, licenseLabel, siddurIndex, siddurOrder, siddurFiles, buildSiddurBookDoc, markSectionLabels, GEMARA_UNITS, setTextOptions } from './texts.js';
 import { ravWarnFrom, ravWarnBlock } from './rav-warn.js';
 import { divineName, unAbbr } from './divine.js';
-import { suggest, insertionLines, noTachanunAt, siddurDay, shabbatOrYomTov } from './tefila.js';
+import { suggest, insertionLines } from './tefila.js';
+import { prayerState, SERVICE_HE } from './tefila-state.js';
 import { prefs, setPref, TTS_RATES, TTS_SLEEP, snapRate, getProgress, setProgress, clearProgress, exportBackup, importBackup, resetAll, DEFAULT_PREFS, isDivergent, getStorageStatus, PROGRESS_CAP } from './store.js';
 import { persistStorage, persistMessage, verifyCacheFiles, fmtMb, renderOffline } from './offline.js';
 import { Speaker, ttsSupported, hebrewVoices, onVoices, waitForVoices, isNetworkVoice } from './tts.js';
@@ -137,25 +138,24 @@ const shiftIso = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); ret
 // The place for "זמני היום": a built-in city, or the device position (only when the user taps "המיקום שלי"; kept in
 // localStorage, never sent anywhere). Before a choice: a city in the device's time zone, else Jerusalem.
 const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jerusalem'; } catch { return 'Asia/Jerusalem'; } };
-// 1.0.72/1.0.74: which day-dependent siddur spans to hide (settings tachanunMode / shabbatMode: off | date | always)
+// 1.0.244 smart siddur (replaces the 1.0.72/1.0.74 tachanunMode / shabbatMode switches): the prayer state of the
+// moment – Hebrew day turning at tzeit (6°), the prayer from the section and the clock – decides what is folded.
+// R.sidMode: 'auto' (default) | 'all' (everything, as before) | 'pick' (R.sidPick = { iso, service }).
 function sidTimes() {
   try {
     const z = computeZmanim(todayIso(), zmanPlace(), { candleMins: prefs.candleMins });
-    const ch = z.rows.find(r => r.key === 'chatzot')?.opts?.[0]?.t;
-    return { sunset: z.sunset instanceof Date ? z.sunset : null, chatzot: ch instanceof Date ? ch : null };
-  } catch { return { sunset: null, chatzot: null }; }
+    const g = k => { const t = z.rows.find(r => r.key === k)?.opts?.[0]?.t; return t instanceof Date ? t : null; };
+    return { tzeit: g('tzeit'), chatzot: g('chatzot'), alot: g('alot'), shkia: g('shkia'), chatzotNight: g('chatzotNight') };
+  } catch { return {}; }
 }
-function sidHideTach() {
-  if (prefs.tachanunMode === 'always') return true;
-  if (prefs.tachanunMode !== 'date') return false;
-  return noTachanunAt(new Date(), { ...sidTimes(), il: prefs.il });
+const sidJerusalem = () => prefs.purimJerusalem === 'yes' || (prefs.purimJerusalem === 'auto' && zmanPlace().id === 'jerusalem');
+const sidSmartOn = () => prefs.smartSiddur !== false && R.sidMode !== 'all';
+function sidState(book, n) {
+  if (!sidSmartOn()) return null;
+  const override = R.sidMode === 'pick' && R.sidPick?.iso ? R.sidPick : R.sidSvc ? { service: R.sidSvc } : null;
+  return prayerState({ now: new Date(), times: sidTimes(), il: prefs.il, jerusalem: sidJerusalem(), book, n, override, mealPrev: R.sidMealPrev ?? null });
 }
-function sidHideShabbat() {
-  if (prefs.shabbatMode === 'always') return true;
-  if (prefs.shabbatMode !== 'date') return false;
-  return shabbatOrYomTov(siddurDay(new Date(), sidTimes().sunset), prefs.il);
-}
-const sidOpts = () => ({ lang: prefs.siddurLang, hideNoTachanun: sidHideTach(), hideShabbat: sidHideShabbat(), hideInstructions: prefs.hideSiddurInstructions });
+const sidOpts = () => ({ lang: prefs.siddurLang, hideInstructions: prefs.hideSiddurInstructions, smart: sidSmartOn() ? (b, n) => sidState(b, n) : null });
 function zmanPlace() {
   if (prefs.zmanPlace === 'geo' && prefs.zmanGeo) return { id: 'geo', he: 'המיקום שלי', ...prefs.zmanGeo, il: guessIsrael(), candles: 18 };
   return cityById(prefs.zmanPlace) || (guessIsrael() ? cityById('jerusalem') : CITIES.find(c => c.tz === deviceTz()) || cityById('jerusalem'));
@@ -706,10 +706,9 @@ function siddurGroup() {
   <fieldset><legend>הנחיות בסידור</legend>${check('hideSiddurInstructions', prefs.hideSiddurInstructions, 'הסתר הנחיות בסידור')}<small>הסרת הוראות התפילה מהתצוגה ומההקראה בלבד. נוסח התפילה, כותרות הניווט וסימוני הדילוג נשמרים.</small></fieldset>
   <fieldset><legend>שפת ההנחיות בסידור</legend>${radio('siddurLang', prefs.siddurLang, [['he', 'עברית'], ['en', 'אנגלית'], ['both', 'שתיהן']])}
     <small>ההנחיות שבתעתיק (מתי לעמוד, מה מוסיפים ביום טוב וכו׳) כתובות במקור באנגלית. העברית היא תרגום שנעשה לאתר זה; נוסח התפילה עצמו אינו משתנה.</small></fieldset>
-  <fieldset><legend>קטעים שלא אומרים ביום שאין תחנון</legend>${radio('tachanunMode', prefs.tachanunMode, [['off', 'כבוי'], ['date', 'לפי התאריך'], ['always', 'תמיד']])}
-    <small>״כבוי״ – הכול מוצג. ״לפי התאריך״ – ביום שאין אומרים בו תחנון (שבת, יו״ט, ראש חודש, ניסן וכו׳ לפי מנהג חב״ד; אחרי השקיעה – לפי היום הבא, ואחרי חצות היום גם לפני יום כזה, כמו שאין אומרים תחנון במנחה שלפניו) הקטעים המסומנים ״בימים שאין אומרים תחנון״ מוסתרים ואינם מוקראים; בשאר הימים מוצגים כרגיל. ״תמיד״ – מוסתרים בכל יום.</small></fieldset>
-  <fieldset><legend>קטעים שלא אומרים בשבת ויום טוב</legend>${radio('shabbatMode', prefs.shabbatMode, [['off', 'כבוי'], ['date', 'לפי התאריך'], ['always', 'תמיד']])}
-    <small>״לפי התאריך״ – בשבת וביום טוב (אחרי השקיעה – לפי היום הבא; ארץ ישראל/חו״ל לפי הלוח שנבחר) הקטעים המסומנים ״בשבת ויו״ט אין אומרים״ מוסתרים ואינם מוקראים. ״תמיד״ – מוסתרים בכל יום.</small></fieldset>`;
+  <fieldset><legend>סידור חכם</legend>${check('smartSiddur', prefs.smartSiddur !== false, 'להציג את הסידור לפי היום והתפילה')}
+    <small>מה שאומרים היום מוצג במקומו, עם תווית קטנה (״חורף״, ״ראש חודש״…); קטע שאין אומרים היום מצטמצם לשורה קטנה שאפשר לפתוח, ואינו מוקרא. היום מתחלף בצאת הכוכבים, לפי העיר שבזמני היום ולוח ארץ ישראל/חו״ל. כשכבוי – כל החלופות וההוספות מוצגות, כמו בעבר.</small></fieldset>
+  <fieldset><legend>פורים בסידור</legend>${radio('purimJerusalem', prefs.purimJerusalem, [['auto', 'לפי העיר בזמני היום'], ['no', 'י״ד באדר'], ['yes', 'ט״ו באדר (ירושלים)']])}</fieldset>`;
 }
 // 1.0.88: the four voice choices of the local voice. 'natural' is a separate model, downloaded only when chosen.
 const VOICE_CHOICES = [['male', 'קול גברי (ברירת מחדל)'], ['deep', 'קול גברי עמוק'], ['natural', 'קול גברי טבעי'], ['female', 'קול נשי']];
@@ -1809,6 +1808,60 @@ function sbiurHtml(b) {
   const lbl = b.sb.src === 'lt' ? `תמצית בעברית, ממוחשבת, של הביאור באנגלית באתר <a href="${esc(b.sb.link)}" target="_blank" rel="noopener">LikuteiTorah.com</a> (CC BY-NC). אינה פירוש רבני.` : esc(SB_AI);
   return `<details class="sbiur" data-nr><summary>ביאור קצר</summary><p>${fmt(prefs.biurNiqqud ? b.sb.v : b.sb.p, false, true)}</p><p class="sb-lbl">${lbl}</p></details>`;
 }
+// 1.0.244: the paragraphs that are read and counted – not those inside a closed smart-siddur fold
+const liveSegs = rc => [...rc.querySelectorAll('.seg')].filter(el => !el.closest('.sid-fold-body[hidden]'));
+const SS_DOW = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+function smartBarHtml() {
+  if (prefs.smartSiddur === false) return `<div class="sid-smart off" id="sid-smart"><span class="ss-main">סידור חכם כבוי – כל החלופות וההוספות מוצגות.</span> <button type="button" class="linkbtn" data-ss="on">הפעלה</button></div>`;
+  const [bk, sn] = (R.sid || '').split('/');
+  const s = R.sidMode === 'all' ? null : sidState(bk, Number(sn) || 1);
+  const panel = `<div class="ss-panel" id="ss-panel" hidden><fieldset><legend>תצוגת הסידור</legend>
+    <label class="radio"><input type="radio" name="ss-mode" value="auto" ${!R.sidMode || R.sidMode === 'auto' ? 'checked' : ''}>אוטומטי – לפי היום והשעה</label>
+    <label class="radio"><input type="radio" name="ss-mode" value="all" ${R.sidMode === 'all' ? 'checked' : ''}>הצג הכול</label>
+    <label class="radio"><input type="radio" name="ss-mode" value="pick" ${R.sidMode === 'pick' ? 'checked' : ''}>בחירת יום ותפילה</label></fieldset>
+    <div class="ss-pick"><label>יום <input type="date" id="ss-date" value="${esc(R.sidPick?.iso || s?.iso || todayIso())}"></label>
+    <label>תפילה <select id="ss-svc">${['', 'shacharit', 'musaf', 'mincha', 'maariv'].map(k => `<option value="${k}" ${(R.sidPick?.service || '') === k ? 'selected' : ''}>${k ? SERVICE_HE[k] : 'לפי החלק בסידור'}</option>`).join('')}</select></label>
+    <button type="button" class="btn" data-ss="apply">הצג</button></div>
+    <small>הבחירה נשמרת עד סגירת האפליקציה. הסידור החכם מכבה ומדליק בהגדרות הסידור.</small></div>`;
+  if (!s) return `<div class="sid-smart" id="sid-smart"><span class="ss-main">מוצגות כל החלופות וההוספות</span> <button type="button" class="linkbtn" data-ss="auto">חזרה לתצוגה לפי היום</button> <button type="button" class="linkbtn" data-ss="panel" aria-expanded="false" aria-controls="ss-panel">שינוי</button>${panel}</div>`;
+  const day = `יום ${SS_DOW[s.dow]} ${s.hd.renderGematriya(true)}`;
+  const parts = (s.dayHe || []).filter(Boolean);
+  let extra = '';
+  if (s.seam && !R.sidSvc && R.sidMode !== 'pick') {
+    const what = s.m === 7 ? 'היום מתחילים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).' : 'היום מפסיקים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).';
+    extra += `<p class="ss-seam">${what} באיזו תפילה אתה? ${['shacharit', 'musaf', 'mincha', 'maariv'].map(k => `<button type="button" class="chip${s.service === k ? ' on' : ''}" data-ss-svc="${k}" aria-pressed="${s.service === k}">${SERVICE_HE[k]}</button>`).join(' ')}</p>`;
+  }
+  if (s.mealChoice) extra += `<p class="ss-meal">הסעודה התחילה: <button type="button" class="chip${s.mealChoice === 'before' ? ' on' : ''}" data-ss-meal="1" aria-pressed="${s.mealChoice === 'before'}">לפני צאת הכוכבים</button> <button type="button" class="chip${s.mealChoice === 'after' ? ' on' : ''}" data-ss-meal="0" aria-pressed="${s.mealChoice === 'after'}">אחרי צאת הכוכבים</button></p>`;
+  return `<div class="sid-smart" id="sid-smart" role="status"><span class="ss-main">סידור חכם · ${esc(day)} · ${esc(SERVICE_HE[s.service] || '')}${s.auto ? '' : ' (נבחר)'}</span>${parts.length ? `<span class="ss-day">${esc(parts.join(' · '))}</span>` : ''} <button type="button" class="linkbtn" data-ss="panel" aria-expanded="false" aria-controls="ss-panel">שינוי</button>${extra}${panel}</div>`;
+}
+async function rebuildSiddur() {
+  if (!R.sid) return;
+  R.speaker?.stop(true); R.speaker = null;
+  const a = anchor(), [bk] = R.sid.split('/');
+  try { R.doc = await buildSiddurBookDoc(bk, sidOpts()); } catch { /* offline: keep the text shown */ }
+  await renderDoc(); restore(a); siddurTrack();
+}
+function bindSmartSiddur(rc) {
+  rc.querySelectorAll('.sid-fold-btn').forEach(bt => bt.addEventListener('click', () => {
+    const a = anchor(), body = bt.nextElementSibling, opening = body.hidden;
+    body.hidden = !opening; bt.setAttribute('aria-expanded', String(opening));
+    const was = R.speaker?.state === 'playing'; R.speaker?.stop(true); R.speaker = null;
+    R.segs = liveSegs(rc); layout(); restore(a); if (was) ttsToggle();
+  }));
+  const bar = rc.querySelector('#sid-smart'); if (!bar) return;
+  bar.addEventListener('click', async ev => {
+    const t = ev.target.closest('button'); if (!t) return;
+    const k = t.dataset.ss;
+    if (k === 'panel') { const p = bar.querySelector('#ss-panel'), o = p.hidden; p.hidden = !o; t.setAttribute('aria-expanded', String(o)); const a = anchor(); layout(); restore(a); return; }
+    if (k === 'on') { setPref('smartSiddur', true); R.sidMode = 'auto'; }
+    else if (k === 'auto') { R.sidMode = 'auto'; R.sidSvc = null; }
+    else if (k === 'apply') { const m = bar.querySelector('input[name=ss-mode]:checked')?.value || 'auto'; R.sidMode = m; R.sidSvc = null; if (m === 'pick') R.sidPick = { iso: bar.querySelector('#ss-date').value || todayIso(), service: bar.querySelector('#ss-svc').value || null }; }
+    else if (t.dataset.ssSvc) R.sidSvc = t.dataset.ssSvc;
+    else if (t.dataset.ssMeal) R.sidMealPrev = t.dataset.ssMeal === '1';
+    else return;
+    await rebuildSiddur();
+  });
+}
 async function renderDoc() {
   const d = R.doc, rc = $('#rc');
   const showRashi = prefs.rashi && R.unit === 'chumash';
@@ -1816,7 +1869,7 @@ async function renderDoc() {
   const sidd = !!d.siddur;
   const lib = !!R.lib;
   let html = `<header class="doc-head">${lib ? libCrumbsHtml() : `<p class="doc-kicker">${sidd ? 'סידור · נוסח האריז״ל – חב״ד' : `${esc(UNITS[R.unit].he)} · ${esc(dayPlan(R.iso, { il: prefs.il }).hebDate)} · ${esc(gregHe(R.iso))}`}</p>`}<h1>${esc(d.title)}</h1><p class="doc-sub">${esc(d.subtitle)}</p>${sidd ? '<div class="orn" aria-hidden="true"><i></i><b></b><i></i></div>' : lib ? libNavHtml('top') : dayNavHtml('top')}</header>`;
-  html += simchatTorahNote() + readerLocNote();
+  html += simchatTorahNote() + readerLocNote() + (sidd ? smartBarHtml() : '');
   // one-line source + licence credit for every lesson (round 3): the main edition, then any Rambam chapter from another one
   let srcs = {}; try { srcs = await data('sources.json'); } catch { /* offline and not cached */ }
   const main = { chumash: [['חומש', srcs.tanakh], showRashi && ['רש״י', srcs.rashi]], tehillim: [['תהילים', srcs.tanakh]],
@@ -1836,14 +1889,18 @@ async function renderDoc() {
   if (hayomPointed) html += `<p class="day-note" id="hayom-niqqud-note">הניקוד נוסף אוטומטית בעזרת דיקטה, ולא עבר הגהה אנושית מלאה. ייתכנו טעויות, בייחוד ביידיש ובארמית. אפשר לכבות את הניקוד בהגדרות התצוגה.</p>`;
   else if (nU && !nV) html += `<p class="unvoc" id="unvoc">טקסט זה אינו מנוקד – לא נמצאה לו גרסה מנוקדת ברישיון המתיר שימוש כאן.</p>`;
   else if (mixed) html += `<p class="unvoc" id="unvoc">טקסט זה מנוקד חלקית: ${nV} מתוך ${nV + nU} קטעים מנוקדים. ${R.unit === 'tolt' ? 'בשאר לא אומתה התאמה מלאה בין הנוסח המנוקד לאותיות נוסח קה״ת, ולכן הם מוצגים בלי ניקוד' : 'לשאר לא נמצאה גרסה מנוקדת ברישיון המתיר שימוש כאן'}; תחילת כל קטע לא מנוקד מסומנת.</p>`;
-  let open = false, prevVoc = true;
+  let open = false, prevVoc = true, foldClose = false;
   for (const [bi, b] of d.blocks.entries()) {
+    // 1.0.244 smart siddur: a run of blocks not said today sits closed under one small button (never read aloud while closed)
+    if (foldClose) { if (open) { html += '</p>'; open = false; } html += '</div></div>'; foldClose = false; }
+    if (b.foldStart) { if (open) { html += '</p>'; open = false; } html += `<div class="sid-fold"><button type="button" class="sid-fold-btn" aria-expanded="false"><span class="sid-fold-arr" aria-hidden="true">◂</span> ${esc(b.foldLabel || 'קטע')} <span class="sid-fold-not">· לא אומרים היום</span></button><div class="sid-fold-body" hidden>`; }
+    if (b.foldEnd) foldClose = true;
     if (mixed && voc[bi] === false && prevVoc) html += `<p class="unvoc-mark">מכאן הטקסט אינו מנוקד</p>`;
     if (mixed && voc[bi] === true && !prevVoc) html += `<p class="unvoc-mark">מכאן הטקסט מנוקד</p>`;
     if (voc[bi] !== null) prevVoc = voc[bi];
     if (b.type === 'h') { if (open) { html += '</p>'; open = false; } html += b.sec ? `<h2 class="sd-sec" id="sec-${b.sec}" data-sec="${b.sec}">${esc(b.text)}</h2>` : `<h2>${esc(b.text)}</h2>`; continue; }
     if (b.type === 'notes') { if (open) { html += '</p>'; open = false; } if (prefs.studyNotes !== false) html += notesHtml(b); continue; }
-    if (b.type === 'note') { if (open) { html += '</p>'; open = false; } html += b.html != null ? (b.lang === 'he' ? `<aside class="sid-note sid-he" lang="he" dir="rtl">${divineName(b.html, prefs.divine)}</aside>` : `<aside class="sid-note" lang="en" dir="ltr">${divineName(b.html.replace(/[\u0590-\u05FF][\u0590-\u05FF\s"'״׳־,]*[\u0590-\u05FF]|[\u0590-\u05FF]/g, m => `<bdi lang="he">${m}</bdi>`), prefs.divine)}</aside>`) : `<aside class="day-note" role="note">${esc(b.text)}${(b.links || []).map(([t, u], i) => `${i ? '; ' : ''}<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}${esc(b.tail || '')}${b.href ? ` <a href="${esc(b.href)}" target="_blank" rel="noopener">${esc(b.hrefText || 'קישור')}</a>` : ''}</aside>`; continue; }
+    if (b.type === 'note') { if (open) { html += '</p>'; open = false; } html += b.html != null ? (b.lang === 'he' ? `<aside class="${b.smart ? 'sid-smart-note' : 'sid-note sid-he'}" lang="he" dir="rtl">${divineName(b.html, prefs.divine)}</aside>` : `<aside class="sid-note" lang="en" dir="ltr">${divineName(b.html.replace(/[\u0590-\u05FF][\u0590-\u05FF\s"'״׳־,]*[\u0590-\u05FF]|[\u0590-\u05FF]/g, m => `<bdi lang="he">${m}</bdi>`), prefs.divine)}</aside>`) : `<aside class="day-note" role="note">${esc(b.text)}${(b.links || []).map(([t, u], i) => `${i ? '; ' : ''}<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}${esc(b.tail || '')}${b.href ? ` <a href="${esc(b.href)}" target="_blank" rel="noopener">${esc(b.hrefText || 'קישור')}</a>` : ''}</aside>`; continue; }
     if (b.type === 'table') { if (open) { html += '</p>'; open = false; } html += siddurTableHtml(b); continue; }
     // the visible number is decorative; screen readers get "פסוק יז" / "הלכה ג" (round 4)
     const num = b.num ? `<span class="sr">${b.type === 'v' ? 'פסוק' : R.unit.startsWith('rambam') ? 'הלכה' : 'סעיף'} ${b.num} </span><span class="${b.type === 'v' ? 'vn' : 'hn'}" aria-hidden="true">${b.num}</span>` : '';
@@ -1853,13 +1910,15 @@ async function renderDoc() {
     } else {
       const rashi = showRashi && b.sub?.length ? `<div class="rashi">${b.sub.map((r, i) => `<p>${i ? '' : '<span class="lbl">רש״י </span>'}${fmt(r, false)}</p>`).join('')}</div>` : '';
       const cls = `seg${b.special ? ' sid-special' : ''}${b.omit ? ' sid-omit' : ''}`;
-      const startM = b.omitStart ? `<div class="sid-bound sid-omit-start" data-nr aria-hidden="true">${esc(b.omitLabel || 'אין אומרים')}</div>` : '';
+      const whyM = b.why ? `<div class="sid-bound sid-why" data-nr aria-hidden="true">${esc(b.why)}</div>` : '';
+      const startM = whyM + (b.omitStart ? `<div class="sid-bound sid-omit-start" data-nr aria-hidden="true">${esc(b.omitLabel || 'אין אומרים')}</div>` : '');
       const endM = (b.omitEnd || b.specialEnd) ? `<div class="sid-bound sid-end" data-nr aria-hidden="true">עד כאן</div>` : '';
       const biur = b.biur?.length ? `<div class="biur">${b.biur.map((r, i) => `<p>${i ? '' : `<span class="lbl">${esc(b.biurLabel || 'ביאור')} </span>`}${fmt(prefs.biurNiqqud && b.biurV?.[i] || r, false, true)}</p>`).join('')}</div>` : '';
       html += `<div class="${cls}${b.src === 'gemara' ? ' gm' : ''}" data-id="${b.id}"${b.ref ? ` data-ref="${b.ref}"` : ''}>${startM}<div class="t">${num}${b.repOf ? `<span class="sid-rep" data-nr aria-hidden="true">${b.rep}/${b.repOf}</span>` : ''}${fmt(b.src === 'hayomyom' && prefs.hayomNiqqud ? hayomVocalizedHtml(b.text, b.say) : b.src === 'mitzvot' && prefs.mitzvotNiqqud && b.textV ? b.textV : b.text, !!d.tanakh, sidd || !!d.raw)}</div>${endM}${rashi}${biur}${sbiurHtml(b)}</div>`;
     }
   }
   if (open) html += '</p>';
+  if (foldClose) html += '</div></div>';
   R.credit = credit;
   if (credit) html += `<p class="doc-credit">מקור הנוסח – ${credit}</p>`;
   if (d.fixes?.length) {
@@ -1878,7 +1937,8 @@ async function renderDoc() {
   rc.querySelectorAll('details.study-notes, details.sbiur').forEach(el => el.addEventListener('toggle', () => { const a = anchor(); layout(); restore(a); }));
   rc.className = 'r-content gloss-' + prefs.gloss;
   if (prefs.gloss !== 'off' && !sidd) { const G = await loadGlossary(); if (!rc.isConnected) return; /* the reader was closed or replaced meanwhile */ applyGlosses(rc, d.book); glossNote(rc, G, d.tanakh ? 'tanakh' : d.book === 'Rambam' ? 'rambam' : ''); }
-  R.segs = [...rc.querySelectorAll('.seg')];
+  R.segs = liveSegs(rc);
+  if (sidd) bindSmartSiddur(rc);
   const rep = $('#b-report'); if (rep) { const upd = () => { rep.href = reportUrl(); }; rep.addEventListener('pointerdown', upd); rep.addEventListener('focus', upd); rep.addEventListener('click', upd); }
   $('#b-nextunit').onclick = () => nextUnit(false);
   rc.querySelectorAll('.daynav a').forEach(a => a.addEventListener('click', () => { R.dayFocus = a.dataset.day; }));
@@ -2309,7 +2369,7 @@ function openSheet(kind, note = '') {
   bindForm(sh.querySelector('form'), async name => {
     // 1.0.90: the Kaddish choice changes only what is read: a running read-aloud restarts from the current paragraph
     if (name === 'siddurKaddish' && R.sid && R.speaker) { const was = R.speaker.state === 'playing'; R.speaker.stop(true); R.speaker = null; if (was) ttsToggle(); }
-    if ((name === 'hideSiddurInstructions' || name === 'siddurLang' || name === 'tachanunMode' || name === 'shabbatMode') && R.sid) { R.speaker?.stop(true); R.speaker = null; const a = anchor(), [bk] = R.sid.split('/'); try { R.doc = await buildSiddurBookDoc(bk, sidOpts()); } catch { /* offline: keep the text shown */ } await renderDoc(); restore(a); siddurTrack(); }
+    if (['hideSiddurInstructions', 'siddurLang', 'smartSiddur', 'purimJerusalem'].includes(name) && R.sid) { if (name === 'smartSiddur') { R.sidMode = 'auto'; R.sidSvc = null; } await rebuildSiddur(); }
     else if (['taamim', 'rashi', 'gloss', 'font', 'divine', 'studyNotes', 'shortBiur', 'hayomNiqqud', 'biurNiqqud', 'mitzvotNiqqud'].includes(name)) { const a = anchor(); await renderDoc(); restore(a); }
     else if (['size', 'lineHeight', 'layout', 'spread', 'readingBold', 'design', 'designFont'].includes(name)) { const a = anchor(); layout(); restore(a); }
     else if (name === 'wakeLock') requestWake();

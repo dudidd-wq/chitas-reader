@@ -40,7 +40,7 @@ test('1.0.82: fonts preview their own real family, emphasis updates live and per
  await p.evaluate(() => document.getElementById('b-aa').click());await p.locator('input[name=hideSiddurInstructions]').uncheck();await p.waitForSelector('#rc .sid-note');await p.locator('input[name=readingBold]').uncheck();await p.waitForFunction(()=>getComputedStyle(document.querySelector('#rc .seg:not(.sid-special):not(.sid-omit) .t')).fontWeight==='400');assert.deepEqual(p.errors,[]);await p.context().close();
 });
 test('1.0.82: hiding instructions retains date/always omission behavior and rejects malformed new preferences',async()=>{
- const p=await pageWith(browser,srv.url,{prefs:{hideSiddurInstructions:true,tachanunMode:'always',shabbatMode:'always',layout:'scroll'}});await p.goto(srv.url+'#/s/shacharit/4');await p.waitForSelector('#rc .seg');assert.equal(await p.locator('#rc .sid-note, #rc .sid-in, #rc .sid-omit').count(),0);await p.context().close();
+ const p=await pageWith(browser,srv.url,{prefs:{hideSiddurInstructions:true,layout:'scroll'}});await p.goto(srv.url+'#/s/shacharit/4');await p.waitForSelector('#rc .seg');assert.equal(await p.locator('#rc .sid-note, #rc .sid-in').count(),0); // 1.0.244: the old always-hide switches became the smart siddurawait p.context().close();
  const q=await pageWith(browser,srv.url,{prefs:{hideSiddurInstructions:'false',readingBold:'true'}});await q.goto(srv.url+'#/settings');await q.waitForSelector('input[name=readingBold]');assert.equal(await q.locator('input[name=readingBold]').isChecked(),false);assert.equal(await q.locator('input[name=hideSiddurInstructions]').isChecked(),false);await q.context().close();
 });
 

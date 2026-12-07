@@ -19,7 +19,7 @@ const GROUP = {
   'set-fonts': ['font', 'readingBold'],
   'set-text': ['taamim', 'rashi', 'rashiFont', 'hayomNiqqud', 'mitzvotNiqqud', 'biurNiqqud', 'divine', 'gloss', 'studyNotes', 'shortBiur'],
   'set-tts': ['ttsEngine', 'ttsGender', 'ttsPitch', 'ttsHavara', 'ttsModel', 'ttsVoice', 'ttsRate', 'ttsStress', 'ttsDivineScripture', 'ttsDivineOral', 'ttsRashi', 'ttsBiur', 'ttsVocalizedGemara', 'ttsGemaraBiurOnly', 'ttsSkipCites', 'ttsContinuous', 'ttsLockscreen', 'ttsSleep', 'ttsSpeakSize'],
-  'set-siddur': ['siddurKaddish', 'hideSiddurInstructions', 'siddurLang', 'tachanunMode', 'shabbatMode'],
+  'set-siddur': ['siddurKaddish', 'hideSiddurInstructions', 'siddurLang', 'smartSiddur', 'purimJerusalem'],
 };
 
 test('1.0.93: settings cards in order, each setting once in its group, defaults shown, jump index scrolls, version shown', async () => {
@@ -35,7 +35,7 @@ test('1.0.93: settings cards in order, each setting once in its group, defaults 
   const counts = await p.evaluate(() => { const c = {}; document.querySelectorAll('#sf [name]').forEach(e => { if (e.type !== 'radio') c[e.name] = (c[e.name] || 0) + 1; }); return c; });
   for (const [n, k] of Object.entries(counts)) assert.equal(k, 1, n);
   for (const n of ['readingBold', 'hideSiddurInstructions', 'taamim', 'ttsStress']) assert.equal(await p.locator(`#sf input[name=${n}]`).isChecked(), DEFAULT_PREFS[n], n);
-  for (const n of ['theme', 'siddurKaddish', 'ttsHavara', 'tachanunMode']) assert.equal(await p.locator(`#sf input[name=${n}]:checked`).inputValue(), String(DEFAULT_PREFS[n]), n);
+  for (const n of ['theme', 'siddurKaddish', 'ttsHavara', 'purimJerusalem']) assert.equal(await p.locator(`#sf input[name=${n}]:checked`).inputValue(), String(DEFAULT_PREFS[n]), n);
   assert.equal(await p.locator('#sf input[name=ttsPitch]').inputValue(), String(DEFAULT_PREFS.ttsPitch));
   // the jump index scrolls to the card and keeps the route
   await p.click('[data-jump=set-siddur]');

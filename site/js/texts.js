@@ -1,6 +1,7 @@
 // Loads prebuilt static JSON (site/data) and assembles a day's portion into a document of blocks.
 import { gem, tanya as tanyaRange, mitzvotLabel, parshaHe, toHDate, HDate, chumash as chumashOf, BOOK_HE } from './calendar.js';
 import { localizeRuns } from './siddur-lang.js';
+import { sectionPlan, resolveInline, replaceLastWord } from './siddur-smart.js';
 import { dafYomi, amudYomi, yerushalmi, mishnaYomit, TRACTATE_HE, nachYomi, NACH_HE } from './gemara-cycles.js';
 
 const cache = new Map();
@@ -908,9 +909,18 @@ export function repeatCounts(book, n) {
   return out;
 }
 
+/** 1.0.244: the first and last block of every folded run (one fold = consecutive blocks with the same group id). */
+export function markFoldEdges(blocks, from = 0) {
+  for (let k = from; k < blocks.length; k++) {
+    const b = blocks[k]; if (!b.fold) continue;
+    const prev = blocks[k - 1], next = blocks[k + 1];
+    if (!(k > from && prev?.fold === b.fold)) b.foldStart = true;
+    if (!(next?.fold === b.fold)) b.foldEnd = true;
+  }
+}
 /** lang: language of the instructions – 'he' (default; the translation in the data), 'en' (the transcription's own
  *  English) or 'both' (Hebrew, then the English). A block without a translation falls back to the English. */
-export async function buildSiddurDoc(book, n, { lang = 'he', hideNoTachanun = false, hideShabbat = false, hideInstructions = false } = {}) {
+export async function buildSiddurDoc(book, n, { lang = 'he', hideNoTachanun = false, hideShabbat = false, hideInstructions = false, smart = null } = {}) {
   const idx = await siddurIndex(), b = idx.books.find(x => x.id === book);
   if (!b || !b.secs[n - 1]) throw new Error('siddur section not found');
   const sec = await data(`siddur/${book}/${n}.json`);
@@ -919,13 +929,25 @@ export async function buildSiddurDoc(book, n, { lang = 'he', hideNoTachanun = fa
   const reps = repeatCounts(book, n), repNotes = SIDDUR_REPEATS[`${book}/${n}`] || {};
   const dupT = SIDDUR_DUP_TITLES[`${book}/${n}`] || {}, drops = dupTitleDrops(sec.b, book, n);
   const kd = kaddishFlags(sec.b).flags;   // 1.0.90: Kaddish paragraphs (read aloud or skipped – prefs.siddurKaddish)
-  const hid = hiddenSiddurRows(sec.b, om, lab =>
+  const hid = smart ? new Set() : hiddenSiddurRows(sec.b, om, lab =>
     (hideNoTachanun && TACHANUN_LABELS.includes(lab)) ||
     (hideShabbat && SHABBAT_LABELS.includes(lab)));
-  sec.b.forEach(([t0, h, he], i) => {
-    if (hid.has(i)) {
-      return;
+  // 1.0.244 smart siddur: rows not said today are folded (or hidden), the day's in-line alternative is resolved
+  const plan = sectionPlan(book, n, sec.b, smart);
+  const blockStart = blocks.length;
+  sec.b.forEach(([t0, h0, he], i) => {
+    for (const t of plan.notes.get(i) || []) blocks.push({ type: 'note', id: `${book}-${n}-${i}s${blocks.length}`, html: t, lang: 'he', smart: true });
+    if (hid.has(i) || plan.hide.has(i)) return;
+    const fd = plan.fold.get(i), mark = b => { if (fd) { b.fold = fd.gid; b.foldLabel = fd.label; } if (plan.why.has(i) && b.type === 'p') b.why = plan.why.get(i); return b; };
+    const at = blocks.length;
+    let h = h0, sayI = sec.say?.[i];
+    const sub = plan.subs.get(i);
+    if (sub && t0 === 'p') {
+      if (sub.from) { h = replaceLastWord(h, sub.from, sub.t); if (typeof sayI === 'string') sayI = replaceLastWord(sayI, sub.from, sub.say); }
+      else { h = sub.t; sayI = sub.say; }
     }
+    if (smart && t0 === 'p') { const pr = plan.parens.find(x => x.rows.has(i)); const r = resolveInline(h, sayI, smart, pr || null); h = r.html; sayI = r.say; }
+    if (smart && t0 === 'p' && !String(h).replace(/<[^>]+>/g, '').trim()) return; // a whole-row alternative not said today
     let t = t0;
     const id = `${book}-${n}-${i}`;
     if (drops.has(i)) return;
@@ -937,7 +959,7 @@ export async function buildSiddurDoc(book, n, { lang = 'he', hideNoTachanun = fa
       if (lang !== 'en' && he) blocks.push({ type: 'note', id, html: inlineOnly(he).replace(/<\/?i>/g, '') + rn, lang: 'he' });
       if (lang !== 'he' || !he) blocks.push({ type: 'note', id: lang === 'both' && he ? id + 'e' : id, html: inlineOnly(h), lang: 'en' });
     }
-    else if (t === 't') blocks.push({ ...siddurTable(id, h, he, runs, lang, hideInstructions), say: sec.say?.[i] });
+    else if (t === 't') blocks.push({ ...siddurTable(id, h, he, runs, lang, hideInstructions), say: sayI });
     else {
       const extra = {};
       if (special[i]) { extra.special = true; if (specialEnd[i]) extra.specialEnd = true; }
@@ -948,18 +970,20 @@ export async function buildSiddurDoc(book, n, { lang = 'he', hideNoTachanun = fa
         if (om.isEnd[i]) extra.omitEnd = true;
       }
       const text = localizeRuns(inlineOnly(h), runs, lang, { hideInstructions }), cnt = reps.get(i) || 1;
-      blocks.push({ type: 'p', id, text, say: sec.say?.[i], ...extra, ...(cnt > 1 ? { rep: 1, repOf: cnt } : {}) });
-      for (let k = 2; k <= cnt; k++) blocks.push({ type: 'p', id: `${id}x${k}`, text, say: sec.say?.[i], rep: k, repOf: cnt, ...(kd[i] ? { kaddish: true } : {}) });
+      blocks.push({ type: 'p', id, text, say: sayI, ...extra, ...(cnt > 1 ? { rep: 1, repOf: cnt } : {}) });
+      for (let k = 2; k <= cnt; k++) blocks.push({ type: 'p', id: `${id}x${k}`, text, say: sayI, rep: k, repOf: cnt, ...(kd[i] ? { kaddish: true } : {}) });
     }
+    for (let k = at; k < blocks.length; k++) mark(blocks[k]);
   });
+  if (smart) markFoldEdges(blocks, blockStart);
   return { title: sec.he, subtitle: b.he + (sec.en && lang !== 'he' ? ` · ${sec.en}` : ''), blocks, book: 'Siddur', siddur: { book, n } };
 }
 /** The whole prayer sequence of one book (e.g. Shacharit) as one continuous document: the sections follow one another
  *  with a light marker (type 'h', `sec`) instead of a break, so paging flows from one section into the next. */
-export async function buildSiddurBookDoc(book, { lang = 'he', hideNoTachanun = false, hideShabbat = false, hideInstructions = false } = {}) {
+export async function buildSiddurBookDoc(book, { lang = 'he', hideNoTachanun = false, hideShabbat = false, hideInstructions = false, smart = null } = {}) {
   const idx = await siddurIndex(), b = idx.books.find(x => x.id === book);
   if (!b) throw new Error('siddur book not found');
-  const parts = await Promise.all(b.secs.map((_, i) => buildSiddurDoc(book, i + 1, { lang, hideNoTachanun, hideShabbat, hideInstructions })));
+  const parts = await Promise.all(b.secs.map((_, i) => buildSiddurDoc(book, i + 1, { lang, hideNoTachanun, hideShabbat, hideInstructions, smart: typeof smart === 'function' ? smart(book, i + 1) : smart })));
   const blocks = [], secs = [];
   parts.forEach((d, i) => {
     secs.push({ n: i + 1, he: d.title });

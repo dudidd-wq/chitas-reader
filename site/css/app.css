@@ -553,6 +553,24 @@ body:has(#sheet:not([hidden])) #toast { bottom: auto; top: max(.75rem, env(safe-
   line-height: 1.35;
 }
 .sid-omit-start { margin: .15em 0 .05em; }
+/* 1.0.244 smart siddur: status bar, folded "not said today" runs, why-chips, day notes */
+.sid-smart { font-family: var(--ui); font-size: clamp(.85rem, .55em, 1.05rem); color: var(--muted); border: 1px solid var(--rule); border-radius: 10px; padding: .45em .7em; margin: .4em 0 .8em; line-height: 1.5; }
+.sid-smart .ss-main { font-weight: 700; color: var(--ink); }
+.sid-smart .ss-day { display: block; }
+.sid-smart .ss-seam, .sid-smart .ss-meal { margin: .4em 0 0; color: var(--ink); }
+.sid-smart .chip { min-height: 36px; padding: .15rem .7rem; font-size: .95em; }
+.sid-smart .chip.on { background: color-mix(in srgb, var(--accent) 28%, var(--card)); border-color: var(--accent); }
+.sid-smart .ss-panel { margin-top: .5em; display: grid; gap: .4em; }
+.sid-smart .ss-panel fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .3em 1em; }
+.sid-smart .ss-pick { display: flex; flex-wrap: wrap; gap: .4em .8em; align-items: center; }
+.linkbtn { background: none; border: 0; padding: .2em .3em; min-height: 32px; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.sid-fold { margin: .2em 0; }
+.sid-fold-btn { font-family: var(--ui); font-size: clamp(.8rem, .5em, 1rem); color: var(--muted); background: none; border: 1px dashed color-mix(in srgb, var(--muted) 50%, transparent); border-radius: 8px; padding: .2em .6em; min-height: 32px; cursor: pointer; text-align: start; }
+.sid-fold-btn[aria-expanded="true"] .sid-fold-arr { display: inline-block; transform: rotate(-90deg); }
+.sid-fold-body { border-inline-start: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent); padding-inline-start: .5em; opacity: .8; }
+.sid-why { margin: .15em 0 .05em; color: color-mix(in srgb, var(--accent) 70%, var(--muted)); }
+.sid-smart-note { font-family: system-ui, sans-serif; font-size: clamp(.9rem, .62em, 1.2rem); margin: .5em 0; text-align: right; color: color-mix(in srgb, var(--ink) 75%, var(--accent)); border-inline-start: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); padding-inline-start: .5em; }
+@media print { .sid-smart, .sid-fold { display: none; } }
 .sid-end { margin: .05em 0 .25em; }
 @media print {
   .r-content .seg.sid-omit .t { font-style: oblique; border-inline-start: 2px solid #999; }
