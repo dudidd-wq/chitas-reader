@@ -253,3 +253,29 @@ test('1.0.244: the speech string follows every resolved in-line alternative (no 
   }
   assert.ok(tot > 1000);
 });
+
+test('1.0.244 review r1 regressions: Kiddush אמן, festival Maariv, Yaaleh on YT in a weekday Amidah, Purim Meshulash, Vehu Rachum on a fast', async () => {
+  const st = (iso, service, il = true, jerusalem = false) => { const [y, m, d] = iso.split('-').map(Number); return dayState({ hd: new HDate(new Date(y, m - 1, d)), service, il, jerusalem }); };
+  const plain = b => String(b.text).replace(/<[^>]+>/g, '');
+  // Festival Kiddush: the listeners' "(אָמֵן)" stays on a weekday Yom Tov and on Shabbat Yom Tov
+  for (const iso of ['2027-04-22', '2027-04-24']) {
+    const k = (await buildSiddurDoc('regalim', 4, { smart: st(iso, 'maariv', false) })).blocks.find(b => b.id === 'regalim-4-19');
+    assert.match(plain(k), /\(אָמֵן\)\s*$/, iso);
+  }
+  // Festival Amidah at Maariv: no Kedusha unfolded; Hallel note on the first night of Pesach
+  const ev = await buildSiddurDoc('regalim', 5, { smart: st('2027-04-22', 'maariv') });
+  assert.ok(ev.blocks.some(b => b.fold && b.foldLabel === 'קדושה לשחרית'));
+  assert.ok(ev.blocks.some(b => b.smart && /הלל שלם בברכה/.test(b.html)));
+  const om = await buildSiddurDoc('regalim', 5, { smart: st('2027-04-23', 'maariv', false) });
+  assert.ok(om.blocks.some(b => b.smart && /ספירת העומר/.test(b.html)));
+  // a weekday Amidah opened on Shavuot does not show Yaaleh veYavo without a day name
+  const sv = await buildSiddurDoc('shacharit', 3, { smart: st('2027-06-11', 'shacharit') });
+  assert.ok(sv.blocks.some(b => b.fold && b.foldLabel === 'יַעֲלֶה וְיָבֹא'));
+  // Purim Meshulash 5785: Shabbat 15 Adar in Jerusalem – a note in the Shabbat Amidah
+  const pm = await buildSiddurDoc('shabbat', 3, { smart: st('2025-03-15', 'shacharit', true, true) });
+  assert.ok(pm.blocks.some(b => b.smart && /פורים משולש/.test(b.html)));
+  // a public fast on a weekday other than Monday/Thursday (17 Tammuz 5786 = Thursday? use 10 Tevet 5787, Sunday 20.12.2026)
+  const f = st('2026-12-20', 'shacharit'); assert.equal(f.fast, true); assert.equal(f.monThu, false);
+  const fd = await buildSiddurDoc('shacharit', 4, { smart: f });
+  assert.ok(!fd.blocks.some(b => b.fold && /וְהוּא רַחוּם/.test(b.foldLabel)));
+});

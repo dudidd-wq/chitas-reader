@@ -76,7 +76,8 @@ function decide(h, state, parenRule) {
     }
     if (!latin(txt) && skel(txt)) {
       if (parenRule && skel(txt) === parenRule.m) return { act: parenRule.ok ? 'take' : 'drop', inner: txt.trim(), mode: 'add', n: 1 };
-      if (hasShabbatLabel) return { act: holds('shabbat', state) ? 'take' : 'drop', inner: txt.trim(), mode: 'add', n: 1 };
+      // 1.0.244 r1: a congregational response such as "(אָמֵן)" is never a Shabbat addition
+      if (hasShabbatLabel && !/^(אמן|הקהל.*)$/.test(skel(txt))) return { act: holds('shabbat', state) ? 'take' : 'drop', inner: txt.trim(), mode: 'add', n: 1 };
     }
     return { act: 'keep' };
   });

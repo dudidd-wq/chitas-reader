@@ -1831,7 +1831,8 @@ function smartBarHtml() {
     const what = s.m === 7 ? 'היום מתחילים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).' : 'היום מפסיקים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).';
     extra += `<p class="ss-seam">${what} באיזו תפילה אתה? ${['shacharit', 'musaf', 'mincha', 'maariv'].map(k => `<button type="button" class="chip${s.service === k ? ' on' : ''}" data-ss-svc="${k}" aria-pressed="${s.service === k}">${SERVICE_HE[k]}</button>`).join(' ')}</p>`;
   }
-  if (s.mealChoice) extra += `<p class="ss-meal">הסעודה התחילה: <button type="button" class="chip${s.mealChoice === 'before' ? ' on' : ''}" data-ss-meal="1" aria-pressed="${s.mealChoice === 'before'}">לפני צאת הכוכבים</button> <button type="button" class="chip${s.mealChoice === 'after' ? ' on' : ''}" data-ss-meal="0" aria-pressed="${s.mealChoice === 'after'}">אחרי צאת הכוכבים</button></p>`;
+  const ms = bk === 'brachot' && Number(sn) !== 4 ? sidState('brachot', 4) : s; // the book view of Birkat haMazon opened from another section
+  if (ms?.mealChoice) extra += `<p class="ss-meal">הסעודה התחילה: <button type="button" class="chip${ms.mealChoice === 'before' ? ' on' : ''}" data-ss-meal="1" aria-pressed="${ms.mealChoice === 'before'}">לפני צאת הכוכבים</button> <button type="button" class="chip${ms.mealChoice === 'after' ? ' on' : ''}" data-ss-meal="0" aria-pressed="${ms.mealChoice === 'after'}">אחרי צאת הכוכבים</button></p>`;
   return `<div class="sid-smart" id="sid-smart" role="status"><span class="ss-main">סידור חכם · ${esc(day)} · ${esc(SERVICE_HE[s.service] || '')}${s.auto ? '' : ' (נבחר)'}</span>${parts.length ? `<span class="ss-day">${esc(parts.join(' · '))}</span>` : ''} <button type="button" class="linkbtn" data-ss="panel" aria-expanded="false" aria-controls="ss-panel">שינוי</button>${extra}${panel}</div>`;
 }
 async function rebuildSiddur() {

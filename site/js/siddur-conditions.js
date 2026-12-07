@@ -24,8 +24,10 @@ const amidah = ({ zachrenu, mashiv, micha, aneinuChazan, tal, havdala, nachem, a
   tal && { r: [tal + 2, tal + 3], w: 'tal', l: 'וְתֵן טַל וּמָטָר', y: 'חורף' },
   nachem && { r: nachem, w: 'tishaBav && service==mincha', l: 'נַחֵם', y: 'תשעה באב' },
   aneinu && { r: aneinu, w: 'fast && service==mincha', l: 'עֲנֵנוּ', y: 'תענית ציבור' },
-  yv && { r: yv, w: 'yaaleh', l: 'יַעֲלֶה וְיָבֹא', y: 'ראש חודש / חול המועד' },
+  yv && { r: yv, w: 'rc || cholHamoed', l: 'יַעֲלֶה וְיָבֹא', y: 'ראש חודש / חול המועד' },
   ...(yvDays ? [{ r: yvDays[0], w: 'yaalehDay==rc', h: 1 }, { r: yvDays[1], w: 'yaalehDay==pesach', h: 1 }, { r: yvDays[2], w: 'yaalehDay==sukkot', h: 1 }] : []),
+  // r1: Purim Meshulash – Shabbat 15 Adar in Jerusalem: the Shabbat sections print only the Chanukah paragraph
+  ah && ah0 === 'chanukah' && { note: ah[0], w: 'purim && shabbat', t: 'היום פורים משולש (שבת ט״ו באדר בירושלים): אומרים כאן ״וְעַל הַנִּסִּים״ ו״בִּימֵי מָרְדְּכַי וְאֶסְתֵּר״ – ראו בעמידה של חול.' },
   ah && { r: ah, w: ah0 || 'alHanisim', l: 'עַל הַנִּסִּים', y: ah0 === 'chanukah' ? 'חנוכה' : 'חנוכה / פורים' },
   ahCh && { r: ahCh, w: 'chanukah', h: 1 },
   ahPu && { r: ahPu, w: 'purim', h: 1 },
@@ -54,7 +56,7 @@ export const SIDDUR_CONDITIONS = {
   ],
   'shacharit/4': [
     { r: [1, 45], ...TACH },
-    { r: [15, 40], w: 'monThu', l: 'וְהוּא רַחוּם (שני וחמישי)', y: 'יום שני / חמישי' },
+    { r: [15, 40], w: 'monThu || fast', l: 'וְהוּא רַחוּם (שני וחמישי ותענית ציבור)', y: 'שני וחמישי / תענית ציבור' }, // r1: as printed in row 15
     { note: 41, w: 'tachanun && fast', t: 'היום תענית ציבור: אומרים כאן סליחות (אינן בסידור זה).' },
     { r: [42, 43], w: '!ayt && !fast', l: 'אָבִינוּ מַלְכֵּנוּ (הקצר)' },
     { note: 44, w: 'tachanun && (ayt || fast)', t: 'היום אומרים כאן ״אבינו מלכנו״ הארוך (אינו בסידור זה).' },
@@ -156,7 +158,11 @@ export const SIDDUR_CONDITIONS = {
   'regalim/5': [
     { r: [10, 11], w: '!geshem', l: 'מוֹרִיד הַטָּל', y: 'קיץ' },
     { r: [12, 13], w: 'geshem', l: 'מַשִּׁיב הָרוּחַ וּמוֹרִיד הַגֶּשֶׁם', y: 'חורף' },
-    { r: [17, 27], w: 'service!=mincha', l: 'קדושה לשחרית', y: '' },
+    { r: [17, 27], w: 'service==shacharit', l: 'קדושה לשחרית', y: '' },
+    { note: 98, w: 'omer > 0', t: 'הלילה סופרים ספירת העומר אחרי קדיש שלם – ראו ״ספירת העומר״.' },
+    { note: 100, w: 'pesachNight', t: 'הלילה אומרים כאן הלל שלם בברכה – ראו ״סדר הלל״.' },
+    { note: 103, w: 'hallel==full && service==shacharit', t: 'היום אומרים הלל שלם – ראו ״סדר הלל״.' },
+    { note: 103, w: 'hallel==half && service==shacharit', t: 'היום אומרים חצי הלל (בלי ״לֹא לָנוּ״ ו״אָהַבְתִּי״) – ראו ״סדר הלל״.' },
     { r: [28, 40], w: 'service==mincha', l: 'קדושה למנחה', y: '' },
     { r: [46, 47], w: 'motzaeiShabbat', l: 'וַתּוֹדִיעֵנוּ', y: 'יום טוב במוצאי שבת' },
     { r: [50, 51], w: 'pesach', h: 1 }, { r: [52, 53], w: 'shavuot', h: 1 }, { r: [54, 55], w: 'sukkot', h: 1 }, { r: [56, 57], w: 'sheminiAtzeret', h: 1 },
