@@ -8,17 +8,26 @@ const SENT = [
   "lo taʕasˈe leχˈa fˈesel veχˈol tmunˈa.",
 ];
 const HE = ['בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ.', 'וְהָאָרֶץ הָיְתָה תֹהוּ וָבֹהוּ, וְחֹשֶׁךְ עַל פְּנֵי תְהוֹם, וְרוּחַ אֱלֹהִים מְרַחֶפֶת עַל פְּנֵי הַמָּיִם.'];
-async function piper(variant) { // existing voice, unchanged core (numThreads = 1): RTF with vs without COI (plan K12, r6 M6)
+async function phonikud(durSec) { // memory/latency stand-in for the analyzer worker: real Phonikud int8 model, synthetic in-vocab ids (~80 tokens)
+  ort.env.wasm.numThreads = 1;
+  const t0 = performance.now(); const s = await ort.InferenceSession.create(new Uint8Array(await (await fetch('./phonikud/phonikud-1.0.int8.onnx')).arrayBuffer()), { executionProviders: ['wasm'] }); const loadMs = Math.round(performance.now() - t0);
+  const n = 82, ids = Array.from({ length: n }, (_, i) => BigInt(i === 0 ? 1 : i === n - 1 ? 2 : 100 + (i * 37) % 800)); const T = a => new ort.Tensor('int64', BigInt64Array.from(a), [1, n]);
+  const runs = []; const end = performance.now() + durSec * 1000;
+  while (performance.now() < end || runs.length < 3) { const t = performance.now(); await s.run({ input_ids: T(ids), attention_mask: T(ids.map(() => 1n)), token_type_ids: T(ids.map(() => 0n)) }); runs.push(Math.round(performance.now() - t)); }
+  await s.release(); return { engine: 'phonikud', loadMs, nRuns: runs.length, msMedian: runs.slice().sort((a, b) => a - b)[runs.length >> 1] };
+}
+async function piper(variant, reps = 3) { // existing voice, unchanged core (numThreads = 1): RTF with vs without COI (plan K12, r6 M6)
   const { createVoice } = await import('./js/piper-core.js');
   const f = n => fetch('./voice/' + n);
   const [wasm, model, config, stress] = await Promise.all([f('ort/ort-wasm-simd-threaded.wasm').then(r => r.arrayBuffer()), f(variant).then(r => r.arrayBuffer()), f(variant + '.json').then(r => r.json()), f('stress-he.json').then(r => r.json())]);
   const v = await createVoice(ort, { wasm, model: new Uint8Array(model), config, stress }); await v.synth(HE[0]);
-  const runs = []; for (let i = 0; i < 3; i++) for (const t of HE) { const t0 = performance.now(); const r = await v.synth(t); runs.push(+((performance.now() - t0) / 1000 / (r.audio.length / v.sampleRate)).toFixed(3)); }
+  const runs = []; for (let i = 0; i < reps; i++) for (const t of HE) { const t0 = performance.now(); const r = await v.synth(t); runs.push(+((performance.now() - t0) / 1000 / (r.audio.length / v.sampleRate)).toFixed(3)); }
   return { engine: 'piper', variant, coi: self.crossOriginIsolated, runs, rtfMedian: runs.slice().sort((a, b) => a - b)[runs.length >> 1] };
 }
-onmessage = async ({ data: { threads, steps, voice: vn = 'daniel', soakSec = 0, engine, variant } }) => {
+onmessage = async ({ data: { threads, steps, voice: vn = 'daniel', soakSec = 0, engine, variant, reps, durSec = 60 } }) => {
   try {
-    if (engine === 'piper') { ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href }; postMessage({ ok: true, ...(await piper(variant)) }); return; }
+    if (engine === 'piper') { ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href }; postMessage({ ok: true, ...(await piper(variant, reps)) }); return; }
+    if (engine === 'phonikud') { ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href }; postMessage({ ok: true, ...(await phonikud(durSec)) }); return; }
     const iso = self.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
     ort.env.wasm.numThreads = iso ? threads : 1;
     ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href };

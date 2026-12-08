@@ -5,12 +5,13 @@
 export const SR = 44100, FRAME = 512 * 6, LDIM = 144;
 const REPL = { '“': '"', '”': '"', '‘': "'", '’': "'", '´': "'", '`': "'", '–': '-', '‑': '-', '—': '-', '_': ' ', '[': ' ', ']': ' ', '|': ' ', '^': ' ', '$': ' ' };
 /** same normalisation as blue_onnx ipa_text.normalize_ipa */
-export function normalizeIPA(t, { final = true, cont = '' } = {}) {
+export function normalizeIPA(t, { final = true, cont = '', seg = false } = {}) {
   t = String(t).trim().normalize('NFD');
   for (const [k, v] of Object.entries(REPL)) t = t.split(k).join(v);
   for (const p of [',', '.', '!', '?', ';', ':', "'"]) t = t.split(' ' + p).join(p);
   t = t.replace(/r/g, 'ʁ').replace(/g/g, 'ɡ').replace(/\s+/g, ' ').trim();
-  if (!final) return t.replace(/[.!?;:]+$/, '') + cont; // non-final sub-chunk: no synthetic sentence end (plan §4.1.7, B1 r6)
+  if (seg) return t.replace(/\.+$/, ''); // non-last language segment: keep its own ? / , but no closing full stop
+  if (!final) { t = t.replace(/[\s.!?;:,]+$/, ''); return t + cont; } // non-final sub-chunk: no synthetic sentence end, one continuation mark at most (plan §4.1.7)
   if (!/[.!?;:,'"')\]}…]$/.test(t)) t += '.';
   return t;
 }
@@ -21,7 +22,7 @@ const FOLD = { 'ʃ': 'ʃ', 'ˌ': '', '\u0300': '', '\u0301': '', 'ː': '', 'x': 
 export function encodeIPA(ipa, c2i, lang = 'he', { final = true, cont = '' } = {}) {
   const segs = Array.isArray(ipa) ? ipa : [{ lang, ipa }], ids = [], unknown = []; let phonemes = 0;
   segs.forEach((sg, k) => {
-    const L = sg.lang || 'he'; const last = k === segs.length - 1; let t = normalizeIPA(sg.ipa, last ? { final, cont } : { final: false });
+    const L = sg.lang || 'he'; const last = k === segs.length - 1; let t = normalizeIPA(sg.ipa, last ? { final, cont } : { seg: true });
     if (L !== 'he') t = t.replace(/ʁ/g, 'r');
     for (const c of `<${L}>`) ids.push(c2i[c]);
     for (const ch of t) {
@@ -72,7 +73,8 @@ export async function createBlue(ort, { files, vocab, opts = {} }) {
     return styles.get(voice);
   }
   let queue = Promise.resolve(); // synth calls are serialised: look-ahead requests never share or dispose each other's tensors
-  function synth(ipa, o = {}) { const run = queue.then(() => synth1(ipa, o)); queue = run.catch(() => {}); return run; }
+  let released = false;
+  function synth(ipa, o = {}) { if (released) return Promise.reject(new Error('blue-released')); const run = queue.then(() => { if (released) throw new Error('blue-released'); return synth1(ipa, o); }); queue = run.catch(() => {}); return run; }
   async function synth1(ipa, o = {}) {
     const { voice, steps = 8, cfg = 4, speed = 1, seed, lang = 'he', gain = 1, cfgSteps = steps } = o; // cfgSteps: guided steps first, the rest on ve1
     const live = new Set(); // tensors created in this call: disposed in finally
@@ -104,7 +106,7 @@ export async function createBlue(ort, { files, vocab, opts = {} }) {
   function vocode(lat) { const run = queue.then(async () => { const t = T('float32', lat.latent, [1, LDIM, lat.L]); let w;
     try { w = await voc.run({ latent: t }); return { audio: finish(w.waveform.data, lat.duration, lat.gain), sampleRate: SR, duration: lat.duration, phonemes: lat.phonemes, unknown: lat.unknown }; }
     finally { t.dispose?.(); if (w) for (const v of Object.values(w)) v.dispose?.(); } }); queue = run.catch(() => {}); return run; }
-  function release() { const run = queue.then(() => release1()); queue = run.catch(() => {}); return run; } // waits for in-flight synth
+  function release() { released = true; const run = queue.then(() => release1()); queue = run.catch(() => {}); return run; } // waits for in-flight synth
   async function release1() { for (const t of styles.values()) { t.sdp.dispose?.(); t.sttl.dispose?.(); } styles.clear(); for (const s of Object.values(sessions)) await s.release?.(); }
   return { synth, vocode, release, sampleRate: SR };
 }

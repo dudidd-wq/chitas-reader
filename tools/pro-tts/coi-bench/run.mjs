@@ -17,10 +17,12 @@ const p = await b.newPage(); p.on('console', m => m.type() === 'error' && consol
 const base = `http://127.0.0.1:${port}/index.html`;
 const one = async (c, coi) => {
   const idle = mem(); const samples = []; const iv = setInterval(() => samples.push(mem()), 1000);
-  const r = await p.evaluate(c => window.run(c), c); clearInterval(iv);
-  const med = k => { const t = samples.slice(-60).map(x => x[k]).sort((a, b) => a - b); return t[Math.floor(t.length / 2)] ?? null; };
+  const r = c.concurrent ? { ok: true, parts: await p.evaluate(cs => window.runMany(cs), c.concurrent) } : await p.evaluate(c => window.run(c), c); clearInterval(iv);
+  const long = c.soakSec >= 120 || (c.concurrent && c.concurrent.some(x => x.soakSec >= 120 || x.durSec >= 120));
+  const med = k => { if (!long) return null; const t = samples.slice(-60).map(x => x[k]).sort((a, b) => a - b); return t[Math.floor(t.length / 2)] ?? null; };
   const res = { ...c, pageCoi: coi, ...r, idle, peakTreePssMB: Math.max(0, ...samples.map(x => x.tree)), peakRendererRssMB: Math.max(0, ...samples.map(x => x.top)), steadyTreePssMB: med('tree'), steadyRendererRssMB: med('top') };
-  const name = c.engine === 'piper' ? `piper_${c.variant.replace(/\W+/g, '_')}_${coi ? 'coi' : 'nocoi'}` : `t${c.threads}_s${c.steps}_${c.voice || 'daniel'}${c.soakSec ? '_soak' + c.soakSec : ''}`;
+  const tag = process.env.TAG ? '_' + process.env.TAG : '';
+  const name = (c.concurrent ? 'concurrent_' + c.concurrent.map(x => x.engine || `t${x.threads}s${x.steps}`).join('+') : null) || (c.engine === 'piper' ? `piper_${c.variant.replace(/\W+/g, '_')}_${coi ? 'coi' : 'nocoi'}` : c.engine === 'phonikud' ? 'phonikud_alone' : `t${c.threads}_s${c.steps}_${c.voice || 'daniel'}${c.soakSec ? '_soak' + c.soakSec : ''}`) + tag;
   writeFileSync(`${outDir}/${name}.json`, JSON.stringify(res));
   const { chunks, prog, ...short } = res; console.log(JSON.stringify(short));
 };

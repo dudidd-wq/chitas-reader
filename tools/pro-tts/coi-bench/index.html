@@ -4,5 +4,6 @@ if (q.get('sw') && !navigator.serviceWorker.controller) { await navigator.servic
 window.COI = self.crossOriginIsolated;
 window.run = (cfg) => new Promise(res => { const w = new Worker('worker.js', { type: 'module' }); const prog = [];
   w.onmessage = e => { if (e.data.progress) { prog.push(e.data.progress); return; } res({ ...e.data, prog }); w.terminate(); }; w.postMessage(cfg); });
+window.runMany = cfgs => Promise.all(cfgs.map(c => window.run(c))); // concurrent workers (Phonikud + BlueV3)
 document.title = 'ready';
 </script>

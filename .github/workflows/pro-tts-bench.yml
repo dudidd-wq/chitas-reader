@@ -1,11 +1,11 @@
 name: pro-tts-bench
 # G0 bench for the pro voice (plan §7). Runs only on the pro-tts branch; never deploys.
 on:
+  workflow_dispatch:
   push:
     branches: [pro-tts]
-    paths: ['site/js/blue-core.js', 'tools/pro-tts/coi-bench/**', 'tools/pro-tts/**', 'site/voice/pro/**', '.github/workflows/pro-tts-bench.yml']
+    paths: ['tools/pro-tts/coi-bench/**', 'tools/pro-tts/**', 'site/voice/pro/**', '.github/workflows/pro-tts-bench.yml']
 permissions: { contents: read }
-concurrency: { group: pro-tts-bench, cancel-in-progress: true }
 jobs:
   bench:
     if: false  # rounds 1-2 done (runs 47953252308, 47958588248)
@@ -47,7 +47,8 @@ jobs:
       matrix:
         os: [ubuntu-24.04-arm, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 180
+    concurrency: { group: 'coi-browser-${{ matrix.os }}', cancel-in-progress: false }  # the G0 closure run is never cancelled by later pushes
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,8 +63,15 @@ jobs:
           ln -s ../site/js srv/js && ln -s ../site/voice srv/voice
           (cd srv && python3 -m http.server 45123 --bind 127.0.0.1 > ../out/http.log 2>&1 &)
           sleep 2; lscpu | head -20 > out/lscpu.txt; free -m >> out/lscpu.txt
-          C='[{"threads":1,"steps":4},{"threads":2,"steps":4},{"threads":4,"steps":4},{"threads":4,"steps":6},{"threads":4,"steps":8},{"threads":4,"steps":8,"voice":"yael"},{"threads":4,"steps":4,"voice":"yael"},{"threads":4,"steps":8,"soakSec":1800},{"threads":4,"steps":4,"soakSec":1800}]'
+          curl -sfL -o /tmp/phonikud.onnx https://huggingface.co/Phonikud/phonikud-onnx/resolve/b806189fe1fc0085b1012b7560ffb5e8ecfd72a2/phonikud-1.0.int8.onnx
+          echo "113afb58d3140502aa1e7691cdc6b240b56cf97e5852fc870e1a7fb5a400dd62  /tmp/phonikud.onnx" | sha256sum -c && mkdir -p srv/phonikud && mv /tmp/phonikud.onnx srv/phonikud/phonikud-1.0.int8.onnx
+          P='{"engine":"piper","variant":"he_IL-noa-medium.onnx","reps":5'
+          C='['"$P"',"nosw":true},'"$P"'},{"threads":1,"steps":4},{"threads":2,"steps":4},{"threads":2,"steps":8},{"threads":4,"steps":4},{"threads":4,"steps":6},{"threads":4,"steps":8},{"threads":4,"steps":8,"voice":"yael"},{"threads":4,"steps":4,"voice":"yael"},{"engine":"phonikud","durSec":120},{"concurrent":[{"engine":"phonikud","durSec":300},{"threads":4,"steps":4,"soakSec":300}]},{"threads":4,"steps":8,"soakSec":1800},{"threads":4,"steps":4,"soakSec":1800}]'
           PW=/tmp/pw/node_modules/playwright/index.mjs node tools/pro-tts/coi-bench/run.mjs 45123 out "$C" | tee out/summary.txt
+      - name: OS-level throttle check (all Chromium processes pinned to 2 cores; valid only if RTF rises >= 1.4x)
+        run: |
+          T='[{"threads":4,"steps":4,"soakSec":300}]'
+          TAG=taskset2 PW=/tmp/pw/node_modules/playwright/index.mjs taskset -c 0,1 node tools/pro-tts/coi-bench/run.mjs 45123 out "$T" | tee out/summary-throttle.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
