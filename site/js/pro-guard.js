@@ -17,3 +17,30 @@ export function divineGuard(text) {
 }
 /** true when an IPA string voices the Tetragrammaton as written */
 export const ipaGuard = ipa => /(^|[\s,.])j[eəa]?h?o?v[aeiə]|(^|[\s,.])jahv/.test(String(ipa).replace(/ˈ/g, ''));
+/** §4.1.7 C: no letter with a geresh may be output as a bare consonant (e.g. וְד׳ -> ved instead of spelling דָּלֶת).
+ *  Checks textToIPA trace items [{word, ipa, src}]. Foreign affricates ג׳/ז׳/צ׳/ץ׳ and ת׳ carry their own sound. */
+export function gereshGuard(trace = []) {
+  for (const item of trace) {
+    const w = String(item?.word || ''), ipa = String(item?.ipa || '');
+    if (!/['׳]/.test(w) || item?.src === 'spell') continue;
+    if (!/[aeiou]/.test(ipa)) return { ok: false, word: w, ipa };
+    for (const m of w.matchAll(/([\u05D0-\u05EA])([\u0591-\u05C7]*)['׳]/g)) {
+      if (!'גזצץת'.includes(m[1]) && !/[\u05B0-\u05BB\u05C7]/.test(m[2])) return { ok: false, word: w, ipa };
+    }
+  }
+  return { ok: true };
+}
+/** §4.1.7 C: unpointed לא / לו / אל only via a safe rule or lexicon (never an arbitrary Phonikud vowel).
+ *  Returns {niq, src} (replaces invalid predictions on unpointed לא/לו/אל with safe defaults). */
+const SAFE_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל']) };
+export function safeNegationNiqqud(orig, niq, src) {
+  if (/[\u05B0-\u05BC\u05C7]/.test(orig)) return { niq, src };
+  const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
+  const allowed = SAFE_NEG_FORMS[sk];
+  if (!allowed || src === 'edit') return { niq, src };
+  const clean = String(niq).replace(/[\u0591-\u05AF\u05BD]/g, '');
+  if (allowed.has(clean) && (sk !== 'אל' || src === 'voclex' || src === 'rules')) return { niq, src };
+  if (sk === 'אל' && allowed.has(clean) && src === 'phonikud') return { niq, src };
+  const def = sk === 'לא' ? 'לֹא' : sk === 'לו' ? 'לוֹ' : 'אֶל';
+  return { niq: def, src: 'rules' };
+}

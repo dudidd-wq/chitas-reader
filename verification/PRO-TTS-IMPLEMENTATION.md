@@ -1,39 +1,64 @@
 # Pro voice – implementation map (plan v13 -> code)
 
 Status: shipped behind `pro: hidden` (opened per device by `?pro-unlock=<code>`; only the SHA-256 is in the repo).
-Tests: `tests/pro-voice.test.mjs` (node, part of `npm test`); browser end-to-end: `/workspace/pro-tts/e2e` (headless
-Chrome against the real `site/`, results in `verification/PRO-TTS-E2E.md`).
+Tests: `tests/pro-voice.test.mjs` (node, part of `npm test`); SW upgrade Playwright check: `tools/pro-tts/sw-upgrade.mjs` (`npm run sw-upgrade`); browser E2E evidence in `verification/PRO-TTS-E2E.md`.
+
+## Implementation map
 
 | Plan item | Where | Status |
 |---|---|---|
-| §4.1 analyzer, layer A (niqqud level, letter-wise merge with conflicts, priority edit > source > Phonikud > voc-lex > rules) | `site/js/analyzer.js` (`analyze`, `mergeNiqqud`, `niqqudLevel`, `wins`) | done |
+| §4.1 analyzer, layer A (niqqud level, letter-wise merge with `keepPh`, priority edit > source > Phonikud > voc-lex > rules) | `site/js/analyzer.js` (`analyze`, `mergeNiqqud`, `niqqudLevel`, `wins`), `LOCKED` Divine-Name substitutes | done |
 | §4.1.3 voc-lex (uni/bi/tri, matres projection) | `tools/pro-tts/build-voclex.mjs` -> `site/voice/pro/voclex.json` (400 KB); holdout `tools/pro-tts/voclex-holdout.json` | done – holdout precision 0.935, hit rate 0.385 (test-enforced ≥ 0.90 / ≥ 0.30) |
-| §4.1.7 `chooseCut` single cut source, tiers, boundary rule (negation, Divine Name, maqaf / construct, abbreviation, short quote) | `analyzer.js` | done |
-| K14 punctuation for synthesis only | `completePunct` | done |
-| K17 / T-ANY mixed script (URL, Latin, emoji, unknown) never silent | `scriptPass` + analysis view notes | done (Latin is announced as "טקסט באנגלית"; the `<en>` segment G2P is deferred, see below) |
-| §4.2 opening planner (phrase cuts in the first 30 s, ramp), LONG_CLAUSE ≤ 12 s, continuation mark `,` with `final:false` | `splitChunk`, `ProSpeaker.planOpening` | done |
-| §4.2 BlueV3 worker, ORT imported by URL, threads only under COI + SAB | `site/js/blue-worker.js`, `blue-core.js` | done (e2e: COI true, 4 threads) |
-| §4.2 self-test (2 lengths, threads 2 / min(4, cores), RTF ≤ 0.8 at 4 steps, 32-bit refusal) | `runSelfTest` | done |
-| §4.2 governor (EWMA 0.3, down > 0.85, up only at a paragraph after 60 s calm, pred ≤ 0.75; none in serial mode) | `pro-checks.js` `Governor` | done |
-| §4.2 runtime check + re-render with another seed; per-chunk Piper fallback when still suspect | `runtimeCheck`, `blue-worker.js`, `ProSpeaker` | done |
-| K18 crash sentinel (stages blue-load, synth, swap-load, phonikud-load, phonikud-run; 2 in 24 h disable) | `pro-checks.js` | done |
-| §4.1.8 Phonikud, interleaved-serial (separate worker, terminated after each pass; T = cost + 3 s, M ≥ 60 s; swap at a paragraph; exhaustion ×2 -> off) | `phonikud-worker.js`, `phonikud-core.js` (chunks ≤ 82 tokens), `ProSpeaker.maybeSwap` | done; regular devices only (not lowMem / iOS) |
-| Phonikud delivery: default int8 `.onnx` from Phonikud/phonikud-onnx @b806189f, SHA-256 streamed | `PHONIKUD_MODEL`, `pro-sha256.js` | done. `.ort` (lower memory) = later option, needs a mirror repo -> waits for Dudi |
-| Caches: `voice-pro-v1` separate from Piper's `voice-v1`; shared ORT files copied, not re-downloaded; real MIME types | `pro-voice.js` `installPro` | done |
-| §8.2 COI per device only (opt-in stored in `pro-state`), remote kill switch `coi:off`, `/voice/` from either cache | `site/sw.js` `coiState`, `addCOI`, `respond` | done (unit-tested with fakes; e2e: off before opt-in, on after) |
-| §4.3 cloud: Azure BYOK (Avri / Hila), region allowlist, key only inside a worker (IndexedDB `pro-cloud`), opt-in versioned, personal text never sent (paste/file/siddur/Tehillim) | `cloud-core.js`, `cloud-worker.js`, `cloud.js`, `app.js personalText()` | done, mocked in tests; no live call made (no key, no paid use) |
-| §4.4 UI: 2+2 voices, download / self-test / delete, Phonikud, cloud, "נתח והקרא טקסט" with source colours, "משוער", word edit, "שפר ניקוד לפני הקראה" | `site/js/pro-ui.js` (loaded with `import()` only when visible) | done |
-| §4.4 flags: `flags.json` no-store 1.5 s, saved copy offline, `?safe=1` | `site/js/flags.js`, `site/flags.json`; the SW never caches `flags.json` | done |
-| Byte budget K10 | nocfg, adam, emma removed from the site; pack 9 files | done |
-| §5 licences | `site/voice/NOTICE.txt` §9–13, `THIRD-PARTY-NOTICES.txt`, `verification/BLUEV3-LICENCE.md`, OpenRAIL-M text shipped, in-app details | done |
-| §8.2 rollback | `verification/PRO-TTS-ROLLBACK.md` | done |
+| §4.1.4 stress (cantillation incl. prepositive/postpositive `NONSTRESS`, verified exception list `stress-he.json` `excForce`, Torah/Tehillim suffix model, vocal shva & qamatz katan, Ashkenazi `milelStress`, Aramaic speech compilation with `NACH` `\|`) | `site/js/g2p.js` (`stressFromAccents`, `predictStress`, `markShvaNa`, `markQamatzKatan`, `milelStress`, `textToIPA`), `tools/aramaic-speech.mjs` | done in shared G2P / build tools (homograph separator, unpointed Aramaic dialect tagging, Yiddish detection deferred – see below) |
+| §4.1.7 `chooseCut` single cut source, tiers, boundary rule (extended negation list + prefixes, Divine Name compounds, maqaf / construct `isNasmach`, abbreviation, short quote) | `site/js/analyzer.js` (`CUT_KINDS`, `isNegation`, `isDivine`, `isNasmach`, `boundaryOK`, `chooseCut`) | done |
+| §4.1.7 C runtime guards (Divine Name in text & IPA, bare geresh consonant check, unpointed `לא`/`לו`/`אל` safe rule/lexicon, `encodeIPA` dropped IPA check) | `site/js/pro-guard.js` (`divineGuard`, `ipaGuard`, `gereshGuard`, `safeNegationNiqqud`), `blue-worker.js`, `blue-core.js` (`dropped`), `cloud-core.js` | done |
+| K14 punctuation for synthesis only (`Q_OPEN`, separate `K14` list, no `?` in pointed/cantillated text or after `:`/quote, 18-word clause cut) | `site/js/analyzer.js` (`completePunct`, `splitChunk`) | done |
+| K17 / T-ANY mixed script (URL, Latin, emoji, curly quotes/brackets/slash/ellipsis, unknown) never silent | `site/js/analyzer.js` (`scriptPass`) + analysis view notes | done (Latin announced as "טקסט באנגלית"; `<en>` segment G2P deferred) |
+| §4.2 opening planner (first-chunk target `(1.3 - 0.1)/RTF_short`, phrase cuts in first 30 s, ramp, `HEADING` kind support), `LONG_CLAUSE` ≤ 12 s, continuation mark `,` with `final:false`, sentence-end `final:true` | `site/js/analyzer.js` (`splitChunk`, `carryPrimary`), `site/js/pro-voice.js` (`ProSpeaker.planOpening`) | done |
+| §4.2 BlueV3 worker, ORT imported by URL, threads only under COI + SAB, idle release, duplicate-play guard `played` | `site/js/blue-worker.js`, `blue-core.js`, `pro-voice.js` | done |
+| §4.2 self-test (2 lengths, threads 2 / min(4, cores), RTF ≤ 0.8 at 4 steps, 64-bit probe only when unknown, verdict bound to COI/threads/pack) | `site/js/pro-voice.js` (`runSelfTest`, `selfTestValid`, `proBitness`) | done |
+| §4.2 governor (EWMA 0.3, down > 0.85 or buffer starvation after 3 chunks, never below min, up only at paragraph after 60 s calm, pred ≤ 0.75) | `site/js/pro-checks.js` (`Governor`) | done |
+| §4.2 runtime check + re-render with another seed; `suspectChunk` (Piper any gender + `lowMem` BlueV3 release, split halves, else fail to existing engine) | `site/js/pro-checks.js` (`runtimeCheck`), `blue-worker.js`, `pro-voice.js` | done |
+| K18 crash sentinel (stages `blue-load`, `synth`, `swap-load`, `phonikud-load`, `phonikud-run`; `crashed` vs `terminated-by-swap`; 2 in 24 h disable) | `site/js/pro-checks.js`, `pro-voice.js` (`workerCrashes`) | done |
+| §4.1.8 & §7.1 Phonikud pre-pass (see ARM decision below): separate worker terminated after pass, watchdog `phonikud-timeout`, mark stripping, skeleton alignment `alignPhonikud`, `repointPiece`, `settleMemory` | `site/js/phonikud-worker.js`, `phonikud-core.js`, `pro-voice.js` (`SERIAL_SWAP = false`, `runPrepass`, `runPhonikud`, `applyPhonikud`), `pro-ui.js` | done (pre-pass opt-in; serial `maybeSwap` kept unit-tested via `opts.serialSwap` for future `.ort`) |
+| Phonikud delivery: default int8 `.onnx` from `Phonikud/phonikud-onnx` @b806189f, streaming SHA-256 via `TransformStream` + staging cache `voice-pro-tmp` | `site/js/pro-files.js` (`PHONIKUD_MODEL`), `pro-sha256.js`, `pro-voice.js` (`fetchVerified`) | done |
+| Caches: `voice-pro-v1` separate from Piper's `voice-v1`; shared ORT files copied with real MIME types & SHA-256 checked on fetch | `site/js/pro-voice.js` (`installPro`, `mimeOf`) | done |
+| §8.2 COI per device only (Chromium-only marker in `pro-state`, non-blocking `coiState` + `caches.has` + single-flight background `flags.json` refresh, fail-open `addCOI`, `?safe=1`/`?no-coi=1`/non-isolated cleanup) | `site/sw.js`, `site/js/flags.js` (`isChromium`, `coiStartup`, `clearCoiMarker`), `site/sw-kill.js`, `tools/pro-tts/sw-upgrade.mjs` | done |
+| §4.3 cloud: Azure BYOK (Avri / Hila), region allowlist, key only inside worker (cached IDB `pro-cloud`), opt-in versioned, personal text refused 3×, `analyzer.js` pointing, `capPieces ≤ 3000`, 450K monthly counter, `divineGuard`, separate `R.cloudBroken` | `site/js/cloud-core.js`, `cloud-worker.js`, `cloud.js`, `app.js` | done, mocked in tests; no live call made |
+| §4.4 UI: 2+2 voices, download / self-test / delete, Phonikud + pre-pass checkbox, cloud opt-in/usage/threat-model note, "נתח והקרא טקסט" (`#pa-read` uses `ana.text` + edits + `U+05AB`), previous engine restored, OpenRAIL-M link | `site/js/pro-ui.js` (loaded with `import()` only when visible) | done |
+| §4.4 flags: `flags.json` `no-store` 1.5 s, saved copy offline, storage-safe getters, `?pro-unlock` stripped with `history.replaceState`, `?safe=1` | `site/js/flags.js`, `site/flags.json`; SW never caches `flags.json` | done |
+| Byte budget K10 | `nocfg`, `adam`, `emma` removed from site; pack 9 files | done |
+| §5 licences | `site/voice/NOTICE.txt` §9–13, `THIRD-PARTY-NOTICES.txt`, `verification/BLUEV3-LICENCE.md`, OpenRAIL-M text shipped | done |
+| §8.2 rollback | `verification/PRO-TTS-ROLLBACK.md`, `site/sw-kill.js` | done |
+
+## ARM K9(f) decision (run 47979515537)
+- **Measured on ARM Chromium (GitHub runner `47979515537`):** interleaved-serial Phonikud+BlueV3 swaps achieved `D = 0.52–0.60` and 0 playback gaps, **but** peak renderer RSS reached `1937–1984 MB` even with a `1.5 s` settle (`1972 MB` on a single swap), exceeding the `1.4 GB` cap.
+- **Per PLAN §7.1** (`"שיא RSS בהחלפות > 1.4GB (גם אחרי settle)"`): serial K9(f) is declared **FAILED** for `.onnx`.
+- **Implementation:** `ProSpeaker` disables in-player swaps via `SERIAL_SWAP = false` (keeping `maybeSwap()` tested via `opts.serialSwap` for a future `.ort` model). On regular devices with Phonikud installed and the reader's opt-in (`#pro-ph-prepass`, `"שפר ניקוד לפני הקראה (לא בזמן אמת)"`, stored in `localStorage` via `flags.js`), `ProSpeaker.play()` terminates any BlueV3 worker, runs Phonikud on all unpointed entries with progress and time estimate from `swapPlan` `msPer82`, applies via `applyPhonikud`, waits `1.5 s` settle (`settleMemory`), and only then loads BlueV3. Without opt-in, playback starts immediately with voc-lex/rules (`"משוער"`). The paste dialog keeps its explicit `#pa-ph` button. Recorded in `tools/pro-tts/decisions.json` (`k9f_serial_arm_result`).
+
+## Release notes (live-app impact, L2–L4)
+- **SW precache (L2):** `site/sw.js` `ASSETS` precaches the pro modules (~110 KB) so offline mode works cleanly; at runtime `app.js` statically imports only `flags.js` (~3.5 KB) and dynamically `import()`s `pro-ui.js` / `pro-voice.js` / `cloud.js` only when `proVisible()` is true.
+- **No `'pro-state'` cache for non-opted users (L3):** `sw.js` `coiState()` checks `caches.has('pro-state')` before `caches.open('pro-state')`, so devices that never enabled Pro never create a `'pro-state'` cache.
+- **`flags.json` fetch (L3):** `app.js` fetches `flags.json` (`cache: 'no-store'`, 1.5 s timeout) non-blocking after startup.
+- **Preferences / backups unchanged (L4):** `DEFAULT_PREFS` in `store.js` has no new pro keys; pro voice settings (`pro-voice`, `pro-prev-engine`, `pro-ph-prepass`) live in `localStorage` via `flags.js`.
 
 ## Deferred (each with its gate; nothing here is claimed as done)
-- **Human gates (§12, §12.1):** K6-H listening, 30 T-HARM items, the licence sentence, gold reviews, S24 scripted check.
-  Without them the deterministic end state applies: the pro voice stays `hidden`.
-- **G1/G2 labelled sets (§6)** – K1/K2/K3/K15 sealed sets with Wilson bounds and `pro-tts-eval.yml` re-computation:
-  not run in this pass; automatic proxies only (voc-lex holdout, ASR CER on the e2e samples, unit tests).
-- **Prepared lessons (`prepared: off`)**, Opus "prepare for listening", HF Space keyless cloud, WebGPU path, `<en>`
-  English segments, 24 kHz long-Blob buffer for iOS lock screen: scaffold / flag only, off.
-- **iOS:** no Phonikud in v1 (memory); pro voice only where its own self-test passes.
-- **Azure live:** only after Dudi confirms an F0 (free) resource and enters his own key.
+
+| Item | Gate |
+|---|---|
+| Human gates (§12, §12.1): K6-H listening, 30 T-HARM items, licence sentence, gold reviews, S24 scripted check | Deterministic end state: pro voice stays `pro: hidden` until approved |
+| G1/G2 labelled sets (§6): K1, K2, K3, K15 sealed sets with Wilson bounds and `pro-tts-eval.yml` | G1/G2 eval run on box/CI |
+| §4.1.4 homograph separator in context (`בָּנוּ`, `בָּאָה`, `קָמָה`, 50 dev / 100 sealed) | K2 homograph sub-gate (≥ 92% sealed, Wilson LB ≥ 85%) |
+| §4.1.4 Aramaic dialect tagging of unpointed text & §4.1.4 / K17 Yiddish detection (`<yi>`) | K15 / G1 20-sentence Yiddish check |
+| §4.1.7 / §4.2 `<en>` English segment G2P (`frontend/` size & licence audit; currently announced `"טקסט באנגלית"`) | G0 `frontend/` audit + K17 |
+| §4.3 Azure `<phoneme>` per-word SSML tags & live Azure synthesis | Dudi F0 resource confirmation + T-ACOUSTIC calibration (≤ 40K chars) + user key |
+| §4.3 `prepared: off` lessons, Opus `"הכן להאזנה"`, HF Space keyless cloud | G3 pilot + `PREPARED_PUBLISH=true` + HF Space account |
+| §4.1.8 Phonikud `.ort` mirror & serial/lowMem re-enablement; `"Phonikud מציע…"` diff view (`phSuggest`) | Dudi HF repo approval + ARM RSS ≤ 900 MB (`lowMem`) / ≤ 1.4 GB across swaps |
+| §4.2 pre-download ~1 s WASM probe (`duration` 1.5 MB RTF warning before 91 MB download) | G2 / K9 |
+| §4.2 numeric-equivalence mel-envelope correlation check in `runSelfTest` | G0/G2 threshold calibration |
+| §4.2 iOS 60 s soak in `runSelfTest` & 24 kHz long-Blob lockscreen buffer; no Phonikud on iOS in v1 | iOS Safari device verification / K9(e) |
+| §4.2 optional syllable-nuclei runtime guard | T-OMIT detector calibration |
+| §4.4 `"הקראת כותרות"` UI setting + lesson data heading markers (`CUT_KINDS.HEADING` wired in `splitChunk`/`ProSpeaker.load`) | G4 / Playwright Piper invariance check |
+| §4.4 Web Share Target (`manifest.webmanifest` + app route; existing WebAPKs update after manifest refresh) | G4 |
+| §4.4 per-pack storage management UI & Opus voice samples (≤ 40 KB per voice) | G2 / G4 |
+| §4.2 WebGPU JSEP runtime path (`navigator.gpu` + 29.5 MB prompt) | Mobile GPU verification |

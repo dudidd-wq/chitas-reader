@@ -19,7 +19,7 @@ import { applyPreviewTimbre, clampPitch, previewSource, PITCH_MIN, PITCH_MAX, PI
 import { PiperSpeaker, piperSupported, voiceStatus, installVoice, removeVoice, voiceBytes, voiceMissingBytes, modelFor, mb } from './piper.js';
 import { storageEstimate, storagePersisted, spaceWarning, spaceWarningText, voiceEvicted, persistStatusText, EVICTED_TEXT, DELETE_CONFIRM } from './voice-ux.js';
 import { VOICE_FILES } from './voice-files.js';
-import { refreshFlags, handleUnlock, proVisible, savedFlags, coiStartup, proVoicePref } from './flags.js';   // pro voice (hidden flag) – the rest loads with import() only when visible
+import { refreshFlags, handleUnlock, proVisible, savedFlags, coiStartup, proVoicePref, proPhonikudPrepass } from './flags.js';   // pro voice (hidden flag) – the rest loads with import() only when visible
 import { applyGlosses, loadGlossary } from './gloss.js';
 import { pageGeometry } from './layout.js';
 import { fixNiqqud } from './niqqud.js';
@@ -2695,7 +2695,7 @@ async function ttsToggle() {
       // the pro / cloud voice failed: back to the existing engines (Piper, or the browser's local voice) – §4.4
       // (a cloud error never disables the on-device pro voice, and vice versa)
       if (/^(pro|cloud)-/.test(String(code))) {
-        if (String(code).startsWith('cloud-')) R.cloudBroken = true; else R.proBroken = true;
+        if (String(code).startsWith('cloud-')) { if (code !== 'cloud-personal') R.cloudBroken = true; } else R.proBroken = true;
         toast(code === 'cloud-personal' ? 'טקסט אישי לא נשלח לענן – ממשיכים בקול שבמכשיר.' : `הקול המקצועי נעצר (${code}) – ממשיכים בקול הקיים.`);
         ttsToggle();
         return;
@@ -2712,7 +2712,7 @@ async function ttsToggle() {
       toast(TTS_ERR[code] || `ההקראה נעצרה בגלל שגיאה במנוע הדיבור (${code}). השיעור לא סומן כנלמד.`);
     },
   });
-  R.speaker.load(ttsSegments(), { rate: prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit, proVoice: proVoicePref(), lex, phonikud: !!proOk?.phonikud, personal: personalText() },
+  R.speaker.load(ttsSegments(), { rate: prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit, proVoice: proVoicePref(), lex, phonikud: !!proOk?.phonikud, phonikudPrepass: !!proOk?.phonikud && proPhonikudPrepass(), personal: personalText() },
     { title: R.doc.title + ' – ' + R.doc.subtitle, album: R.lib ? 'ספרייה' : dayPlan(R.iso, { il: prefs.il }).hebDate });
   if (!R.speaker.queue.length) {
     R.speaker = null; R.ttsShown = false; showTtsBar(false);

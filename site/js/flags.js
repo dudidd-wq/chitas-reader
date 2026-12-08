@@ -65,8 +65,10 @@ export async function coiStartup({ href = globalThis.location?.href, flags, isol
 }
 
 // the pro voice's own settings live beside the flags, not in the app's prefs (exported settings / backups unchanged)
-const PV = 'pro-voice', PREV = 'pro-prev-engine', VOICES = ['daniel', 'jonathan', 'yael', 'noa'];
+const PV = 'pro-voice', PREV = 'pro-prev-engine', PH_PRE = 'pro-ph-prepass', VOICES = ['daniel', 'jonathan', 'yael', 'noa'];
 export const proVoicePref = store => { try { const v = (store ?? ls()).getItem(PV); return VOICES.includes(v) ? v : 'daniel'; } catch { return 'daniel'; } };
 export const setProVoicePref = (v, store) => { try { if (VOICES.includes(v)) (store ?? ls()).setItem(PV, v); } catch { /* blocked */ } };
 export const rememberEngine = (e, store) => { try { if (['web', 'piper'].includes(e)) (store ?? ls()).setItem(PREV, e); } catch { /* blocked */ } };
 export const previousEngine = store => { try { const e = (store ?? ls()).getItem(PREV); return ['web', 'piper'].includes(e) ? e : 'web'; } catch { return 'web'; } };
+export const proPhonikudPrepass = store => { try { return (store ?? ls()).getItem(PH_PRE) === '1'; } catch { return false; } };
+export const setProPhonikudPrepass = (on, store) => { try { const s = store ?? ls(); on ? s.setItem(PH_PRE, '1') : s.removeItem(PH_PRE); } catch { /* blocked */ } };

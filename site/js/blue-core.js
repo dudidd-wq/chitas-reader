@@ -21,7 +21,7 @@ const FOLD = { 'ʃ': 'ʃ', 'ˌ': '', '\u0300': '', '\u0301': '', 'ː': '', 'x': 
 /** -> { ids, unknown, phonemes }. `ipa` is a string (one language) or segments [{lang, ipa}] (e.g. Hebrew with an English span);
  *  each segment is wrapped in its own <lang> tags like encode_tagged; r -> ʁ only inside Hebrew segments. */
 export function encodeIPA(ipa, c2i, lang = 'he', { final = true, cont = '' } = {}) {
-  const segs = Array.isArray(ipa) ? ipa : [{ lang, ipa }], ids = [], unknown = []; let phonemes = 0;
+  const segs = Array.isArray(ipa) ? ipa : [{ lang, ipa }], ids = [], unknown = [], dropped = []; let phonemes = 0;
   segs.forEach((sg, k) => {
     const L = sg.lang || 'he'; const last = k === segs.length - 1; let t = normalizeIPA(sg.ipa, last ? { final, cont } : { seg: true });
     if (L !== 'he') t = t.replace(/ʁ/g, 'r');
@@ -29,13 +29,13 @@ export function encodeIPA(ipa, c2i, lang = 'he', { final = true, cont = '' } = {
     for (const ch of t) {
       if (c2i[ch] != null) { ids.push(c2i[ch]); phonemes++; continue; }
       const f = FOLD[ch];
-      if (f != null) { unknown.push(ch); for (const c of f) if (c2i[c] != null) { ids.push(c2i[c]); phonemes++; } continue; }
-      unknown.push(ch); // dropped: the analyzer guarantees this never happens for words (it announces instead)
+      if (f != null) { unknown.push(ch); for (const c of f) if (c2i[c] != null) { ids.push(c2i[c]); phonemes++; } else dropped.push(c); continue; }
+      unknown.push(ch); dropped.push(ch); // dropped: the analyzer guarantees this never happens for words (it announces instead)
     }
     for (const c of `</${L}>`) ids.push(c2i[c]);
   });
   if (ids.some(i => i == null)) throw new Error('blue-vocab-tag');
-  return { ids, unknown, phonemes };
+  return { ids, unknown, dropped, phonemes };
 }
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 export function randn(n, seed) { const r = rng(seed), a = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = Math.max(r(), 1e-12), v = r(), m = Math.sqrt(-2 * Math.log(u)); a[i] = m * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = m * Math.sin(2 * Math.PI * v); } return a; }
@@ -81,8 +81,8 @@ export async function createBlue(ort, { files, vocab, opts = {} }) {
     const live = new Set(); // tensors created in this call: disposed in finally
     const mk = (...a) => { const t = T(...a); live.add(t); return t; };
     const own = o => { for (const v of Object.values(o)) live.add(v); return o; };
-    const { ids, unknown, phonemes } = encodeIPA(ipa, c2i, lang, { final: o.final !== false, cont: o.cont || "" }), n = ids.length;
-    if (!phonemes) return { audio: new Float32Array(0), sampleRate: SR, duration: 0, phonemes, unknown }; // empty chunk: silence, no model run
+    const { ids, unknown, dropped, phonemes } = encodeIPA(ipa, c2i, lang, { final: o.final !== false, cont: o.cont || "" }), n = ids.length;
+    if (!phonemes) return { audio: new Float32Array(0), sampleRate: SR, duration: 0, phonemes, unknown, dropped }; // empty chunk: silence, no model run
     const { sdp, sttl } = styleTensors(voice);
     try {
       const tid = mk('int64', BigInt64Array.from(ids.map(BigInt)), [1, n]), tmask = mk('float32', new Float32Array(n).fill(1), [1, 1, n]);
@@ -98,15 +98,15 @@ export async function createBlue(ort, { files, vocab, opts = {} }) {
         const nx = r.denoised_latent; live.delete(x); x.dispose?.(); x = nx; live.add(x); // previous Euler state freed at once
         live.delete(cur); cur.dispose?.();
       }
-      if (o.latentOnly) return { latent: x.data.slice(), L, duration: dur, phonemes, unknown, gain };
+      if (o.latentOnly) return { latent: x.data.slice(), L, duration: dur, phonemes, unknown, dropped, gain };
       const wv = own(await voc.run({ latent: x })).waveform;
       const audio = finish(wv.data, dur, gain);
-      return { audio, sampleRate: SR, duration: dur, phonemes, unknown };
+      return { audio, sampleRate: SR, duration: dur, phonemes, unknown, dropped };
     } finally { for (const t of live) { try { t.dispose?.(); } catch { /* already released */ } } live.clear(); }
   }
   /** pipeline stage 2 (vocoder worker): latent from synth(..., {latentOnly:true}) -> audio */
   function vocode(lat) { if (released) return Promise.reject(new Error('blue-released')); const run = queue.then(async () => { const t = T('float32', lat.latent, [1, LDIM, lat.L]); let w;
-    try { w = await voc.run({ latent: t }); return { audio: finish(w.waveform.data, lat.duration, lat.gain), sampleRate: SR, duration: lat.duration, phonemes: lat.phonemes, unknown: lat.unknown }; }
+    try { w = await voc.run({ latent: t }); return { audio: finish(w.waveform.data, lat.duration, lat.gain), sampleRate: SR, duration: lat.duration, phonemes: lat.phonemes, unknown: lat.unknown, dropped: lat.dropped }; }
     finally { t.dispose?.(); if (w) for (const v of Object.values(w)) v.dispose?.(); } }); queue = run.catch(() => {}); return run; }
   function release() { released = true; const run = queue.then(() => release1()); queue = run.catch(() => {}); return run; } // waits for in-flight synth
   async function release1() { for (const t of styles.values()) { t.sdp.dispose?.(); t.sttl.dispose?.(); } styles.clear(); for (const s of Object.values(sessions)) await s.release?.(); }

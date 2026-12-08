@@ -3,6 +3,7 @@
 // completes punctuation for synthesis only (K14), and cuts the text into synthesis chunks through one function,
 // chooseCut() (§4.1.7). Pure module: no DOM, no network. Used by pro-voice.js (main thread) and the tests.
 // Niqqud priority (§4.1.8): user edit > source niqqud > Phonikud > voc-lex > rules (the voice's own unvocalised reading).
+import { safeNegationNiqqud } from './pro-guard.js';
 
 export const CUT_KINDS = Object.freeze({ HEADING: 'HEADING', COMMA: 'COMMA', PHRASE_OPEN: 'PHRASE_OPEN', RAMP: 'RAMP', K14: 'K14', LONG_CLAUSE: 'LONG_CLAUSE', SHORT_MODE: 'SHORT_MODE' });
 /** continuation mark for a non-final chunk (G0 item 7: ',' lowered F0 least at the cut) – never . ! ? ; : */
@@ -120,14 +121,15 @@ export function isNegation(w) {
   const s = skel(w); if (NEG.has(s)) return s !== 'אל' || !/[\u05B5\u05B6]/.test(clusters(w)[0] || '');
   for (const p of NEG_PREFIXES) {
     const r = s.slice(p.length);
-    if (!s.startsWith(p) || !r || !NEG.has(r) || r === 'אל') continue;
+    if (!s.startsWith(p) || !r || !NEG.has(r)) continue;
+    if (r === 'אל') return p === 'ו' && !/[\u05B5\u05B6]/.test(clusters(w)[1] || '');
     return true;
   }
   return false;
 }
 const isAbbr = w => /["״׳']/.test(w) && /[\u05D0-\u05EA]/.test(w);
 // Divine Names and their continuations (ה' צבאות, אל שדי, אלקי ישראל, ה' אלהינו): never a cut between two of them
-const DIVINE_RE = /^[ובלכמהש]{0,2}(יהוה|יי|ייי|אדני|אדשם|הויה|השם|(אל[וק]?ה|אלק|אלוק)(ים|ינו|יכם|יכן|יך|י|יו|יה|יהם|יהן)|שדי|צבאות)$/;
+const DIVINE_RE = /^[ובלכמהש]{0,2}(יהוה|יי|ייי|אדני|אדשם|הויה|השם|(אל[וק]?ה|אלק|אלוק)(ים|ינו|יכם|יכן|יך|י|יו|יה|יהם|יהן)|שדי|צבאות|עליון)$/;
 export const isDivine = w => {
   const raw = String(w).replace(/[\u0591-\u05C7]/g, '').replace(/[,;:.?!]+$/, '').replace(/^[ובלכמהש]{0,2}(?=ה['׳]$)/, '');
   if (/^ה['׳]$/.test(raw) || /^י['׳]$/.test(raw)) return true;
@@ -137,8 +139,10 @@ export const isDivine = w => {
 const NASMACH = new Set(['בית', 'בני', 'דבר', 'דברי', 'כל', 'בן', 'בת', 'יום', 'ימי', 'שם', 'ספר', 'עם', 'ארץ', 'אנשי', 'מלך', 'מצות', 'מצוות', 'תורת', 'עבודת', 'אהבת', 'יראת', 'קדושת', 'שמחת', 'גדולת', 'בעל', 'בעלי', 'אור', 'נפש', 'רוח', 'פני', 'לפני', 'אחרי', 'על', 'אל', 'עד', 'בין', 'מן', 'את', 'של']);
 /** a construct form, also behind one or two prefix letters (בְּבֵית, לְכָל, וּמִכָּל, וְתוֹרַת) */
 export function isNasmach(w) {
+  if (/[.,;:?!׃]$/.test(String(w).trim())) return false; // punctuation closes the phrase; cannot be construct-bound across it
   const s = skel(w); if (NASMACH.has(s)) return true;
-  for (let k = 1; k <= 2; k++) { const p = s.slice(0, k), r = s.slice(k); if (/^[ובלכמהש]+$/.test(p) && r.length >= 2 && NASMACH.has(r) && !['על', 'אל', 'עד', 'את', 'עם', 'שם'].includes(r)) return true; }
+  // definite article ה never prefixes a construct noun (היום, הארץ, הבית are definite, not constructs)
+  for (let k = 1; k <= 2; k++) { const p = s.slice(0, k), r = s.slice(k); if (/^[ובלכמש]+$/.test(p) && r.length >= 2 && NASMACH.has(r) && !['על', 'אל', 'עד', 'את', 'עם', 'שם'].includes(r)) return true; }
   return false;
 }
 /** May a chunk boundary fall right after word i (and before i+1)? */
@@ -146,6 +150,8 @@ export function boundaryOK(words, i) {
   const w = words[i], n = words[i + 1]; if (w == null || n == null) return true;
   if (isNegation(w)) return false;                       // the negation stays with the next word
   if (isDivine(w) && isDivine(n)) return false;          // inside a Divine Name
+  if (/^[ובלכמהש]{0,2}(אלהי|אלקי|אלוקי)$/.test(skel(w))) return false; // construct Divine Name (אלקי ישראל)
+  if (/^[ובלכמהש]{0,2}אל$/.test(skel(w)) && isDivine(n)) return false; // אל שדי / באל עליון
   if (/־$/.test(w) || isNasmach(w)) return false;        // maqaf / construct
   if (isAbbr(w) && /^\d|^[\u05D0-\u05EA]["״׳]/.test(n)) return false;
   return true;
@@ -194,7 +200,7 @@ function quoteShort(words, c) {
 const Q_OPEN = new Set(['האם', 'מדוע', 'כיצד', 'למה', 'היכן', 'איך', 'מתי', 'מאין']);
 // the §4.1.5 K14 marker list: a comma is added before these only (not before כי / היינו / וזהו / כמבואר)
 const K14 = ['שנאמר', 'שנא\'', 'כמו שכתוב', 'כמ"ש', 'דהיינו', 'כלומר', 'אבל', 'אלא', 'ולכן', 'לפיכך', 'וכו\'', 'ע"ש'];
-const isK14 = w => K14.some(d => !d.includes(' ') && (skel(d) === skel(w) && (/['"״׳]/.test(d) === /['"״׳]/.test(w))));
+const isK14 = (ws, i) => K14.some(d => !d.includes(' ') ? (skel(d) === skel(ws[i]) && (/['"״׳]/.test(d) === /['"״׳]/.test(ws[i]))) : (ws[i + 1] && skel(ws[i] + ' ' + ws[i + 1]) === skel(d)));
 const HAS_TAAM = /[\u0591-\u05AF]/;
 /** Adds '?' to an unpointed sentence that opens with an unambiguous interrogative, and a comma before a K14 marker that
  *  has no punctuation before it. Never in a sentence with cantillation (the accents are the punctuation), never in a
@@ -207,7 +213,7 @@ export function completePunct(text) {
     const ws = s.split(/\s+/).filter(Boolean); if (!ws.length) return s;
     const first = skel(ws[0]), pointed = RE_VOW.test(s), last = ws[ws.length - 1];
     if (!pointed && Q_OPEN.has(first) && ws.length >= 3 && !/[?!:"״”'’)\]]$/.test(last)) ws[ws.length - 1] = last.replace(/[.׃]?$/, '?');
-    for (let i = 1; i < ws.length; i++) if (isK14(ws[i]) && !/[,;:.?!"״”]$/.test(ws[i - 1]) && boundaryOK(ws, i - 1) && i > 2) ws[i - 1] += ',';
+    for (let i = 1; i < ws.length; i++) if (isK14(ws, i) && !/[,;:.?!"״”–—\-)\]]$/.test(ws[i - 1]) && boundaryOK(ws, i - 1) && i > 2) ws[i - 1] += ',';
     return ws.join(' ');
   }).join(' ');
 }
@@ -254,6 +260,7 @@ export function analyze(text, opts = {}) {
     // a Phonikud word that cannot be merged (other letters) falls through to voc-lex
     else if (lvl === 'none' && lexHits[k] && !isAbbr(w)) { niq = lexHits[k].niq; src = SRC.VOCLEX; rung = lexHits[k].rung; }
     else if (lvl === 'partial' && lexHits[k]) { const m2 = mergeNiqqud(w, lexHits[k].niq); if (m2) { niq = m2.word; rung = lexHits[k].rung; conflicts.push(...m2.conflicts.map(c => ({ ...c, k }))); } }
+    if (lvl === 'none' && !edit && !isLocked(w)) { const safe = safeNegationNiqqud(w, niq, src); niq = safe.niq; src = safe.src; }
     words.push({ orig: w, niq, src, rung, estimated: src === SRC.RULES || src === SRC.VOCLEX || src === SRC.PHONIKUD });
   });
   const out = toks.slice(); wordIdx.forEach((ti, k) => { out[ti] = toks[ti].replace(bare[k], words[k].niq); });
@@ -290,11 +297,13 @@ export function splitChunk(text, { opening = Infinity, target = 12, rate = 1, he
   while (start < words.length) {
     const rest = words.slice(start), dur = estSec(rest.join(' '), rate);
     const tgt = inOpening() ? Math.min(target, 3 + 2 * pieces.length) : 12;
-    if (dur <= Math.max(tgt, inOpening() ? 0 : 12)) { pieces.push({ text: rest.join(' '), final: true, kind: pieces.length ? (inOpening() ? CUT_KINDS.RAMP : CUT_KINDS.LONG_CLAUSE) : CUT_KINDS.COMMA }); break; }
-    // cut window: [1.2 s, min(3 s, target)] in the opening, else a 6-12 s clause
+    const tooManyWords = !inOpening() && rest.length > 18;
+    if (dur <= Math.max(tgt, inOpening() ? 0 : 12) && !tooManyWords) { pieces.push({ text: rest.join(' '), final: true, kind: pieces.length ? (inOpening() ? CUT_KINDS.RAMP : CUT_KINDS.LONG_CLAUSE) : CUT_KINDS.COMMA }); break; }
+    // cut window: [1.2 s, min(3 s, target)] in the opening, else a 6-12 s clause (or <= 18 words per K14)
     let acc = 0, lo = -1, hi = -1; const minS = inOpening() ? 1.2 : 6, maxS = inOpening() ? Math.max(1.2, Math.min(12, tgt)) : 12;
     for (let j = 0; j < rest.length - 1; j++) { acc += estSec(rest[j], rate); if (acc >= minS && lo < 0) lo = j; if (acc <= maxS) hi = j; }
-    const kind = inOpening() ? (pieces.length ? CUT_KINDS.RAMP : CUT_KINDS.PHRASE_OPEN) : CUT_KINDS.LONG_CLAUSE;
+    if (tooManyWords) { if (lo < 0 || lo > 17) lo = Math.min(5, rest.length - 2); hi = Math.min(hi >= lo ? hi : 17, 17); }
+    const kind = inOpening() ? (pieces.length ? CUT_KINDS.RAMP : CUT_KINDS.PHRASE_OPEN) : (tooManyWords && dur <= 12 ? CUT_KINDS.K14 : CUT_KINDS.LONG_CLAUSE);
     const cut = lo >= 0 && hi >= lo ? chooseCut(rest, lo, hi, kind) : null;
     if (!cut) { pieces.push({ text: rest.join(' '), final: true, kind: CUT_KINDS.COMMA, whole: true }); break; }
     // a cut at a sentence end keeps its full stop and is final (falling intonation); any other cut is a continuation

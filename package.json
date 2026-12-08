@@ -11,6 +11,7 @@
     "glossary": "node tools/build-glossary.mjs",
     "rss": "node tools/fetch-chabad-rss.mjs",
     "test": "node --test tests/*.test.mjs",
+    "sw-upgrade": "node tools/pro-tts/sw-upgrade.mjs",
     "ui": "node tools/ui-check.mjs",
     "shots": "node tools/shots.mjs"
   },

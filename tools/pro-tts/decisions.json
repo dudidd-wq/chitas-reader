@@ -50,6 +50,10 @@
    "≤ 120 תווים"
   ]
  },
+ "k9f_serial_arm_result": {
+  "value": "ARM run 47979515537: serial swaps D=0.52-0.60, 0 gaps, BUT peak renderer RSS 1937-1984 MB (> 1.4 GB cap, even with 1.5 s settle; single swap 1972 MB). Per plan §7.1, serial K9(f) failed: SERIAL_SWAP=false; Phonikud on regular devices runs ONLY as a pre-pass before BlueV3 loads.",
+  "forbid": []
+ },
  "ios_phonikud": {
   "value": "not offered on iOS in v1",
   "forbid": [

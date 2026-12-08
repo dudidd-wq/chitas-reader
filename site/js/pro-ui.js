@@ -7,7 +7,7 @@ import { analyze, SRC, phonikudInput, alignPhonikud } from './analyzer.js';
 import { chunkForPhonikud } from './phonikud-core.js';
 import { cloudOptedIn, setCloudOptIn, setCloudKey, deleteCloudKey, cloudKeyInfo } from './cloud.js';
 import { isLowMem, isIOS, resetCrashes } from './pro-checks.js';
-import { savedFlags, isChromium, clearCoiMarker, proVoicePref, setProVoicePref, rememberEngine, previousEngine } from './flags.js';
+import { savedFlags, isChromium, clearCoiMarker, proVoicePref, setProVoicePref, rememberEngine, previousEngine, proPhonikudPrepass, setProPhonikudPrepass } from './flags.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mb = n => Math.round(n / 1e6);
 const AFTER_RELOAD = 'pro-selftest-after-reload', PH_MAX = 3000;
@@ -32,11 +32,12 @@ export function proSettingsHtml(prefs) {
       <button type="button" class="btn ghost" id="pro-del" hidden>מחיקת הקול המקצועי</button></p>
     <div id="pro-ph"${isLowMem() ? ' hidden' : ''}><p class="row"><button type="button" class="btn ghost" id="pro-ph-dl">שיפור ניקוד לטקסט לא מנוקד – Phonikud (${mb(PHONIKUD_MODEL.size)} MB, מ-Hugging Face)</button>
       <button type="button" class="btn ghost" id="pro-ph-del" hidden>מחיקת Phonikud</button></p>
-      <small>רק לטקסט בלי ניקוד. רץ במכשיר, לסירוגין עם הקול (לא בבת אחת) כדי לחסוך זיכרון.</small></div>
+      <label class="check" id="pro-ph-opt" hidden><input type="checkbox" id="pro-ph-prepass" ${proPhonikudPrepass() ? 'checked' : ''}> שפר ניקוד לפני הקראה (לא בזמן אמת)</label>
+      <small>רק לטקסט בלי ניקוד. משפר ניקוד במעבר מקדים לפני תחילת ההקראה (לא בזמן אמת) כדי לא להעמיס זיכרון עם הקול.</small></div>
     ${isLowMem() ? `<small>${isIOS() ? 'באייפון' : 'במכשיר הזה'} טקסט לא מנוקד נקרא בניקוד משוער (מילון וכללים), ומסומן כך.</small>` : ''}
     <p class="row"><button type="button" class="btn" id="pro-analyze">נתח והקרא טקסט…</button></p>
     ${flags.cloud === 'on' ? `<details class="set-more" id="pro-cloud"><summary>ענן – Azure (מפתח שלך, בחירה מפורשת)</summary>
-      <small>הקול בענן משתמש במשאב Azure Speech שלך (רמה חינמית F0). טקסט אישי – ספח, תהילים אישי, וכל טקסט מודבק או מקובץ – לעולם לא נשלח לענן. המפתח נשמר במכשיר, נקרא רק בתוך worker ולא מוצג שוב. המלצה: הגבל את המפתח במשאב Azure.</small>
+      <small>הקול בענן משתמש במשאב Azure Speech שלך (רמה חינמית F0). טקסט אישי – ספח, תהילים אישי, וכל טקסט מודבק או מקובץ – לעולם לא נשלח לענן. המפתח נשמר במכשיר, נקרא רק בתוך worker ולא מוצג שוב (מגן מפני דליפה לייצוא וללוגים, לא מפני XSS באותו אתר – השתמש רק במפתח F0 חינמי והגבל אותו במשאב Azure).</small>
       <label class="check"><input type="checkbox" id="pro-cloud-optin" ${cloudOptedIn() ? 'checked' : ''}> אני מסכים/ה שטקסט שיעורים (לא אישי) יישלח ל-Azure להקראה</label>
       <label class="field"><span>אזור (region)</span><input id="pro-cloud-region" placeholder="westeurope" autocomplete="off"></label>
       <label class="field"><span>מפתח</span><input id="pro-cloud-key" type="password" autocomplete="off"></label>
@@ -48,12 +49,12 @@ export function proSettingsHtml(prefs) {
 export async function bindProSettings(root, ctx) {
   const st = root.querySelector('#pro-st'); if (!st) return;
   const dl = root.querySelector('#pro-dl'), del = root.querySelector('#pro-del'), test = root.querySelector('#pro-test'), prog = root.querySelector('#pro-prog');
-  const phdl = root.querySelector('#pro-ph-dl'), phdel = root.querySelector('#pro-ph-del');
+  const phdl = root.querySelector('#pro-ph-dl'), phdel = root.querySelector('#pro-ph-del'), phopt = root.querySelector('#pro-ph-opt'), phpre = root.querySelector('#pro-ph-prepass');
   const refresh = async () => {
     const s = await proStatus(), t = selfTestResult(), r = await proReady();
     if (!st.isConnected) return;
     dl.hidden = s.pack; del.hidden = !s.pack; test.hidden = !s.pack;
-    if (phdl) { phdl.hidden = s.phonikud || !s.pack; phdel.hidden = !s.phonikud; }
+    if (phdl) { phdl.hidden = s.phonikud || !s.pack; phdel.hidden = !s.phonikud; if (phopt) phopt.hidden = !s.phonikud; }
     st.textContent = !s.pack ? 'הקול המקצועי אינו מותקן. ההורדה רק בלחיצה.'
       : r.reason === 'crashes' ? 'הקול המקצועי הושבת במכשיר אחרי שתי קריסות ביממה. "בדיקה עצמית" מפעילה אותו מחדש.'
       : !t || r.reason === 'no-selftest' ? 'מותקן. נדרשת בדיקה עצמית (כחצי דקה) לפני השימוש.'
@@ -84,6 +85,7 @@ export async function bindProSettings(root, ctx) {
   del.addEventListener('click', async () => { if (!confirm('למחוק את הקול המקצועי מהמכשיר?')) return; await removePro(); await disableCOI(); if (['pro'].includes(ctx.prefs.ttsEngine)) ctx.setPref('ttsEngine', previousEngine()); refresh(); });
   phdl?.addEventListener('click', async () => { phdl.disabled = true; prog.hidden = false; try { await installPhonikud((d, t) => { prog.value = d / t; st.textContent = `מוריד Phonikud… ${mb(d)} מתוך ${mb(t)} MB`; }); } catch (e) { ctx.toast(`ההורדה נכשלה (${e.message}).`); } finally { phdl.disabled = false; prog.hidden = true; refresh(); } });
   phdel?.addEventListener('click', async () => { await removePhonikud(); refresh(); });
+  phpre?.addEventListener('change', e => setProPhonikudPrepass(e.target.checked));
   root.querySelector('#pro-analyze')?.addEventListener('click', () => openAnalyze(ctx));
   const cst = root.querySelector('#pro-cloud-st');
   if (cst) {
@@ -137,9 +139,10 @@ export async function openAnalyze(ctx) {
     speaker?.stop(true);
     // the analysed text itself (numbers, punctuation and announced URLs / other scripts included) – never only the words
     const text = ana.text;
+    const keptEdits = new Map(ana.words.map((w, k) => w.src === SRC.EDIT ? [k, w.niq] : null).filter(Boolean));
     speaker = new ProSpeaker({ onSegment: () => {}, onState: () => {}, onEnd: () => {}, onError: c => ctx.toast('ההקראה נעצרה (' + c + ')') });
     speaker.onNotice = m => ctx.toast(m);
-    speaker.load([{ parts: [esc(text)] }], { rate: ctx.prefs.ttsRate, havara: ctx.prefs.ttsHavara, proVoice: proVoicePref(), lex, phonikud: false, divineName: ctx.prefs.ttsDivineOral, personal: true }, { title: 'טקסט מודבק' });
+    speaker.load([{ parts: [esc(text)], primaryParts: [/\u05AB/.test(text)] }], { rate: ctx.prefs.ttsRate, havara: ctx.prefs.ttsHavara, proVoice: proVoicePref(), lex, edits: keptEdits, phonikud: false, divineName: ctx.prefs.ttsDivineOral, personal: true }, { title: 'טקסט מודבק' });
     speaker.startAt(0);
   });
 }

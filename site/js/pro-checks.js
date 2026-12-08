@@ -80,7 +80,7 @@ export class Governor {
     const i = this.approved.indexOf(this.steps);
     const starving = this.n >= 3 && buffered < Math.max(6, 1.25 * next * this.ewma);
     const low = this.ewma != null && (this.ewma > 0.85 || starving);
-    if (low) { if (i > 0) { this.steps = this.approved[i - 1]; return 'down'; } if (!this.warned) { this.warned = true; return 'warn'; } return 'hold'; }
+    if (low) { if (i > 0) { this.steps = this.approved[i - 1]; this.calmSec = 0; return 'down'; } if (!this.warned) { this.warned = true; return 'warn'; } return 'hold'; }
     if (!this.serial && paragraph && i < this.approved.length - 1 && this.calmSec >= 60) {
       const pred = this.ewma * this.approved[i + 1] / this.steps; // RTF scales ~linearly with flow steps
       if (pred <= 0.75 && buffered >= Math.max(6, 1.25 * next * pred)) { this.steps = this.approved[i + 1]; this.calmSec = 0; return 'up'; }

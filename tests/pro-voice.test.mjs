@@ -2,18 +2,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import crypto from 'node:crypto';
-import { CUT_KINDS, SRC, niqqudLevel, mergeNiqqud, materVariants, projectMatres, vocLexLookup, isNegation, boundaryOK, approvedPrefix, chooseCut, completePunct, scriptPass, analyze, splitChunk, estSec, stripNiqqud } from '../site/js/analyzer.js';
+import { fileURLToPath } from 'node:url';
+import { CUT_KINDS, SRC, niqqudLevel, mergeNiqqud, materVariants, projectMatres, vocLexLookup, isNegation, isDivine, isNasmach, boundaryOK, approvedPrefix, chooseCut, completePunct, scriptPass, analyze, splitChunk, estSec, stripNiqqud, phonikudInput, alignPhonikud, needsPhonikud, carryPrimary, isLocked } from '../site/js/analyzer.js';
 import { runtimeCheck, isCrash, crashState, sentinelOpen, sentinelWrite, SENTINEL_KEY, CRASH_KEY, Governor, isLowMem, isIOS } from '../site/js/pro-checks.js';
+import { divineGuard, ipaGuard, gereshGuard, safeNegationNiqqud } from '../site/js/pro-guard.js';
 import { Sha256 } from '../site/js/pro-sha256.js';
 import { encodePhonikud, decodePhonikud, chunkForPhonikud, NIKUD_CLASSES, CHUNK_TOKENS } from '../site/js/phonikud-core.js';
-import { ssml, regionOK, azureHost, allowed, parseWav, azureSynth, AZURE_VOICES } from '../site/js/cloud-core.js';
-import { sanitizeFlags, refreshFlags, handleUnlock, proVisible, UNLOCK_HASH, DEFAULT_FLAGS } from '../site/js/flags.js';
+import { encodeIPA } from '../site/js/blue-core.js';
+import { ssml, regionOK, azureHost, allowed, parseWav, azureSynth, AZURE_VOICES, addUsage, MONTHLY_CAP, MAX_REQUEST_CHARS } from '../site/js/cloud-core.js';
+import { capPieces } from '../site/js/cloud.js';
+import { sanitizeFlags, refreshFlags, handleUnlock, proVisible, safeMode, savedFlags, coiStartup, clearCoiMarker, proPhonikudPrepass, setProPhonikudPrepass, UNLOCK_HASH, DEFAULT_FLAGS } from '../site/js/flags.js';
 import { PRO_PACK, VOCLEX, PHONIKUD_MODEL } from '../site/js/pro-files.js';
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { mimeOf } = await import('../site/js/pro-voice.js');
+const { proSettingsHtml } = await import('../site/js/pro-ui.js');
+const { mimeOf, ProSpeaker, swapPlan, runPhonikud, selfTestValid, proReady, workerCrashes, SERIAL_SWAP, getBlue, terminateBlue, blueAlive, repointPiece } = await import('../site/js/pro-voice.js');
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
+const hasVoicePack = fs.existsSync(path.join(root, 'site/voice/pro/voclex.json'));
 const mem = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; };
 
 // ---------------- analyzer ----------------
@@ -60,11 +68,26 @@ test('chooseCut tiers: punctuation first, then discourse, prefix, free prepositi
   assert.equal(chooseCut(['לא', 'תעשה', 'כן'], 0, 0, CUT_KINDS.RAMP), null);
   assert.throws(() => chooseCut(w, 0, 5, 'NOPE'));
 });
-test('K14 completePunct: question mark for a real interrogative, comma before a discourse marker; not for מה שכתוב', () => {
+test('K14 completePunct: question mark for real interrogative, separate K14 list (דהיינו/וכו\'/ע"ש, not כי/היינו/וזהו/כמבואר)', () => {
   assert.match(completePunct('מדוע לא נשרף הסנה'), /\?$/);
   assert.equal(completePunct('מדוע לא נשרף הסנה? כי ה׳ בתוכו'), 'מדוע לא נשרף הסנה? כי ה׳ בתוכו');   // never a second '?'
   assert.doesNotMatch(completePunct('מה שכתוב בתורה הוא אמת'), /\?/);
-  assert.match(completePunct('הלך האיש לביתו כי רעב היה'), /לביתו, כי/);
+  assert.doesNotMatch(completePunct('מה טובו אהליך יעקב'), /\?/);
+  assert.doesNotMatch(completePunct('מי נח הם רבים מאד'), /\?/);
+  // pointed / cantillated text and trailing colon / closing quote never gain '?'
+  assert.doesNotMatch(completePunct('מַדּוּעַ לֹא נִשְׂרַף הַסְּנֶה'), /\?/);
+  assert.equal(completePunct('הָאִם יֵשׁ בָּזֶה חִדּוּשׁ׃'), 'הָאִם יֵשׁ בָּזֶה חִדּוּשׁ׃');
+  assert.equal(completePunct('מדוע אמר:'), 'מדוע אמר:');
+  assert.equal(completePunct('מדוע אמר "שלום"'), 'מדוע אמר "שלום"');
+  // K14 comma list vs phrase-cut list
+  assert.equal(completePunct('הלך האיש לביתו כי רעב היה'), 'הלך האיש לביתו כי רעב היה');
+  assert.equal(completePunct('והטעם היינו משום שזהו העיקר כמבואר שם'), 'והטעם היינו משום שזהו העיקר כמבואר שם');
+  assert.match(completePunct('הלך האיש לביתו דהיינו למקום מגוריו'), /לביתו, דהיינו/);
+  assert.match(completePunct('למדנו עניין זה היום וכו\''), /היום, וכו'/);
+  assert.match(completePunct('למדנו עניין זה היום ע"ש'), /היום, ע"ש/);
+  // cantillated text is untouched by K14
+  const taam = 'בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים דהיינו בהתחלה';
+  assert.equal(completePunct(taam), taam);
 });
 test('scriptPass: URL, Latin, emoji and unknown characters are spoken or reported, never silent', () => {
   const r = scriptPass('ראו https://x.org ו-Hello 🙂 ∑');
@@ -90,9 +113,9 @@ test('splitChunk: the opening is cut into short phrases (non-final), later text 
   assert.ok(late.every(p => estSec(p.text) <= 12.5 || p.whole));
   assert.deepEqual(splitChunk('פרק א', { heading: true }), [{ text: 'פרק א', final: true, kind: CUT_KINDS.HEADING }]);
 });
-test('voc-lex shipped: precision on the 3000-passage holdout is high and the hit rate useful (§4.1.3 gate)', () => {
-  const lex = JSON.parse(fs.readFileSync(root + 'site/voice/pro/voclex.json', 'utf8'));
-  const hold = JSON.parse(fs.readFileSync(root + 'tools/pro-tts/voclex-holdout.json', 'utf8'));
+test('voc-lex shipped: precision on the 3000-passage holdout is high and the hit rate useful (§4.1.3 gate)', { skip: !hasVoicePack && 'site/voice not in copy' }, () => {
+  const lex = JSON.parse(fs.readFileSync(path.join(root, 'site/voice/pro/voclex.json'), 'utf8'));
+  const hold = JSON.parse(fs.readFileSync(path.join(root, 'tools/pro-tts/voclex-holdout.json'), 'utf8'));
   let hits = 0, ok = 0, n = 0;
   for (const p of (hold.passages || hold).slice(0, 3000)) {
     const words = String(p.text || p).split(/\s+/).filter(w => /[\u05D0-\u05EA]/.test(w)).map(w => w.replace(/[^\u05D0-\u05EA\u0591-\u05C7]/g, ''));
@@ -101,7 +124,7 @@ test('voc-lex shipped: precision on the 3000-passage holdout is high and the hit
   }
   assert.ok(n > 10000, 'holdout size ' + n);
   const prec = ok / hits, rate = hits / n;
-  fs.writeFileSync('/tmp/pro-voclex-eval.json', JSON.stringify({ n, hits, ok, precision: prec, hitRate: rate }));
+  fs.writeFileSync(path.join(os.tmpdir(), 'pro-voclex-eval.json'), JSON.stringify({ n, hits, ok, precision: prec, hitRate: rate }));
   assert.ok(prec >= 0.9, 'precision ' + prec.toFixed(3));
   assert.ok(rate >= 0.3, 'hit rate ' + rate.toFixed(3));
 });
@@ -161,7 +184,7 @@ test('Phonikud core: char tokens with CLS/SEP, decode places shin dot, nikud, ha
   assert.equal(decodePhonikud('של x', e.offsets, N, S, A), 'ש\u05C1\u05B8\u05ABל\u05BD x');
   const parts = chunkForPhonikud('אבג דהו, '.repeat(40)); assert.ok(parts.every(p => p.length <= CHUNK_TOKENS - 2)); assert.equal(parts.join(''), 'אבג דהו, '.repeat(40));
 });
-test('pack manifest: every file has a versioned url, size and sha256; nocfg / adam / emma are not shipped', () => {
+test('pack manifest: every file has a versioned url, size and sha256; nocfg / adam / emma are not shipped', { skip: !hasVoicePack && 'site/voice not in copy' }, () => {
   const files = Object.values(PRO_PACK);
   assert.ok(files.length >= 9);
   for (const f of [...files, VOCLEX]) { assert.match(f.url, /\?v=[0-9a-f]{12}$/); assert.ok(f.size > 0); assert.match(f.sha256, /^[0-9a-f]{64}$/); assert.ok(fs.existsSync(root + 'site/' + f.url.split('?')[0]), f.url); }
@@ -225,16 +248,18 @@ test('service worker: COI headers only for opted-in devices and only while flags
   // run the COI helpers against fakes
   const body = sw.slice(sw.indexOf('const COI_DEST'), sw.indexOf("self.addEventListener('message', e => { if (e.data && e.data.type === 'coi-device')"));
   const store = new Map(); let flag = { coi: 'on' };
-  const caches = { open: async () => ({ match: async k => store.has(k) ? new Response(store.get(k)) : undefined, put: async (k, r) => store.set(k, await r.text()), delete: async k => store.delete(k) }) };
-  const mk = new Function('caches', 'fetch', 'self', 'Response', 'Headers', body + '\nreturn { respond, addCOI, coiState, reset: () => { coiDevice = null; coiFlagAt = 0; } };');
+  const caches = { has: async k => k === 'pro-state' && store.size > 0, open: async () => ({ match: async k => store.has(k) ? new Response(store.get(k)) : undefined, put: async (k, r) => store.set(k, await r.text()), delete: async k => store.delete(k) }) };
+  const mk = new Function('caches', 'fetch', 'self', 'Response', 'Headers', body + '\nreturn { respond, addCOI, coiState, reset: () => { coiDevice = null; coiFlag = null; coiFlagAt = 0; } };');
   const api = mk(caches, async () => new Response(JSON.stringify(flag)), { registration: { scope: 'https://x/' } }, Response, Headers);
-  const run = async dest => { let out; api.respond({ request: { destination: dest }, respondWith: p => { out = p; } }, Promise.resolve(new Response('ok', { headers: { 'content-type': 'text/html' } }))); return out; };
+  const run = async dest => { let out; api.respond({ request: { destination: dest }, waitUntil() {}, respondWith: p => { out = p; } }, Promise.resolve(new Response('ok', { headers: { 'content-type': 'text/html' } }))); return out; };
   assert.equal((await run('document')).headers.get('Cross-Origin-Embedder-Policy'), null);
   store.set('coi-device', '1'); api.reset();
   const r = await run('document'); assert.equal(r.headers.get('Cross-Origin-Embedder-Policy'), 'credentialless'); assert.equal(r.headers.get('Cross-Origin-Opener-Policy'), 'same-origin');
   assert.equal((await run('worker')).headers.get('Cross-Origin-Embedder-Policy'), 'credentialless');
   assert.equal((await run('image')).headers.get('Cross-Origin-Embedder-Policy'), null);
-  flag = { coi: 'off' }; api.reset(); assert.equal((await run('document')).headers.get('Cross-Origin-Embedder-Policy'), null);
+  flag = { coi: 'off' }; api.reset(); await run('document'); // triggers background refresh of coi-flag -> 'off'
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal((await run('document')).headers.get('Cross-Origin-Embedder-Policy'), null);
   assert.equal(api.addCOI({ type: 'opaque', status: 0 }).type, 'opaque');
 });
 test('app integration: pro code loads with import() only when visible, falls back on pro-/cloud- errors, personal text stays local', () => {
@@ -259,4 +284,432 @@ test('ProSpeaker.load: analysis + opening plan; segment indices kept; URL spoken
 test('pack files are stored with their real MIME type (the ORT bundle is imported as a module from the cache)', () => {
   assert.equal(mimeOf('voice/ort/ort.wasm.bundle.min.mjs?v=1'), 'text/javascript'); assert.equal(mimeOf('a.wasm?v=2'), 'application/wasm');
   assert.equal(mimeOf('voices/noa.json'), 'application/json'); assert.equal(mimeOf('x.onnx'), 'application/octet-stream');
+});
+
+
+// ---------------- P2 / H1 / H5 / H7 / H8 / M3 / M6 / B3 / B5 / C1-C5 / pre-pass behavioural tests ----------------
+test('divineGuard & ipaGuard: Tetragrammaton any pointing, ה׳/יי/יְיָ with prefixes, no false positives on יהודה/יהיה', () => {
+  for (const w of ['יהוה', 'יְהֹוָה', 'יֱהֹוִה', 'בַּיהוָה', 'וַיהֹוָה']) {
+    const g = divineGuard('אמר ' + w + ' שלום');
+    assert.equal(g.guarded, 1, w); assert.match(g.text, /הַשֵּׁם/); assert.doesNotMatch(g.text, /יהו/);
+  }
+  for (const w of ["ה'", 'ה׳', 'בַּה׳', 'לַה׳', 'יי', 'ייי', 'יְיָ', 'וַיי', 'לַיְיָ']) {
+    const g = divineGuard('שמע ' + w + ' אחד');
+    assert.equal(g.guarded, 1, w); assert.match(g.text, /הַשֵּׁם/);
+  }
+  for (const safe of ['יהודה', 'יְהוּדָה', 'יהיה', 'יִהְיֶה', 'היום', 'היה']) {
+    const g = divineGuard('בא ' + safe + ' לכאן');
+    assert.equal(g.guarded, 0, safe); assert.ok(g.text.includes(safe), safe);
+  }
+  assert.ok(ipaGuard('ʃema jehova ʔeχad'));
+  assert.ok(ipaGuard('jəhova'));
+  assert.ok(ipaGuard('jahve'));
+  assert.ok(!ipaGuard('jehuda jehije haʃem'));
+});
+
+test('P2 runtime guards: gereshGuard, safeNegationNiqqud, encodeIPA dropped', () => {
+  assert.equal(gereshGuard([{ word: "ג'וּרְג'", ipa: 'dʒuʁdʒ', src: 'lex' }]).ok, true);
+  assert.equal(gereshGuard([{ word: "ד'", ipa: 'dalet', src: 'spell' }]).ok, true);
+  assert.equal(gereshGuard([{ word: "וְד'", ipa: 'ved', src: 'rules' }]).ok, false);
+  assert.equal(gereshGuard([{ word: "ג'", ipa: 'dʒ', src: 'rules' }]).ok, false);
+  // unpointed לא/לו/אל rejected when Phonikud predicts invalid vowel; lexicon or safe rule allowed
+  assert.equal(safeNegationNiqqud('לא', 'לֵא', 'phonikud').niq, 'לֹא');
+  assert.equal(safeNegationNiqqud('לו', 'לָו', 'phonikud').niq, 'לוֹ');
+  assert.equal(safeNegationNiqqud('אל', 'אֵל', 'phonikud').niq, 'אֶל');
+  assert.equal(safeNegationNiqqud('אל', 'אַל', 'voclex').niq, 'אַל');
+  const a = analyze('לא אל', { phonikud: new Map([[0, 'לֵא'], [1, 'אֵל']]) });
+  assert.equal(a.words[0].niq, 'לֹא'); assert.equal(a.words[1].niq, 'אֶל');
+  // encodeIPA separates folded symbols from genuinely dropped unknown IPA chars
+  const c2i = Object.fromEntries([...'<>/he vab.,'].map((c, i) => [c, i]));
+  const r = encodeIPA('wab ᴥ', c2i);
+  assert.deepEqual(r.dropped, ['ᴥ']);
+  assert.ok(r.unknown.includes('w') && r.unknown.includes('ᴥ'));
+});
+
+test('negations: הלא/הלוא/בלתי/מבלי/לבל/איננו/ליתא with prefixes; שָׁאַל/הָאֵל excluded; no PHRASE_OPEN/RAMP/LONG_CLAUSE cut after them', () => {
+  for (const w of ['הלא', 'הלוא', 'והלא', 'בלתי', 'שבלתי', 'לבלתי', 'מבלי', 'ומבלי', 'לבל', 'ולבל', 'איננו', 'ואיננו', 'ליתא', 'דליתא', 'וְאַל']) {
+    assert.ok(isNegation(w), w);
+    const words = ['דָּבָר', w, 'שֶׁיָּבוֹא', 'וְיֹאמַר', 'לָהֶם'];
+    const c1 = chooseCut(words, 1, 1, CUT_KINDS.PHRASE_OPEN);
+    const c2 = chooseCut(words, 1, 1, CUT_KINDS.RAMP);
+    const c3 = chooseCut(words, 1, 1, CUT_KINDS.LONG_CLAUSE);
+    assert.equal(c1, null, 'PHRASE_OPEN cut after ' + w);
+    assert.equal(c2, null, 'RAMP cut after ' + w);
+    assert.equal(c3, null, 'LONG_CLAUSE cut after ' + w);
+  }
+  assert.ok(!isNegation('שָׁאַל'));
+  assert.ok(!isNegation('הָאֵל'));
+});
+
+test('scriptPass keeps curly quotes, brackets, slash, ellipsis and en-dash as punctuation', () => {
+  const s = '“שמע” ‘א’ [רש"י] א/ב … – —';
+  const r = scriptPass(s);
+  assert.equal(r.notes.length, 0);
+  assert.doesNotMatch(r.text, /תו לא מוכר/);
+  assert.ok(r.text.includes('“שמע”') && r.text.includes('[רש"י]') && r.text.includes('א/ב') && r.text.includes('...'));
+});
+
+test('alignPhonikud with dash, digit and URL; mergeNiqqud keepPh keeps U+05AB/U+05BD; LOCKED immutable & excluded from needsPhonikud; carryPrimary', () => {
+  const src = 'ראה – 42 https://x.org שלום עולם';
+  const ana = analyze(src);
+  const phText = 'רְאֵה – 42 קִישׁוּר שָׁלוֹם עוֹלָם';
+  const map = alignPhonikud(ana.words, phText);
+  assert.equal(map.get(0), 'רְאֵה');
+  assert.equal(map.get(ana.words.length - 2), 'שָׁלוֹם');
+  assert.equal(map.get(ana.words.length - 1), 'עוֹלָם');
+
+  // mergeNiqqud keepPh
+  const kept = mergeNiqqud('שלום', 'שָׁ\u05ABלוֹם\u05BD', { keepPh: true });
+  assert.ok(kept.word.includes('\u05AB') && kept.word.includes('\u05BD'));
+  const dropped = mergeNiqqud('שלום', 'שָׁ\u05ABלוֹם\u05BD', { keepPh: false });
+  assert.ok(!dropped.word.includes('\u05AB') && !dropped.word.includes('\u05BD'));
+
+  // LOCKED Divine-Name substitutes
+  assert.ok(isLocked('השם'));
+  assert.equal(needsPhonikud('השם'), false);
+  const locked = analyze('השם אלקינו', { lex: { uni: { השם: 'הַשָּׁם' } }, phonikud: new Map([[0, 'הַשָּׁם'], [1, 'אֱלָקֵינוּ']]) });
+  assert.equal(locked.words[0].src, SRC.EDIT); assert.equal(locked.words[0].niq, 'הַשֵּׁם');
+  assert.equal(locked.words[1].src, SRC.EDIT); assert.equal(locked.words[1].niq, 'אֱלֹקֵינוּ');
+
+  // carryPrimary across cuts & K14 punctuation
+  const pri = carryPrimary('א\u05ABב ב\u05ABג', 'אב בג,');
+  assert.equal(pri, 'א\u05ABב ב\u05ABג,');
+});
+
+test('isDivine compounds never split; isNasmach prefixed forms; splitChunk sentence-end final:true & 18-word K14 cut', () => {
+  for (const pair of [["ה'", 'צבאות'], ['אל', 'שדי'], ['אלקי', 'ישראל'], ["ה'", 'אֱלֹהֵינוּ']]) {
+    assert.equal(boundaryOK(pair, 0), false, pair.join(' '));
+  }
+  assert.ok(isDivine('אֱלֹהֵינוּ'));
+  for (const w of ['בְּבֵית', 'לְכָל', 'וּמִכָּל', 'וְתוֹרַת']) assert.ok(isNasmach(w), w);
+  assert.ok(!isNasmach('בְּשֵׁם')); // על/אל/עד/את/עם/שם with prefix are not automatically nasmach
+
+  // sentence-end cut inside splitChunk sets final:true
+  const s = 'וַיֹּאמֶר אֱלֹהִים יְהִי אוֹר. וַיַּרְא אֱלֹהִים אֶת הָאוֹר כִּי טוֹב, וַיַּבְדֵּל אֱלֹהִים בֵּין הָאוֹר וּבֵין הַחֹשֶׁךְ.';
+  const ps = splitChunk(s, { opening: 0 });
+  const sentPiece = ps.find(p => p.text.endsWith('אוֹר.'));
+  assert.ok(sentPiece, 'sentence-end piece exists');
+  assert.equal(sentPiece.final, true);
+
+  // >18 words even when duration <= 12 s triggers K14 cut
+  const short20 = Array.from({ length: 20 }, (_, i) => i === 9 ? 'בֹּא,' : 'בֹּא').join(' ');
+  const k14 = splitChunk(short20, { opening: Infinity, rate: 1 });
+  assert.ok(k14.length >= 2);
+  assert.equal(k14[0].kind, CUT_KINDS.K14);
+});
+
+test('Governor starvation step-down after 3 chunks and never below minimum; isCrash rules', () => {
+  const g = new Governor([4, 6]);
+  for (let i = 0; i < 10; i++) g.observe(0.3, 10);
+  assert.equal(g.decide({ paragraph: true, buffered: 20 }), 'up');
+  assert.equal(g.steps, 6);
+  // before 3 chunks (after reset): starvation does not step down
+  g.reset();
+  g.observe(0.4, 2); g.observe(0.4, 2);
+  assert.equal(g.decide({ buffered: 1, next: 6 }), 'hold');
+  // after 3 chunks at high steps (re-raise first to test starvation down)
+  for (let i = 0; i < 10; i++) g.observe(0.3, 10);
+  g.decide({ paragraph: true, buffered: 20 });
+  assert.equal(g.steps, 6);
+  // observe 3 fast chunks while buffer is starving (< 6s)
+  g.observe(0.4, 2);
+  assert.equal(g.decide({ buffered: 1, next: 6 }), 'down');
+  assert.equal(g.steps, 4);
+  assert.equal(g.decide({ buffered: 1, next: 6 }), 'warn');
+  assert.equal(g.decide({ buffered: 1, next: 6 }), 'hold');
+
+  assert.equal(isCrash({ stage: 'blue-load', visible: false }), true);
+  assert.equal(isCrash({ stage: 'phonikud-load', visible: false }), true);
+  assert.equal(isCrash({ stage: 'swap-load', visible: false }), true);
+  assert.equal(isCrash({ stage: 'synth', visible: true }), true);
+  assert.equal(isCrash({ stage: 'synth', visible: false }), false);
+  assert.equal(isCrash({ stage: 'idle', visible: true }), false);
+});
+
+async function withGlobals(overrides, fn) {
+  const prev = {};
+  for (const [k, v] of Object.entries(overrides)) {
+    prev[k] = Object.getOwnPropertyDescriptor(globalThis, k);
+    Object.defineProperty(globalThis, k, { configurable: true, writable: true, value: v });
+  }
+  try { return await fn(); } finally {
+    for (const [k, d] of Object.entries(prev)) {
+      if (d) Object.defineProperty(globalThis, k, d);
+      else delete globalThis[k];
+    }
+  }
+}
+
+test('ProSpeaker lifecycle: no duplicate chunk playback, repointPiece, applyPhonikud, bufferedSec, play waits on swap, crash handling, watchdog, selfTestValid, pre-pass order', async () => {
+  // repointPiece only changes Phonikud words (leaves voc-lex / rules / source / edit words untouched)
+  const ana = analyze('שלום עולם', { lex: { uni: { שלום: 'שָׁלוֹם' } }, phonikud: new Map([[1, 'עוֹלָם']]) });
+  assert.equal(ana.words[0].src, SRC.VOCLEX); assert.equal(ana.words[1].src, SRC.PHONIKUD);
+  const rp = repointPiece('שָׁלוֹם עולם', ana.words, 0);
+  assert.equal(rp.text, 'שָׁלוֹם עוֹלָם'); assert.equal(rp.next, 2);
+  const ana2 = analyze('שלום עולם', { phonikud: new Map([[0, 'שָׁלוֹם']]) }); // word 1 is RULES
+  const rp2 = repointPiece('שלום עולם', ana2.words, 0);
+  assert.equal(rp2.text, 'שָׁלוֹם עולם'); // word 1 stayed untouched because src !== 'phonikud'
+
+  // selfTestValid checks coi, threads, pack
+  assert.equal(selfTestValid({ ok: true, coi: true, threads: 4, pack: 'v3.0.1-q1' }, { coi: true, threads: 4 }), true);
+  assert.equal(selfTestValid({ ok: true, coi: true, threads: 4, pack: 'v3.0.1-q1' }, { coi: false, threads: 1 }), false);
+  assert.equal(selfTestValid({ ok: true, coi: true, threads: 4, pack: 'v3.0.1-q1' }, { coi: true, threads: 2 }), false);
+  assert.equal(selfTestValid({ ok: true, coi: true, threads: 2, pack: 'old-pack' }, { coi: true, threads: 4 }), false);
+
+  const ls = mem();
+  const created = [];
+  const audioTone = (n = 4410) => Float32Array.from({ length: n }, (_, i) => Math.sin(i / 5) * 0.2);
+  let lastSrc = null;
+  class FakeAudioContext {
+    constructor() { this.state = 'running'; this.destination = {}; }
+    resume() { return Promise.resolve(); }
+    createBuffer(ch, len, sr) { return { len, sr, ch, copyToChannel() {}, getChannelData: () => new Float32Array(len) }; }
+    createBufferSource() {
+      const s = { buffer: null, onended: null, connect() {}, start() { lastSrc = s; }, stop() {} };
+      return s;
+    }
+  }
+  class FakeWorker {
+    constructor(url) {
+      this.url = String(url); this.onmessage = null; this.onerror = null;
+      created.push(this.url);
+    }
+    postMessage(m) {
+      queueMicrotask(() => {
+        if (this.terminated) return;
+        if (m.type === 'init') {
+          if (this.url.includes('phonikud-worker') && globalThis.__hangPhonikud) return;
+          this.onmessage?.({ data: { type: 'ready', ms: 10, threads: m.threads || 1, coi: false } });
+        } else if (m.type === 'run') {
+          this.onmessage?.({ data: { type: 'result', id: m.id, out: m.sentences.map(s => s.replace('שלום', 'שָׁלוֹם').replace('עולם', 'עוֹלָם')), ms: 15 } });
+        } else if (m.type === 'synth') {
+          if (globalThis.__crashBlue) { this.onerror?.({ message: 'oom' }); return; }
+          const a = audioTone(4410);
+          this.onmessage?.({ data: { type: 'audio', id: m.id, audio: a, sampleRate: 44100, ipa: 'ʃalom', ms: 5, suspect: false, unknown: [] } });
+        }
+      });
+    }
+    terminate() { this.terminated = true; }
+  }
+
+  await withGlobals({ localStorage: ls, Worker: FakeWorker, AudioContext: FakeAudioContext }, async () => {
+    // 1. runPhonikud watchdog rejects 'phonikud-timeout' and releases phLock
+    globalThis.__hangPhonikud = true;
+    await assert.rejects(runPhonikud(['שלום'], { timeoutMs: 30 }), e => e.code === 'phonikud-timeout');
+    globalThis.__hangPhonikud = false;
+
+    // 2. Pre-pass mode order: Phonikud runs & terminates BEFORE BlueV3 loads; progress emitted; piece 0 updated
+    created.length = 0; terminateBlue('released');
+    const notices = [], playedTexts = [];
+    globalThis.__proLog = [];
+    const s = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError() {} });
+    s.onNotice = msg => notices.push(msg);
+    s.load([{ parts: ['שלום עולם'] }, { parts: ['דבר טוב'] }], { rate: 1, proVoice: 'daniel', phonikud: true, phonikudPrepass: true, settleMs: 0 });
+    assert.equal(SERIAL_SWAP, false);
+    assert.equal(s.queue[0].ph, 'todo');
+    s.play();
+    await new Promise(r => setTimeout(r, 40));
+    assert.equal(created[0].includes('phonikud-worker'), true, 'Phonikud loads first');
+    assert.equal(created[1].includes('blue-worker'), true, 'BlueV3 loads after Phonikud');
+    assert.ok(notices.some(n => n.includes('לא בזמן אמת')), 'progress notice with label');
+    assert.match(s.queue[0].text, /שָׁלוֹם/);
+    assert.match(s.queue[0].text, /עוֹלָם/);
+
+    // 3. Duplicate playback guard: firing onended twice or re-entering speakCurrent must not voice chunk 0 twice
+    playedTexts.push(...globalThis.__proLog.map(x => x.i));
+    assert.deepEqual(playedTexts, [0]);
+    const prevSrc = lastSrc;
+    await s.speakCurrent(); // re-entrant call at same i=0 while played=0 -> advances to 1 instead of re-voicing 0
+    await new Promise(r => setTimeout(r, 20));
+    prevSrc?.onended?.(); // stale onended for old token -> ignored
+    await new Promise(r => setTimeout(r, 20));
+    const indices = globalThis.__proLog.map(x => x.i);
+    assert.equal(new Set(indices).size, indices.length, 'no duplicate chunk index voiced: ' + JSON.stringify(indices));
+
+    // 4. bufferedSec ignores stale keys (@rate/@steps/@voiceId)
+    s.audio.clear();
+    s.audio.set('5@1@daniel@israeli@4', Object.assign(Promise.resolve({}), { done: true, sec: 3 }));
+    s.audio.set('6@1@daniel@israeli@6', Object.assign(Promise.resolve({}), { done: true, sec: 9 })); // stale steps
+    s.audio.set('7@1.2@daniel@israeli@4', Object.assign(Promise.resolve({}), { done: true, sec: 9 })); // stale rate
+    assert.equal(s.bufferedSec(0), 3);
+
+    // 4b. without phonikudPrepass opt-in (SERIAL_SWAP === false): BlueV3 loads immediately without Phonikud
+    s.stop(true); created.length = 0; terminateBlue('released');
+    const sNoPre = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError() {} });
+    sNoPre.load([{ parts: ['שלום עולם'] }], { rate: 1, proVoice: 'daniel', phonikud: true, phonikudPrepass: false });
+    assert.equal(sNoPre.queue[0].ph, 'none');
+    sNoPre.play();
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(created.length, 1);
+    assert.equal(created[0].includes('blue-worker'), true);
+    sNoPre.stop(true);
+
+    // 4c. suspectChunk: split halves when no Piper installed, and throws suspect if halves also fail
+    const splitRes = await sNoPre.suspectChunk(
+      { text: 'אחד שניים שלושה ארבעה' },
+      { suspect: 'too-short' },
+      async t => ({ audio: audioTone(2000), sampleRate: 44100, ipa: t, ms: 5, suspect: false })
+    );
+    assert.equal(splitRes.split, true);
+    await assert.rejects(
+      sNoPre.suspectChunk({ text: 'אחד שניים שלושה ארבעה' }, { suspect: 'too-short' }, async () => ({ audio: audioTone(100), sampleRate: 44100, ipa: 'x', ms: 5, suspect: 'too-short' })),
+      e => e.code === 'suspect'
+    );
+
+    // 5. applyPhonikud leaves started pieces untouched and updates unstarted pieces of same entry
+    s.stop(true);
+    s.load([{ parts: ['שלום עולם. בוקר טוב.'] }], { rate: 1, proVoice: 'daniel', phonikud: true, serialSwap: true });
+    s.queue = [
+      { ...s.queue[0], text: 'שלום', entry: 0, w0: 0, ph: 'todo' },
+      { ...s.queue[0], text: 'עולם', entry: 0, w0: 1, ph: 'todo' },
+    ];
+    s.i = 0;
+    const ch = s.applyPhonikud(0, 'שָׁלוֹם עוֹלָם', k => k === 0);
+    assert.equal(ch, 1);
+    assert.equal(s.queue[0].text, 'שלום'); // started piece untouched
+    assert.match(s.queue[1].text, /עוֹלָם/); // unstarted piece updated
+
+    // 6. play() waits for an active swap before loading BlueV3
+    let relSwap;
+    s.swapping = new Promise(r => { relSwap = r; });
+    terminateBlue('released');
+    const blueBefore = created.filter(u => u.includes('blue-worker')).length;
+    s.play();
+    await new Promise(r => setTimeout(r, 15));
+    assert.equal(created.filter(u => u.includes('blue-worker')).length, blueBefore, 'BlueV3 waits on active swap');
+    relSwap(); s.swapping = null;
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(created.filter(u => u.includes('blue-worker')).length, blueBefore + 1);
+    s.stop(true);
+
+    // 7. crash code 'crashed' is not retried; 2nd crash disables proReady with 'crashes'
+    const errors = [];
+    const s2 = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError: c => errors.push(c) });
+    s2.load([{ parts: ['שלום'] }], { rate: 1, proVoice: 'daniel', phonikud: false });
+    const fakeCaches = {
+      open: async () => ({ match: async () => new Response('{}'), keys: async () => [], delete: async () => {} }),
+      has: async () => false,
+    };
+    await withGlobals({ caches: fakeCaches }, async () => {
+      workerCrashes.n = 0;
+      globalThis.__crashBlue = true;
+      s2.play();
+      await new Promise(r => setTimeout(r, 30));
+      assert.equal(errors[0], 'pro-crashed');
+      assert.equal(workerCrashes.n, 1); // not retried!
+      // trigger second worker crash via another playback attempt
+      s2.load([{ parts: ['שלום'] }], { rate: 1, proVoice: 'daniel', phonikud: false });
+      s2.play();
+      await new Promise(r => setTimeout(r, 30));
+      assert.equal(workerCrashes.n, 2);
+      const rdy = await proReady();
+      assert.deepEqual(rdy, { ok: false, reason: 'crashes' });
+    });
+    globalThis.__crashBlue = false; workerCrashes.n = 0;
+    delete globalThis.__proLog;
+  });
+});
+
+test('sw.js coiState never awaits fetch in request path and addCOI failure returns original response', async () => {
+  const sw = fs.readFileSync(path.join(root, 'site/sw.js'), 'utf8');
+  const body = sw.slice(sw.indexOf('const COI_DEST'), sw.indexOf("self.addEventListener('message', e => { if (e.data && e.data.type === 'coi-device')"));
+  const store = new Map([['coi-device', '1']]);
+  const caches = {
+    has: async () => true,
+    open: async () => ({ match: async k => store.has(k) ? new Response(store.get(k)) : undefined, put: async (k, r) => store.set(k, await r.text()), delete: async k => store.delete(k) }),
+  };
+  const hangingFetch = () => new Promise(() => {}); // never resolves
+  const mk = new Function('caches', 'fetch', 'self', 'Response', 'Headers', body + '\nreturn { respond, addCOI, coiState };');
+  const api = mk(caches, hangingFetch, { registration: { scope: 'https://x/' } }, Response, Headers);
+  let out;
+  api.respond({ request: { destination: 'document' }, waitUntil() {}, respondWith: p => { out = p; } }, Promise.resolve(new Response('ok')));
+  const rsp = await Promise.race([out, new Promise((_, rej) => setTimeout(() => rej(new Error('blocked on fetch')), 100))]);
+  assert.equal(rsp.headers.get('Cross-Origin-Embedder-Policy'), 'credentialless');
+  // addCOI error fails open with original response
+  const BadResponse = function () { throw new Error('boom'); };
+  const api2 = mk(caches, hangingFetch, { registration: { scope: 'https://x/' } }, BadResponse, Headers);
+  const orig = new Response('orig');
+  let out2;
+  api2.respond({ request: { destination: 'document' }, waitUntil() {}, respondWith: p => { out2 = p; } }, Promise.resolve(orig));
+  assert.equal(await out2, orig);
+});
+
+test('flags.js storage-throwing getters, handleUnlock strip, coiStartup cleanup, prepass pref', async () => {
+  const throwStorage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() { throw new Error('blocked'); } };
+  await withGlobals({ localStorage: throwStorage, sessionStorage: throwStorage }, () => {
+    assert.deepEqual(savedFlags(), DEFAULT_FLAGS);
+    assert.equal(safeMode('https://x/?safe=1'), false);
+    assert.equal(proVisible({ pro: 'hidden' }), false);
+    assert.equal(proPhonikudPrepass(), false);
+  });
+
+  // handleUnlock strips ?pro-unlock from address bar via replaceState
+  let replacedUrl = null;
+  await handleUnlock('https://x/app/?a=1&pro-unlock=bad#h', mem(), { state: null, replaceState(_s, _t, u) { replacedUrl = u; } });
+  assert.equal(replacedUrl, '/app/?a=1#h');
+
+  // coiStartup clears on ?no-coi=1, ?safe=1, and controlled+!isolated (but NOT when coi==='off')
+  const stateCache = new Map();
+  const fakeCaches = {
+    has: async k => k === 'pro-state' && stateCache.size > 0,
+    open: async () => ({
+      match: async k => stateCache.has(k) ? new Response(stateCache.get(k)) : undefined,
+      put: async (k, r) => stateCache.set(k, await r.text()),
+      delete: async k => stateCache.delete(k),
+    }),
+  };
+  await withGlobals({ caches: fakeCaches, navigator: {} }, async () => {
+    stateCache.set('coi-device', '1');
+    assert.equal(await coiStartup({ href: 'https://x/?no-coi=1', isolated: true, controlled: true }), 'cleared');
+    assert.equal(stateCache.has('coi-device'), false);
+
+    stateCache.set('coi-device', '1');
+    assert.equal(await coiStartup({ href: 'https://x/?safe=1', isolated: true, controlled: true }), 'cleared');
+    assert.equal(stateCache.has('coi-device'), false);
+
+    stateCache.set('coi-device', '1');
+    assert.equal(await coiStartup({ href: 'https://x/', isolated: false, controlled: true, flags: { coi: 'off' } }), 'marked');
+    assert.equal(stateCache.has('coi-device'), true);
+
+    assert.equal(await coiStartup({ href: 'https://x/', isolated: false, controlled: true, flags: { coi: 'on' } }), 'not-isolated');
+    assert.equal(stateCache.has('coi-device'), false);
+  });
+
+  const ls = mem();
+  assert.equal(proPhonikudPrepass(ls), false);
+  setProPhonikudPrepass(true, ls); assert.equal(proPhonikudPrepass(ls), true);
+  setProPhonikudPrepass(false, ls); assert.equal(proPhonikudPrepass(ls), false);
+});
+
+test('cloud caps & guards: capPieces <= 3000, addUsage cap 450000 throws cap, azureSynth refuses >3000 & guards Divine Names', async () => {
+  const long = ('שָׁלוֹם עוֹלָם. ').repeat(400);
+  const parts = capPieces(long, MAX_REQUEST_CHARS);
+  assert.ok(parts.length >= 2 && parts.every(p => p.length <= MAX_REQUEST_CHARS));
+
+  const now = new Date('2026-12-08T00:00:00Z');
+  const u1 = addUsage(null, 400000, now);
+  assert.equal(u1.chars, 400000);
+  assert.throws(() => addUsage(u1, 50001, now), e => e.code === 'cap');
+  assert.equal(addUsage(u1, 100, new Date('2027-01-01T00:00:00Z')).chars, 100); // new month resets
+
+  await assert.rejects(azureSynth({ text: 'א'.repeat(3001), key: 'K', region: 'eastus' }, async () => { throw new Error('must not fetch'); }), e => e.code === 'too-long');
+
+  let sentBody = '';
+  const wav1 = (() => { const b = Buffer.alloc(44 + 4); b.write('RIFF', 0); b.writeUInt32LE(40, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(24000, 24); b.writeUInt32LE(48000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(4, 40); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); })();
+  await azureSynth({ text: 'שְׁמַע יְהֹוָה', key: 'K', region: 'eastus' }, async (_u, init) => { sentBody = init.body; return { ok: true, status: 200, arrayBuffer: async () => wav1 }; });
+  assert.match(sentBody, /הַשֵּׁם/);
+  assert.doesNotMatch(sentBody, /יְהֹוָה/);
+});
+
+test('pro-ui settings HTML: pre-pass checkbox, threat model note, honest stress & OpenRAIL-M link; SW precaches pro-guard.js', async () => {
+  const html = await withGlobals(
+    { Worker: function () {}, caches: {}, AudioContext: function () {}, document: { baseURI: 'https://x/' }, navigator: { userAgent: 'Chrome/120', deviceMemory: 8 } },
+    () => proSettingsHtml({ ttsEngine: 'web' })
+  );
+  assert.match(html, /id="pro-ph-prepass"[^>]*>.*שפר ניקוד לפני הקראה \(לא בזמן אמת\)/s);
+  assert.match(html, /XSS/);
+  assert.match(html, /OpenRAIL-M/);
+  assert.match(html, /הפרדת הומוגרפים לפי הקשר/);
+  const sw = fs.readFileSync(path.join(root, 'site/sw.js'), 'utf8');
+  assert.match(sw, /'js\/pro-guard\.js'/);
 });
