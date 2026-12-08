@@ -21,8 +21,12 @@ out.items['2b_phonikud_alone_le_900'] = Object.entries(R).filter(([k]) => k.star
 const ccs = Object.entries(R).filter(([k]) => k.startsWith('concurrent_')); // every concurrent config (int8 and ort+lean)
 // 12_swap: K9(f) serial is judged on the sustained .onnx runs (the v1 default); .ort runs are the approval-gain comparison (item 13). Peak renderer RSS across all swaps <= 1400 MB.
 out.items['12_swap'] = Object.entries(R).filter(([k]) => k.startsWith('swap_')).map(([k, v]) => { const parts = v.parts || []; const a = analyseSwap(parts);
-  return { k, ok: !!v.ok, gatesK9f: /^swap_sustained\d+_onnx$/.test(k), peakRenderer: v.peakRendererRssMB, passPeak: v.peakRendererRssMB != null && v.peakRendererRssMB <= 1400,
-    phonikudBlockMs: parts.filter(q => q && q.engine === 'phonikud').map(q => q.blockMs), phonikudLoadMs: parts.filter(q => q && q.engine === 'phonikud').map(q => q.loadMs), phonikudThreads: parts.filter(q => q && q.engine === 'phonikud').map(q => q.threads), blueLoadMs: parts.filter(q => q && !q.engine).map(q => q.loadMs), ...a }; });
+  return { k, ok: !!v.ok, gatesK9f: /^swap_sustained\d+_onnx_settle$/.test(k), stressBound: /^swap_sustained\d+_onnx$/.test(k), peakRenderer: v.peakRendererRssMB, passPeak: v.peakRendererRssMB != null && v.peakRendererRssMB <= 1400,
+    phonikudBlockMs: parts.filter(q => q && q.engine === 'phonikud').map(q => q.blockMs), phonikudLoadMs: parts.filter(q => q && q.engine === 'phonikud').map(q => q.loadMs), phonikudThreads: parts.filter(q => q && q.engine === 'phonikud').map(q => q.threads), blueLoadMs: parts.filter(q => q && !q.engine).map(q => q.loadMs), ...a,
+    passTtfa: a.ttfaMs != null && a.ttfaMs <= 3000, ttfaNote: 'bench TTFA includes the cold BlueV3 load (production: cached) - conservative bound' }; });
+for (const r of out.items['12_swap']) r.passK9f = r.ok && r.passD && r.passGaps && r.passPeak;
+const gate = out.items['12_swap'].filter(r => r.gatesK9f);
+out.items['12_k9f_serial'] = { judgedOn: gate.map(r => r.k), pass: gate.length > 0 && gate.every(r => r.passK9f), ttfaPass: gate.length > 0 && gate.every(r => r.passTtfa), stressBoundNoSettle: out.items['12_swap'].filter(r => r.stressBound).map(r => ({ k: r.k, passK9f: r.passK9f, peakRenderer: r.peakRenderer })) };
 out.items['5_concurrent_le_1400'] = ccs.map(([k, cc]) => ({ k, governs: 'renderer RSS', peakRenderer: cc.peakRendererRssMB, peakTree: cc.peakTreePssMB, overIdle: cc.peakTreeOverIdleMB, ok: !!cc.ok, blueRtf: cc.parts?.[1] && { short: cc.parts[1].rtfShort, long: cc.parts[1].rtfLong }, pass: !!cc.ok && cc.peakRendererRssMB != null && cc.peakRendererRssMB <= 1400 && Math.max(cc.parts?.[1]?.rtfShort ?? 9, cc.parts?.[1]?.rtfLong ?? 9) <= 0.8 }));
 const soak = Object.entries(R).filter(([k]) => /_soak1800$/.test(k)).map(([k, v]) => ({ k, drift: v.drift, chunks: v.soakChunks, pass: v.ok && v.drift != null && v.drift <= 1.15 }));
 out.items['3_soak'] = { rows: soak, pass: soak.length > 0 && soak.every(x => x.pass) };

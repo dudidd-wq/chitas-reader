@@ -27,10 +27,10 @@ const settle = async () => { let last = mem(), k = 0; while (k++ < 20) { await s
 let idx = 0;
 for (const c of cfgs) {
   const { b, p, coi } = await open(!c.nosw);
-  const idle = await settle(); const samples = []; const iv = setInterval(() => samples.push(mem()), 1000);
+  const idle = await settle(); const samples = []; const iv = setInterval(() => samples.push(mem()), c.swap ? 250 : 1000); // swap: catch the terminate->load transient
   const r = c.swap ? await p.evaluate(cs => window.runSeq(cs), c.swap).then(parts => ({ ok: parts.every(x => x && x.ok), parts })) : c.concurrent ? await p.evaluate(cs => window.runMany(cs), c.concurrent).then(parts => ({ ok: parts.every(x => x && x.ok), parts })) : await p.evaluate(c => window.run(c), c); clearInterval(iv);
   const long = c.soakSec >= 120 || c.durSec >= 120 || (c.concurrent && c.concurrent.some(x => x.soakSec >= 120 || x.durSec >= 120));
-  const med = k => { if (!long) return null; const t = samples.slice(-60).map(x => x[k]).sort((a, b) => a - b); return t[Math.floor(t.length / 2)] ?? null; };
+  const med = k => { if (!long) return null; const t = samples.slice(c.swap ? -240 : -60).map(x => x[k]).sort((a, b) => a - b); return t[Math.floor(t.length / 2)] ?? null; };
   const pk = k => Math.max(0, ...samples.map(x => x[k]));
   const res = { ...c, ...meta, order: idx, pageCoi: coi, ...r, idle, peakTreePssMB: pk('tree'), peakRendererRssMB: pk('top'), peakTreeOverIdleMB: pk('tree') - idle.tree, peakRendererOverIdleMB: pk('top') - idle.top, steadyTreePssMB: med('tree'), steadyRendererRssMB: med('top') };
   const tag = process.env.TAG ? '_' + process.env.TAG : '';

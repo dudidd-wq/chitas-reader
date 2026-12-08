@@ -44,7 +44,7 @@
   ]
  },
  "k9f_serial": {
-  "value": "judged on sustained .onnx lean runs (swap_sustained*_onnx); peak renderer RSS across swaps <= 1.4 GB; .ort = comparison",
+  "value": "judged on sustained .onnx lean runs WITH production settle (swap_sustained*_onnx_settle); no-settle = stress bound; peak renderer RSS across swaps <= 1.4 GB; .ort = comparison",
   "forbid": [
    "stage:'swap'`",
    "≤ 120 תווים"
