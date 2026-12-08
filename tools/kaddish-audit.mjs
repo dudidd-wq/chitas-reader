@@ -1,8 +1,9 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.90: where the siddur's Kaddish blocks are (texts.js kaddishFlags), per prayer, with checks for false positives.
 // Usage: node tools/kaddish-audit.mjs [--json out.json]
 import fs from 'node:fs';
 import { kaddishFlags } from '../site/js/texts.js';
-const D = new URL('../site/data/siddur/', import.meta.url).pathname;
+const D = fileURLToPath(new URL('../site/data/siddur/', import.meta.url));
 const plain = s => String(typeof s === 'string' ? s : JSON.stringify(s ?? '')).replace(/<[^>]*>/g, '').replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
 export function kaddishAudit() {
   const idx = JSON.parse(fs.readFileSync(D + 'index.json', 'utf8')), out = { books: {}, total: 0, rows: 0, blocks: [], outside: [] };

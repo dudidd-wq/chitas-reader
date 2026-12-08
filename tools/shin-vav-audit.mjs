@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Audit of the speech layer for shin/sin and vav ambiguity (1.0.87). Walks every string the local voice reads:
 // Chumash/Tehillim verses (v), Rashi speech (rs), Hayom Yom speech (p[i][2]) and every compiled `say` field.
 // Usage: node tools/shin-vav-audit.mjs [--json out.json]
@@ -5,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { letters, FULLV, DAGESH, HOLAM, SHVA } from '../site/js/g2p.js';
 
-const DATA = new URL('../site/data/', import.meta.url).pathname;
+const DATA = fileURLToPath(new URL('../site/data/', import.meta.url));
 const SECTION = { torah: 'chumash+rashi', tehillim: 'tehillim', hayomyom: 'hayomyom', tanya: 'tanya', ravyomi: 'halacha', siddur: 'siddur', tolt: 'torah-or', rambam: 'rambam' };
 export function* speechStrings() {
   for (const sec of Object.keys(SECTION)) {

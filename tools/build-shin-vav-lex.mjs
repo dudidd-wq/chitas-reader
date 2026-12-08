@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.87: builds site/js/shin-vav-lex.js – speech-only spellings for vocalised words whose source lost a shin/sin dot
 // or the holam/dagesh of a vav (mostly the Siddur source: שֶׁעָשיתָ, הַנְּשוּאִים, לְעולָם, אולָּם, בָּרוךְ).
 // The correct spelling is taken only from the app's own vocalised texts (Tanakh, Siddur, Tanya, Hayom Yom, Rashi, Rambam …):
@@ -6,7 +7,7 @@ import fs from 'node:fs';
 import { letters, fixShinVav, shinVavKey, FULLV, SHVA, DAGESH } from '../site/js/g2p.js';
 import { speechStrings } from './shin-vav-audit.mjs';
 
-const OUT = new URL('../site/js/shin-vav-lex.js', import.meta.url).pathname;
+const OUT = fileURLToPath(new URL('../site/js/shin-vav-lex.js', import.meta.url));
 const tokens = t => t.replace(/<[^>]+>/g, ' ').split(/[\s\u05BE]+/).filter(x => !/[\u05F3\u05F4'"]/.test(x))
   .map(x => x.replace(/[^\u05D0-\u05EA\u05B0-\u05C7]/g, '')).filter(x => /[\u05B0-\u05BB\u05C7]/.test(x));
 const full = l => !!l && [...l.diac].some(c => FULLV.has(c));

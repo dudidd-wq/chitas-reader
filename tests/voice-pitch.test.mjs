@@ -74,9 +74,10 @@ test('voice choice: male timbre is the default, female = the model as is', () =>
   assert.ok(TIMBRES.male.semitones <= -4 && TIMBRES.male.semitones >= -7);
 });
 
-test('real model (noa, Node): male timbre puts mean F0 in 85–155 Hz, female stays above 160 Hz; tempo kept', { timeout: 120000 }, async () => {
+test('real model (noa, Node): male timbre puts mean F0 in 85–155 Hz, female stays above 160 Hz; tempo kept', { timeout: 120000 }, async ctx => {
   const { nodeVoice } = await import('../tools/voice-synth.mjs');
   const v = await nodeVoice({ int8: true });
+  ctx.after(() => v.release());
   const txt = 'בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ.';
   const f = await v.synth(txt, {}), m = await v.synth(txt, { timbre: TIMBRES.male });
   const ff = f0Stats(f.audio, 22050).mean, fm = f0Stats(m.audio, 22050).mean;

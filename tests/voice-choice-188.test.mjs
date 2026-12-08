@@ -46,15 +46,16 @@ test('1.0.88: natural model files listed with real sizes, never precached, versi
   assert.match(sw, /VERSION = '1\.0\.(8[89]|9\d|[1-9]\d\d)'/);
   assert.doesNotMatch(sw.match(/const ASSETS = \[[\s\S]*?\];/)[0], /voice\/|\.onnx|voice-samples/);
 });
-test('1.0.88: the natural male voice synthesises in Node with the fixed niqqud/shin-sin/vav G2P, in the male range', { timeout: 120000 }, async () => {
+test('1.0.88: the natural male voice synthesises in Node with the fixed niqqud/shin-sin/vav G2P, in the male range', { timeout: 120000 }, async ctx => {
   const v = await nodeVoice({ natural: true });
+  ctx.after(() => v.release());
   const r = await v.synth('וְשָׂרָה עָשְׂתָה שָׁלוֹם בְּיִשְׂרָאֵל, הוּא צִוָּה עַל הַמִּצְוָה, וְעָוֹן לֹא הָיָה.');
   for (const p of ['vesaʁˈa', 'ʃalˈom', 'bejisʁaʔˈel', 'tsivˈa', 'veʔavˈon']) assert.ok(r.ipa.includes(p), p);
   assert.equal(r.ids.filter(x => x === 0).length, 0, 'no pad ids');
   const sec = r.audio.length / v.sampleRate, f0 = f0Stats(r.audio, v.sampleRate).mean;
   assert.ok(sec > 3 && sec < 9, 'duration ' + sec);   // garbled (padded) input came out ~2× longer
   assert.ok(f0 > 75 && f0 < 150, 'F0 ' + f0);
-  const noa = await nodeVoice(), t = 'הוּא צִוָּה עַל הַמִּצְוָה וְעָשׂוּ כֵן';
+  const noa = await nodeVoice(); ctx.after(() => noa.release()); const t = 'הוּא צִוָּה עַל הַמִּצְוָה וְעָשׂוּ כֵן';
   const fm = f0Stats((await noa.synth(t, { timbre: timbreFor('male') })).audio, 22050).mean;
   const fd = f0Stats((await noa.synth(t, { timbre: timbreFor('deep') })).audio, 22050).mean;
   assert.ok(fd < fm - 3, `deep ${fd} < male ${fm}`); // CI runners measured a 5 Hz gap (1.0.108 deploy); locally ~10 Hz. Still asserts deep is lower.

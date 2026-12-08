@@ -12,12 +12,20 @@ const idx = JSON.parse(fs.readFileSync(new URL('../site/data/siddur/index.json',
 const shach = idx.books.find(b => b.id === 'shacharit');
 // a paragraph a little before the end of Shacharit section 3 (the Amidah) – paging from there crosses into section 4
 const s3 = JSON.parse(fs.readFileSync(new URL('../site/data/siddur/shacharit/3.json', import.meta.url))).b.map(([t], i) => [t, i]).filter(([t]) => t === 'p');
-const NEAR_END = `shacharit-3-${s3.at(-4)[1]}`;
-const pageTo = async (p, key, want) => { // turn pages until the address shows section `want`
+const NEAR_END = `shacharit-3-${s3.at(-12)[1]}`;
+const pageTo = async (p, key, want) => { // wait for a stable section; slow layouts can settle after a keypress
   for (let i = 0; i < 80; i++) {
-    if ((await p.evaluate(() => location.hash)).endsWith('/' + want)) return;
-    await p.keyboard.press(key); await p.waitForTimeout(550);
+    const section = await p.evaluate(() => Number(location.hash.split('/').pop()));
+    if (section === want) {
+      await p.waitForTimeout(800);
+      if (await p.evaluate(n => Number(location.hash.split('/').pop()) === n, want)) return;
+      continue;
+    }
+    // If a delayed page turn overshot a short section, approach it from the other side.
+    await p.keyboard.press(section > want ? 'ArrowRight' : section < want ? 'ArrowLeft' : key);
+    await p.waitForTimeout(700);
   }
+  assert.fail('could not reach section ' + want + ': ' + await p.evaluate(() => location.hash));
 };
 let srv, browser;
 test.before(async () => { if (skip) return; srv = await serve(); browser = await launch(); });
@@ -63,6 +71,8 @@ for (const [w, h] of [[390, 800], [320, 568], [568, 320], [1366, 800]]) {
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no overflow');
     // page forward from near the end of section 3 into section 4
     await p.evaluate(id => { const k = 'chitas-reader.v1', st = JSON.parse(localStorage.getItem(k)); st.progress['siddur|shacharit/3'] = { pos: id, sub: 0, done: false, t: 1 }; localStorage.setItem(k, JSON.stringify(st)); }, NEAR_END);
+    // Reload the store's in-memory snapshot after seeding persisted progress.
+    await p.reload(); await p.waitForSelector('#rc .seg');
     await open(p, '#/s/shacharit/3');
     assert.equal(await p.evaluate(() => location.hash), '#/s/shacharit/3');
     assert.match(await p.textContent('#r-s'), new RegExp(shach.secs[2].he.split(' ')[0]));

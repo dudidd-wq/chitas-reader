@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Builds site/voice/stress-he.json – the stress data of the local voice (loaded only after the user installs it):
 //   exc: hand-checked exceptions (tools/data/stress-exceptions.tsv), lex: words whose stress the suffix model gets
 //   wrong, suf: word endings → stressed nucleus from the end, qk: words with a qamatz katan verified in the edition.
@@ -14,7 +15,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { stressFromAccents, stressKey, nuclei, normalize, QAMATZ, QAMATZ_KATAN, PATAH, predictStress, accentWords } from '../site/js/g2p.js';
 
-const ROOT = new URL('..', import.meta.url).pathname, MAXN = 6, MINC = 2;
+const ROOT = fileURLToPath(new URL('..', import.meta.url)), MAXN = 6, MINC = 2;
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 function cleanVerse(v) {
   v = v.replace(/<[^>]+>/g, '').replace(/\{[^}]*\}/g, '').replace(/\u034F/g, '').replace(/[\u05C0|]/g, ' ');

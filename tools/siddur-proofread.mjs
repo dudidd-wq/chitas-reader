@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.94: applies the siddur proofreading list (tools/data/siddur-proofread-194.json) to site/data/siddur – a post-build
 // patch on the built JSON (the Open Siddur rebuild is not reproducible byte-for-byte, so the fixes are not in build-siddur).
 // Every fix replaces a whole Hebrew token/phrase (no letter or niqqud mark next to it) in one paragraph or table cell and
@@ -6,7 +7,7 @@
 // --pending: apply only the entries not yet in the data – for fixes appended to the list after it was first applied)
 import fs from 'node:fs';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 export const LIST = JSON.parse(fs.readFileSync(root + 'tools/data/siddur-proofread-194.json', 'utf8'));
 const H = '\u0591-\u05C7\u05D0-\u05EA';
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

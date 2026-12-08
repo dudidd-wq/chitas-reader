@@ -30,7 +30,7 @@ test('Ashrei is complete (every alphabet verse present)', () => {
 });
 
 test('transcription fixes are reflected in the data', () => {
-  const all = fs.readdirSync(root + 'site/data/siddur', { recursive: true }).filter(f => /\/\d+\.json$/.test(f))
+  const all = fs.readdirSync(root + 'site/data/siddur', { recursive: true }).map(f => f.replace(/\\/g, '/')).filter(f => /\/\d+\.json$/.test(f))
     .map(f => fs.readFileSync(root + 'site/data/siddur/' + f, 'utf8')).join('\n');
   for (const bad of ['יָהִד', 'וּמֵאַהֲרֵינוּ', 'וְנִפְלָוֹת']) assert.ok(!all.includes(bad), bad);
   const idx = JSON.parse(fs.readFileSync(root + 'site/data/siddur/index.json'));
@@ -38,7 +38,7 @@ test('transcription fixes are reflected in the data', () => {
 });
 
 test('no Hebrew prayer line hidden as an English note', () => {
-  for (const f of fs.readdirSync(root + 'site/data/siddur', { recursive: true }).filter(f => /\/\d+\.json$/.test(f))) {
+  for (const f of fs.readdirSync(root + 'site/data/siddur', { recursive: true }).map(f => f.replace(/\\/g, '/')).filter(f => /\/\d+\.json$/.test(f))) {
     for (const [t, h] of JSON.parse(fs.readFileSync(root + 'site/data/siddur/' + f)).b) if (t === 'n') {
       const out = h.replace(/<[^>]*>/g, '').replace(/\([^)]*\)|“[^”]*”|"[^"]*"/g, '');
       const H = (out.match(/[\u05D0-\u05EA]/g) || []).length, L = (out.match(/[A-Za-z]/g) || []).length;

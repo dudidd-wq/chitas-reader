@@ -1,10 +1,11 @@
+import { fileURLToPath } from 'node:url';
 // Cross-checks passages of the siddur (Open Siddur, Nusach Ari – Chabad) against a second, independent edition:
 // "The Metsudah Siddur" (1981), Nusach Sefard, as published by Sefaria under CC BY. Nusach Sefard is the closest
 // printed nusach to Chabad, so the differences that remain are listed and classified, not "fixed".
 //   node tools/verify-siddur.mjs --fetch   download the reference passages (build-time only; the app never fetches)
 //   node tools/verify-siddur.mjs           recompute from verification/siddur-ref.json, write verification/SIDDUR-VERIFICATION.md
 import fs from 'node:fs';
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 export const PASSAGES = [
   // name, our section, Sefaria node (Siddur Sefard, …), first words, last words
   ['ברוך שאמר', 'shacharit/1', 'Weekday_Shacharit,_Hodu', 'ברוך שאמר והיה העולם', 'מהלל בתשבחות'],
