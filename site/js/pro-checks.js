@@ -18,11 +18,13 @@ export function runtimeCheck(audio, sr, ipa) {
 // ---------------- crash sentinel (K18, §4.2) ----------------
 export const SENTINEL_KEY = 'pro-running', CRASH_KEY = 'pro-crashes';
 /** Called on open with the stale sentinel (or null). A crash is a stale sentinel whose stage is a load (*-load,
- *  including swap-load), or whose last heartbeat was < 15 s before it went stale while the page was visible. */
+ *  including swap-load), or a working stage (synth, phonikud-run) left while the page was visible. The sentinel is
+ *  written by the 5 s heartbeat and on every visibility change, so `visible` is the state at the last moment the page
+ *  was alive: a page the OS ends in the background (visible:false) is never a crash; a clean stop/pause/hide clears it. */
 export function isCrash(s) {
   if (!s) return false;
   if (/-load$/.test(s.stage || '')) return true;
-  return !!(s.visible && s.hbAgo != null && s.hbAgo < 15000);
+  return !!s.visible && s.stage !== 'idle';
 }
 /** crash log -> state. Two crashes of a component in 24 h disable it on the device (pro voice, or Phonikud). */
 export function crashState(log = [], now = Date.now()) {
@@ -39,15 +41,14 @@ export function sentinelOpen(store = globalThis.localStorage, now = Date.now()) 
   opened.add(store);
   let s = null; try { s = JSON.parse(store.getItem(SENTINEL_KEY) || 'null'); } catch { s = null; }
   if (s) {
-    const stale = { ...s, hbAgo: s.hb != null ? (s.lastSeen ?? s.hb) - s.hb : null };
-    if (isCrash(stale)) log.push({ ts: now, stage: s.stage, comp: /^phonikud/.test(s.stage) ? 'phonikud' : 'pro' });
+    if (isCrash(s)) log.push({ ts: now, stage: s.stage, comp: /^phonikud/.test(s.stage) ? 'phonikud' : 'pro' });
     store.removeItem(SENTINEL_KEY);
   }
   const st = crashState(log, now); store.setItem(CRASH_KEY, JSON.stringify(st.recent));
   return st;
 }
 export function sentinelWrite(stage, store = globalThis.localStorage, now = Date.now(), visible = globalThis.document?.visibilityState !== 'hidden') {
-  try { const prev = JSON.parse(store.getItem(SENTINEL_KEY) || 'null'); store.setItem(SENTINEL_KEY, JSON.stringify({ ts: prev?.ts ?? now, stage, hb: now, lastSeen: now, visible })); } catch { /* storage blocked */ }
+  try { const prev = JSON.parse(store.getItem(SENTINEL_KEY) || 'null'); store.setItem(SENTINEL_KEY, JSON.stringify({ ts: prev?.ts ?? now, stage, hb: now, visible })); } catch { /* storage blocked */ }
 }
 export function sentinelClear(store = globalThis.localStorage) { try { store.removeItem(SENTINEL_KEY); } catch { /* blocked */ } }
 export function resetCrashes(store = globalThis.localStorage) { try { store.removeItem(CRASH_KEY); } catch { /* blocked */ } }
@@ -62,12 +63,14 @@ export const isMobile = (nav = globalThis.navigator || {}) => isIOS(nav) || /And
 
 // ---------------- runtime governor (§4.2) ----------------
 /** EWMA (α = 0.3) of RTF per chunk and the step policy: open at the voice's minimum approved steps; step down when
- *  EWMA > 0.85 (never below the minimum – then warn); step up only at a paragraph boundary, after 60 s with
+ *  EWMA > 0.85, or – after a 3-chunk warm-up – when the buffer is starving (< max(6, 1.25·next·EWMA)); never below the
+ *  minimum (then warn once); step up only at a paragraph boundary, after 60 s with
  *  EWMA < 0.6, and only if the predicted EWMA at the next steps is <= 0.75. In interleaved-serial mode, no step-up. */
 export class Governor {
-  constructor(approved = [4], { serial = false } = {}) { this.approved = [...approved].sort((a, b) => a - b); this.steps = this.approved[0]; this.ewma = null; this.serial = serial; this.calmSec = 0; this.warned = false; }
-  reset() { this.steps = this.approved[0]; this.calmSec = 0; } // play / skip / setRate
+  constructor(approved = [4], { serial = false } = {}) { this.approved = [...approved].sort((a, b) => a - b); this.steps = this.approved[0]; this.ewma = null; this.serial = serial; this.calmSec = 0; this.warned = false; this.n = 0; }
+  reset() { this.steps = this.approved[0]; this.calmSec = 0; this.n = 0; } // play / skip / setRate
   observe(rtf, audioSec) {
+    this.n++;
     this.ewma = this.ewma == null ? rtf : 0.3 * rtf + 0.7 * this.ewma;
     this.calmSec = this.ewma < 0.6 ? this.calmSec + audioSec : 0;
     return this.ewma;
@@ -75,8 +78,9 @@ export class Governor {
   /** decide at a boundary; paragraph: whether it is a paragraph boundary; buffered: seconds buffered; next: next chunk seconds */
   decide({ paragraph = false, buffered = 0, next = 6 } = {}) {
     const i = this.approved.indexOf(this.steps);
-    const low = this.ewma != null && (this.ewma > 0.85 || buffered < Math.max(6, 1.25 * next * this.ewma));
-    if (low && this.ewma > 0.85) { if (i > 0) { this.steps = this.approved[i - 1]; return 'down'; } if (!this.warned) { this.warned = true; return 'warn'; } return 'hold'; }
+    const starving = this.n >= 3 && buffered < Math.max(6, 1.25 * next * this.ewma);
+    const low = this.ewma != null && (this.ewma > 0.85 || starving);
+    if (low) { if (i > 0) { this.steps = this.approved[i - 1]; return 'down'; } if (!this.warned) { this.warned = true; return 'warn'; } return 'hold'; }
     if (!this.serial && paragraph && i < this.approved.length - 1 && this.calmSec >= 60) {
       const pred = this.ewma * this.approved[i + 1] / this.steps; // RTF scales ~linearly with flow steps
       if (pred <= 0.75 && buffered >= Math.max(6, 1.25 * next * pred)) { this.steps = this.approved[i + 1]; this.calmSec = 0; return 'up'; }

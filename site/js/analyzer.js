@@ -18,6 +18,9 @@ export const stripNiqqud = w => String(w).replace(RE_MARK, '');
 export const skel = w => String(w).replace(/[^\u05D0-\u05EA]/g, '');
 export const clusters = w => String(w).match(/[\u05D0-\u05EA][\u0591-\u05C7]*/g) || [];
 const marksOf = c => c.slice(1).replace(/[\u0591-\u05AF\u05BD]/g, '');
+// Phonikud's own stress (hatama U+05AB) and vocal-shva (U+05BD) marks are kept when the word takes Phonikud's niqqud:
+// the shared G2P reads them (g2p.js HATAMA / VSHVA). Every other accent is dropped from a prediction.
+const predMarks = (c, keepPh) => c.slice(1).replace(keepPh ? /[\u0591-\u05AA\u05AC-\u05AF]/g : /[\u0591-\u05AF\u05BD]/g, '');
 
 /** 'none' | 'partial' | 'full' – how much of a word is pointed (a final mater letter needs no mark) */
 export function niqqudLevel(w) {
@@ -35,13 +38,13 @@ export function niqqudLevel(w) {
 /** Letter-by-letter merge (§4.1.2): every mark already in the source stays; the prediction only fills letters without
  *  any mark. A different vowel predicted for a pointed letter is a conflict: the text wins and the conflict is logged.
  *  Returns null when the base letters differ (never merge misaligned words). */
-export function mergeNiqqud(src, pred) {
+export function mergeNiqqud(src, pred, { keepPh = false } = {}) {
   const A = clusters(src), B = clusters(pred);
   if (A.length !== B.length || A.some((c, i) => c[0] !== B[i][0])) return null;
   const conflicts = []; let out = '';
   A.forEach((c, i) => {
-    const a = marksOf(c), b = marksOf(B[i]);
-    if (RE_VOW.test(a)) { if (b && VOWELS.test(b) && (a.match(VOWELS) || [''])[0] !== (b.match(VOWELS) || [''])[0]) conflicts.push({ i, src: c, pred: B[i] }); out += c; }
+    const a = marksOf(c), b = predMarks(B[i], keepPh);
+    if (RE_VOW.test(a)) { if (b && VOWELS.test(b.replace(/[\u05AB\u05BD]/g, '')) && (a.match(VOWELS) || [''])[0] !== (b.match(VOWELS) || [''])[0]) conflicts.push({ i, src: c, pred: B[i] }); out += c; }
     else out += c[0] + b + a;
   });
   return { word: out, conflicts };
@@ -108,28 +111,47 @@ export function vocLexLookup(words, lex) {
 }
 
 // ---------------- negation / boundary rule (§4.1.7) ----------------
-const NEG = new Set(['לא', 'אל', 'אין', 'בל', 'בלי', 'לבלתי', 'פן', 'אינו', 'אינה', 'אינם', 'אינן', 'איני', 'אינך', 'אינני', 'לית', 'לאו']);
-const NEG_PREFIX = /^(ו|ש|ד|כש|ב|וש|וכש|דל)?/;
+const NEG = new Set(['לא', 'לוא', 'הלא', 'הלוא', 'אל', 'אין', 'בל', 'בלי', 'בלתי', 'לבלתי', 'מבלי', 'לבל', 'פן', 'אינו', 'אינה', 'אינם', 'אינן', 'איני', 'אינך', 'אינני', 'איננו', 'איננה', 'אינכם', 'אינכן', 'אינהו', 'לית', 'ליתא', 'ליתיה', 'לאו']);
+// prefixes stripped before the lookup: conjunction / relative / Aramaic ד / ב / interrogative ה / מ ל כ (§4.1.7)
+const NEG_PREFIXES = ['וכש', 'וש', 'כש', 'וה', 'ומ', 'ול', 'וכ', 'ו', 'ש', 'ד', 'ב', 'ה', 'מ', 'ל', 'כ'];
+/** Is w a negation (the boundary rule keeps it with the next word)? אל is a negation only as אַל or unpointed, and
+ *  never as the tail of a longer word (שָׁאַל "asked", הָאֵל "the God"). */
 export function isNegation(w) {
-  const s = skel(w); if (NEG.has(s)) return true;
-  for (const p of ['וכש', 'כש', 'וש', 'ו', 'ש', 'ד', 'ב']) if (s.startsWith(p) && NEG.has(s.slice(p.length)) && s.length > p.length) return true;
+  const s = skel(w); if (NEG.has(s)) return s !== 'אל' || !/[\u05B5\u05B6]/.test(clusters(w)[0] || '');
+  for (const p of NEG_PREFIXES) {
+    const r = s.slice(p.length);
+    if (!s.startsWith(p) || !r || !NEG.has(r) || r === 'אל') continue;
+    return true;
+  }
   return false;
 }
-void NEG_PREFIX;
 const isAbbr = w => /["״׳']/.test(w) && /[\u05D0-\u05EA]/.test(w);
-const DIVINE_RE = /^(ה'|ה׳|יהוה|אדני|אלהים|אלקים|אלוקים|הוי"ה|הוי״ה|הויה|השם|ה)$/;
-const isDivine = w => { const raw = String(w).replace(/[\u0591-\u05C7]/g, '').replace(/[,;:.]$/, ''); return (/^ה['׳]$/.test(raw) || DIVINE_RE.test(skel(w)) && skel(w) !== 'ה') || /יהו?ה/.test(skel(w)); };
+// Divine Names and their continuations (ה' צבאות, אל שדי, אלקי ישראל, ה' אלהינו): never a cut between two of them
+const DIVINE_RE = /^[ובלכמהש]{0,2}(יהוה|יי|ייי|אדני|אדשם|הויה|השם|(אל[וק]?ה|אלק|אלוק)(ים|ינו|יכם|יכן|יך|י|יו|יה|יהם|יהן)|שדי|צבאות)$/;
+export const isDivine = w => {
+  const raw = String(w).replace(/[\u0591-\u05C7]/g, '').replace(/[,;:.?!]+$/, '').replace(/^[ובלכמהש]{0,2}(?=ה['׳]$)/, '');
+  if (/^ה['׳]$/.test(raw) || /^י['׳]$/.test(raw)) return true;
+  const s = skel(w); return s.length > 1 && (DIVINE_RE.test(s) || /יהו?ה/.test(s));
+};
 // common construct (nasmach) forms – never cut after them (closed list; the analyzer has no tagger in v1)
 const NASMACH = new Set(['בית', 'בני', 'דבר', 'דברי', 'כל', 'בן', 'בת', 'יום', 'ימי', 'שם', 'ספר', 'עם', 'ארץ', 'אנשי', 'מלך', 'מצות', 'מצוות', 'תורת', 'עבודת', 'אהבת', 'יראת', 'קדושת', 'שמחת', 'גדולת', 'בעל', 'בעלי', 'אור', 'נפש', 'רוח', 'פני', 'לפני', 'אחרי', 'על', 'אל', 'עד', 'בין', 'מן', 'את', 'של']);
+/** a construct form, also behind one or two prefix letters (בְּבֵית, לְכָל, וּמִכָּל, וְתוֹרַת) */
+export function isNasmach(w) {
+  const s = skel(w); if (NASMACH.has(s)) return true;
+  for (let k = 1; k <= 2; k++) { const p = s.slice(0, k), r = s.slice(k); if (/^[ובלכמהש]+$/.test(p) && r.length >= 2 && NASMACH.has(r) && !['על', 'אל', 'עד', 'את', 'עם', 'שם'].includes(r)) return true; }
+  return false;
+}
 /** May a chunk boundary fall right after word i (and before i+1)? */
 export function boundaryOK(words, i) {
   const w = words[i], n = words[i + 1]; if (w == null || n == null) return true;
   if (isNegation(w)) return false;                       // the negation stays with the next word
   if (isDivine(w) && isDivine(n)) return false;          // inside a Divine Name
-  if (/־$/.test(w) || NASMACH.has(skel(w))) return false; // maqaf / construct
+  if (/־$/.test(w) || isNasmach(w)) return false;        // maqaf / construct
   if (isAbbr(w) && /^\d|^[\u05D0-\u05EA]["״׳]/.test(n)) return false;
   return true;
 }
+// §4.1.7 phrase-cut candidates (a cut may fall before these). Not the K14 list below: K14 adds punctuation only
+// before its own, shorter list.
 const DISCOURSE = ['שנאמר', 'שנא\'', 'כמו שכתוב', 'כמ"ש', 'דהיינו', 'היינו', 'כלומר', 'כי', 'אבל', 'אלא', 'ולכן', 'לפיכך', 'וזהו', 'כמבואר', 'מפני ש', 'הנה'];
 const PREP_FREE = new Set(['על', 'עם', 'אצל', 'בין', 'לפני', 'אחרי', 'מפני']);
 const isDiscourse = w => DISCOURSE.some(d => !d.includes(' ') && skel(d) === skel(w));
@@ -168,17 +190,24 @@ function quoteShort(words, c) {
 }
 
 // ---------------- K14 punctuation (for synthesis only) ----------------
-const Q_OPEN = new Set(['האם', 'מדוע', 'כיצד', 'למה', 'מה', 'מי', 'היכן', 'איך', 'מתי']);
-const MA_NOT_Q = /^(ש|זה|זו|שכתוב|כל|טוב)/;
-/** Adds '?' to a sentence that opens with a real interrogative, and a comma before a discourse marker that has no
- *  punctuation before it. Never after a negation, inside a Divine Name or a construct. Display text is not touched. */
+// Only unambiguous interrogatives open a question: מה / מי are left out (מַה טֹּבוּ is an exclamation, מֵי is "water of").
+const Q_OPEN = new Set(['האם', 'מדוע', 'כיצד', 'למה', 'היכן', 'איך', 'מתי', 'מאין']);
+// the §4.1.5 K14 marker list: a comma is added before these only (not before כי / היינו / וזהו / כמבואר)
+const K14 = ['שנאמר', 'שנא\'', 'כמו שכתוב', 'כמ"ש', 'דהיינו', 'כלומר', 'אבל', 'אלא', 'ולכן', 'לפיכך', 'וכו\'', 'ע"ש'];
+const isK14 = w => K14.some(d => !d.includes(' ') && (skel(d) === skel(w) && (/['"״׳]/.test(d) === /['"״׳]/.test(w))));
+const HAS_TAAM = /[\u0591-\u05AF]/;
+/** Adds '?' to an unpointed sentence that opens with an unambiguous interrogative, and a comma before a K14 marker that
+ *  has no punctuation before it. Never in a sentence with cantillation (the accents are the punctuation), never in a
+ *  pointed source sentence's question mark, never after a negation, inside a Divine Name or a construct, and never
+ *  after a colon or a closing quote. Display text is not touched. */
 export function completePunct(text) {
   const sentences = String(text).split(/(?<=[.!?:׃])\s+/);
   return sentences.map(s => {
+    if (HAS_TAAM.test(s)) return s;
     const ws = s.split(/\s+/).filter(Boolean); if (!ws.length) return s;
-    const first = skel(ws[0]);
-    if (Q_OPEN.has(first) && !(first === 'מה' && ws[1] && MA_NOT_Q.test(skel(ws[1]))) && ws.length >= 3 && !/[?!]$/.test(ws[ws.length - 1])) ws[ws.length - 1] = ws[ws.length - 1].replace(/[.׃]?$/, '?');
-    for (let i = 1; i < ws.length; i++) if (isDiscourse(ws[i]) && !/[,;:.?!]$/.test(ws[i - 1]) && boundaryOK(ws, i - 1) && i > 2) ws[i - 1] += ',';
+    const first = skel(ws[0]), pointed = RE_VOW.test(s), last = ws[ws.length - 1];
+    if (!pointed && Q_OPEN.has(first) && ws.length >= 3 && !/[?!:"״”'’)\]]$/.test(last)) ws[ws.length - 1] = last.replace(/[.׃]?$/, '?');
+    for (let i = 1; i < ws.length; i++) if (isK14(ws[i]) && !/[,;:.?!"״”]$/.test(ws[i - 1]) && boundaryOK(ws, i - 1) && i > 2) ws[i - 1] += ',';
     return ws.join(' ');
   }).join(' ');
 }
@@ -192,13 +221,22 @@ export function scriptPass(text) {
   let t = String(text).replace(RE_URL, m => { notes.push({ kind: 'url', text: m }); return ' קישור '; });
   t = t.replace(RE_EMOJI, m => { notes.push({ kind: 'emoji', text: m }); return ' '; });
   t = t.replace(/[A-Za-z][A-Za-z'’\- ]*[A-Za-z]|[A-Za-z]/g, m => { notes.push({ kind: 'latin', text: m }); return ' טקסט באנגלית '; });
-  t = t.replace(/[^\u0590-\u05FF\s0-9.,;:!?'"״׳()\-–—\u200f\u200e]/g, m => { notes.push({ kind: 'unknown', text: m }); return ' תו לא מוכר '; });
+  // punctuation and spacing of any script (curly quotes, brackets, slash, ellipsis, maqaf, bullets…) is not a word:
+  // it stays as punctuation (or a space) and is never spoken. Letters of another script are announced; any other
+  // symbol (currency, math, arrows…) is announced as an unknown character.
+  t = t.replace(/[\u2026]/g, '...').replace(/[\u2022\u00B7\u25CF\u25E6]/g, ' ');
+  t = t.replace(/\p{L}[\p{L}\p{M}]*/gu, m => /[\u0590-\u05FF]/.test(m) && !/[^\u0590-\u05FF\uFB1D-\uFB4F]/.test(m) ? m : (notes.push({ kind: 'script', text: m }), ' טקסט בשפה אחרת '));
+  t = t.replace(/[^\p{L}\p{M}\p{N}\p{P}\p{Z}\s\u200e\u200f]/gu, m => { notes.push({ kind: 'unknown', text: m }); return ' תו לא מוכר '; });
   return { text: t.replace(/ {2,}/g, ' ').trim(), notes };
 }
 
 // ---------------- the analysis of one text ----------------
 /** text: prepared speech text. opts: {lex (voc-lex), phonikud: Map word-index -> pointed word (or array), edits: Map
  *  index -> word}. Returns {words:[{orig, niq, src, rung?, estimated}], text (for synthesis), conflicts, notes}. */
+// Divine-Name substitutes written by the policy (divine-tts / tts-prep): never re-vocalised by voc-lex or Phonikud
+// (an unpointed השם could otherwise become הַשָּׁם "there"). Fixed reading, source 'edit' (immutable), no Phonikud.
+const LOCKED = { 'השם': 'הַשֵּׁם', 'אלוקים': 'אֱלוֹקִים', 'אלקים': 'אֱלֹקִים', 'אלוקינו': 'אֱלוֹקֵינוּ', 'אלקינו': 'אֱלֹקֵינוּ', 'אדשם': 'אֲדשֵׁם' };
+export const isLocked = w => niqqudLevel(w) === 'none' && Object.hasOwn(LOCKED, skel(w)) && skel(w) === stripNiqqud(w).replace(/["״׳']/g, '');
 export function analyze(text, opts = {}) {
   const sp = scriptPass(text);
   const toks = sp.text.split(/(\s+)/);
@@ -209,15 +247,34 @@ export function analyze(text, opts = {}) {
   bare.forEach((w, k) => {
     const lvl = niqqudLevel(w); let niq = w, src = lvl === 'none' ? SRC.RULES : SRC.SOURCE, rung;
     const edit = opts.edits?.get?.(k); const ph = opts.phonikud?.get?.(k) ?? opts.phonikud?.[k];
+    const m = !edit && !isLocked(w) && lvl !== 'full' && ph ? mergeNiqqud(w, ph, { keepPh: lvl === 'none' }) : null;
     if (edit) { niq = edit; src = SRC.EDIT; }
-    else if (lvl !== 'full' && ph) { const m = mergeNiqqud(w, ph); if (m) { niq = m.word; src = lvl === 'none' ? SRC.PHONIKUD : SRC.SOURCE; conflicts.push(...m.conflicts.map(c => ({ ...c, k }))); } }
+    else if (isLocked(w)) { niq = LOCKED[skel(w)]; src = SRC.EDIT; }
+    else if (m) { niq = m.word; src = lvl === 'none' ? SRC.PHONIKUD : SRC.SOURCE; conflicts.push(...m.conflicts.map(c => ({ ...c, k }))); }
+    // a Phonikud word that cannot be merged (other letters) falls through to voc-lex
     else if (lvl === 'none' && lexHits[k] && !isAbbr(w)) { niq = lexHits[k].niq; src = SRC.VOCLEX; rung = lexHits[k].rung; }
-    else if (lvl === 'partial' && lexHits[k]) { const m = mergeNiqqud(w, lexHits[k].niq); if (m) { niq = m.word; rung = lexHits[k].rung; conflicts.push(...m.conflicts.map(c => ({ ...c, k }))); } }
+    else if (lvl === 'partial' && lexHits[k]) { const m2 = mergeNiqqud(w, lexHits[k].niq); if (m2) { niq = m2.word; rung = lexHits[k].rung; conflicts.push(...m2.conflicts.map(c => ({ ...c, k }))); } }
     words.push({ orig: w, niq, src, rung, estimated: src === SRC.RULES || src === SRC.VOCLEX || src === SRC.PHONIKUD });
   });
   const out = toks.slice(); wordIdx.forEach((ti, k) => { out[ti] = toks[ti].replace(bare[k], words[k].niq); });
   return { words, text: completePunct(out.join('')), conflicts, notes: sp.notes };
 }
+/** The text Phonikud is given for a passage (§4.1.2): the scriptPass output (so its Hebrew words are exactly the
+ *  analyzer's words) with every mark U+0591–U+05C7 removed. */
+export const phonikudInput = text => stripNiqqud(scriptPass(text).text);
+/** Align Phonikud's output tokens to the analyzer's words by consonant skeleton (window ±3), so a dash, a digit or an
+ *  announced URL never shifts the later words. Returns Map word-index -> pointed word. */
+export function alignPhonikud(words, outText) {
+  const toks = String(outText).split(/\s+/).map(t => t.replace(/^[^\u05D0-\u05EA]+|[^\u05D0-\u05EA\u0591-\u05C7"״׳']+$/g, '')).filter(t => /[\u05D0-\u05EA]/.test(t));
+  const map = new Map(); let t = 0;
+  words.forEach((w, k) => {
+    const sk = skel(w.orig ?? w);
+    for (let d = 0; d <= 3 && t + d < toks.length; d++) if (skel(toks[t + d]) === sk) { map.set(k, toks[t + d]); t += d + 1; return; }
+  });
+  return map;
+}
+/** Words of the analysis that need Phonikud: unpointed, not an abbreviation, not a locked Divine-Name substitute. */
+export const needsPhonikud = w => niqqudLevel(w) !== 'full' && !isLocked(w) && !isAbbr(w) && skel(w).length > 1;
 /** keep the higher-priority niqqud when two sources disagree on one word (user edit > source > Phonikud > voc-lex > rules) */
 export const wins = (a, b) => (PRIORITY[a] || 0) >= (PRIORITY[b] || 0);
 
@@ -235,13 +292,31 @@ export function splitChunk(text, { opening = Infinity, target = 12, rate = 1, he
     const tgt = inOpening() ? Math.min(target, 3 + 2 * pieces.length) : 12;
     if (dur <= Math.max(tgt, inOpening() ? 0 : 12)) { pieces.push({ text: rest.join(' '), final: true, kind: pieces.length ? (inOpening() ? CUT_KINDS.RAMP : CUT_KINDS.LONG_CLAUSE) : CUT_KINDS.COMMA }); break; }
     // cut window: [1.2 s, min(3 s, target)] in the opening, else a 6-12 s clause
-    let acc = 0, lo = -1, hi = -1; const minS = inOpening() ? 1.2 : 6, maxS = inOpening() ? Math.max(1.2, Math.min(3, tgt)) : 12;
+    let acc = 0, lo = -1, hi = -1; const minS = inOpening() ? 1.2 : 6, maxS = inOpening() ? Math.max(1.2, Math.min(12, tgt)) : 12;
     for (let j = 0; j < rest.length - 1; j++) { acc += estSec(rest[j], rate); if (acc >= minS && lo < 0) lo = j; if (acc <= maxS) hi = j; }
     const kind = inOpening() ? (pieces.length ? CUT_KINDS.RAMP : CUT_KINDS.PHRASE_OPEN) : CUT_KINDS.LONG_CLAUSE;
     const cut = lo >= 0 && hi >= lo ? chooseCut(rest, lo, hi, kind) : null;
     if (!cut) { pieces.push({ text: rest.join(' '), final: true, kind: CUT_KINDS.COMMA, whole: true }); break; }
-    pieces.push({ text: rest.slice(0, cut.at + 1).join(' ').replace(/[,;:]$/, ''), final: false, kind });
+    // a cut at a sentence end keeps its full stop and is final (falling intonation); any other cut is a continuation
+    const head = rest.slice(0, cut.at + 1).join(' '), ends = /[.!?׃]["״”']?$/.test(head);
+    pieces.push({ text: ends ? head : head.replace(/[,;:]$/, ''), final: ends, kind });
     start += cut.at + 1;
   }
   return pieces;
+}
+/** Carry the inline stress tags (U+05AB) of compiled speech onto a piece cut from the same text: every token of the
+ *  piece that equals a tagged token without its tags takes the tagged form (in order, window ±3). The result always
+ *  equals the piece once the tags are removed, as textToIPA requires for inline tags. */
+export function carryPrimary(primary, text) {
+  const tagged = String(primary).split(/\s+/).filter(Boolean); let t = 0;
+  return String(text).split(/(\s+)/).map(tok => {
+    if (!tok || /^\s+$/.test(tok)) return tok;
+    for (let d = 0; d <= 3 && t + d < tagged.length; d++) {
+      const g = tagged[t + d], plain = g.replace(/\u05AB/g, '');
+      if (plain === tok) { t += d + 1; return g; }
+      // a comma / question mark added by K14 after the word
+      if (tok.length === plain.length + 1 && tok.startsWith(plain) && /[,?]$/.test(tok)) { t += d + 1; return g + tok.slice(-1); }
+    }
+    return tok;
+  }).join('');
 }

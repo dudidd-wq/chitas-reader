@@ -56,20 +56,30 @@ self.addEventListener('activate', e => {
 self.addEventListener('message', e => { if (e.data === 'version') e.source?.postMessage({ version: VERSION, data: DATA_VERSION }); });
 // Cross-origin isolation for the pro voice (plan §8.2, §4.2): COOP same-origin + COEP credentialless are added to this
 // origin's documents, workers and scripts ONLY on a device where the reader turned the pro voice on (the page stores
-// 'coi-device' in the 'pro-state' cache) and only while flags.json does not say coi: off (remote kill switch, read
-// here with no-store and a 1.5 s timeout, at most every 10 minutes). Everyone else gets byte-identical responses.
+// 'coi-device' in the 'pro-state' cache) and only while flags.json does not say coi: off (remote kill switch).
+// The request path never waits for the network: the flag is the last value stored in 'pro-state' ('coi-flag'), and
+// flags.json is re-read (no-store, 1.5 s timeout, single flight, at most every 10 minutes) in the background via
+// waitUntil. Everyone else gets byte-identical responses; any error here returns the original response (fail open).
 const COI_DEST = new Set(['document', 'iframe', 'worker', 'sharedworker', 'script']);
-let coiFlag = null, coiFlagAt = 0, coiDevice = null;
-async function coiState() {
-  if (coiDevice === null) coiDevice = !!(await (await caches.open('pro-state')).match('coi-device'));
-  if (coiDevice && Date.now() - coiFlagAt > 600e3) {
+let coiFlag = null, coiFlagAt = 0, coiDevice = null, coiRefresh = null;
+async function refreshCoiFlag() {
+  const ac = typeof AbortController === 'function' ? new AbortController() : null, t = setTimeout(() => ac?.abort(), 1500);
+  try {
+    const r = await fetch(new URL('flags.json', self.registration.scope).href, { cache: 'no-store', signal: ac?.signal });
+    if (r.ok) { coiFlag = (await r.json()).coi !== 'off'; await (await caches.open('pro-state')).put('coi-flag', new Response(coiFlag ? 'on' : 'off')); }
+  } finally { clearTimeout(t); }
+}
+async function coiState(e) {
+  // caches.has first: a device that never turned the pro voice on gets no 'pro-state' cache at all
+  if (coiDevice === null) coiDevice = (await caches.has('pro-state')) && !!(await (await caches.open('pro-state')).match('coi-device'));
+  if (!coiDevice) return false;
+  if (coiFlag === null) { const m = await (await caches.open('pro-state')).match('coi-flag'); coiFlag = m ? (await m.text()) !== 'off' : true; }
+  if (!coiRefresh && Date.now() - coiFlagAt > 600e3) {
     coiFlagAt = Date.now();
-    const ac = typeof AbortController === 'function' ? new AbortController() : null, t = setTimeout(() => ac?.abort(), 1500);
-    try { const r = await fetch(new URL('flags.json', self.registration.scope).href, { cache: 'no-store', signal: ac?.signal }); if (r.ok) { coiFlag = (await r.json()).coi !== 'off'; await (await caches.open('pro-state')).put('coi-flag', new Response(coiFlag ? 'on' : 'off')); } }
-    catch { const m = await (await caches.open('pro-state')).match('coi-flag'); coiFlag = m ? (await m.text()) !== 'off' : true; }
-    finally { clearTimeout(t); }
+    coiRefresh = refreshCoiFlag().catch(() => {}).finally(() => { coiRefresh = null; });
+    try { e?.waitUntil?.(coiRefresh); } catch { /* the event is already settled: the refresh still runs */ }
   }
-  return coiDevice && coiFlag !== false;
+  return coiFlag !== false;
 }
 function addCOI(r) {
   if (!r || r.type === 'opaque' || r.type === 'opaqueredirect' || r.status === 0) return r;
@@ -78,9 +88,9 @@ function addCOI(r) {
 }
 function respond(e, p) {
   if (!COI_DEST.has(e.request.destination)) { e.respondWith(p); return; }
-  e.respondWith(Promise.all([p, coiState().catch(() => false)]).then(([r, on]) => on ? addCOI(r) : r));
+  e.respondWith(Promise.all([p, coiState(e).catch(() => false)]).then(([r, on]) => { if (!on) return r; try { return addCOI(r); } catch { return r; } }));
 }
-self.addEventListener('message', e => { if (e.data && e.data.type === 'coi-device') { coiDevice = null; coiFlagAt = 0; } });
+self.addEventListener('message', e => { if (e.data && e.data.type === 'coi-device') { coiDevice = null; coiFlag = null; coiFlagAt = 0; } });
 const NAV_TIMEOUT_MS = 3500;
 function fetchNavWithTimeout(req, ms = NAV_TIMEOUT_MS) {
   const ac = typeof AbortController === 'function' ? new AbortController() : null;

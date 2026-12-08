@@ -19,7 +19,7 @@ import { applyPreviewTimbre, clampPitch, previewSource, PITCH_MIN, PITCH_MAX, PI
 import { PiperSpeaker, piperSupported, voiceStatus, installVoice, removeVoice, voiceBytes, voiceMissingBytes, modelFor, mb } from './piper.js';
 import { storageEstimate, storagePersisted, spaceWarning, spaceWarningText, voiceEvicted, persistStatusText, EVICTED_TEXT, DELETE_CONFIRM } from './voice-ux.js';
 import { VOICE_FILES } from './voice-files.js';
-import { refreshFlags, handleUnlock, proVisible, savedFlags } from './flags.js';   // pro voice (hidden flag) – the rest loads with import() only when visible
+import { refreshFlags, handleUnlock, proVisible, savedFlags, coiStartup, proVoicePref } from './flags.js';   // pro voice (hidden flag) – the rest loads with import() only when visible
 import { applyGlosses, loadGlossary } from './gloss.js';
 import { pageGeometry } from './layout.js';
 import { fixNiqqud } from './niqqud.js';
@@ -2629,7 +2629,7 @@ async function ttsToggle() {
   if (R.speaker) { R.speaker.toggle(); return; }
   const unit = R.unit, iso = R.iso, doc = R.doc;
   if (!doc) return; // still loading (e.g. right after a day change): nothing to read yet
-  const wantPro = ['pro', 'cloud'].includes(prefs.ttsEngine) && !R.proBroken && proVisible();
+  const wantPro = ['pro', 'cloud'].includes(prefs.ttsEngine) && !(prefs.ttsEngine === 'cloud' ? R.cloudBroken : R.proBroken) && proVisible();
   const engine = wantPro ? 'pro?' : ['piper', 'pro', 'cloud'].includes(prefs.ttsEngine) && !R.piperBroken && piperSupported() ? 'piper?' : 'web';
   if (engine === 'web' && !ttsSupported()) { toast('הדפדפן אינו תומך בהקראה'); return; }
   // the AudioContext must start inside the click: make it now, before anything is awaited
@@ -2693,8 +2693,9 @@ async function ttsToggle() {
       clearSleepTimer(true);
       R.speaker = null; R.ttsShown = false; showTtsBar(false);
       // the pro / cloud voice failed: back to the existing engines (Piper, or the browser's local voice) – §4.4
+      // (a cloud error never disables the on-device pro voice, and vice versa)
       if (/^(pro|cloud)-/.test(String(code))) {
-        R.proBroken = true;
+        if (String(code).startsWith('cloud-')) R.cloudBroken = true; else R.proBroken = true;
         toast(code === 'cloud-personal' ? 'טקסט אישי לא נשלח לענן – ממשיכים בקול שבמכשיר.' : `הקול המקצועי נעצר (${code}) – ממשיכים בקול הקיים.`);
         ttsToggle();
         return;
@@ -2711,7 +2712,7 @@ async function ttsToggle() {
       toast(TTS_ERR[code] || `ההקראה נעצרה בגלל שגיאה במנוע הדיבור (${code}). השיעור לא סומן כנלמד.`);
     },
   });
-  R.speaker.load(ttsSegments(), { rate: prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit, proVoice: prefs.proVoice, lex, phonikud: !!proOk?.phonikud, personal: personalText() },
+  R.speaker.load(ttsSegments(), { rate: prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit, proVoice: proVoicePref(), lex, phonikud: !!proOk?.phonikud, personal: personalText() },
     { title: R.doc.title + ' – ' + R.doc.subtitle, album: R.lib ? 'ספרייה' : dayPlan(R.iso, { il: prefs.il }).hebDate });
   if (!R.speaker.queue.length) {
     R.speaker = null; R.ttsShown = false; showTtsBar(false);
@@ -2774,7 +2775,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // 1.0.118: an installed app resumed from the background never reloads, so look for a new version on every return too
   // pro voice flags (§4.4): never blocks start-up; ?pro-unlock=<code> opens the hidden section on this device
   handleUnlock().then(ok => { if (ok) toast('הקול המקצועי נפתח במכשיר הזה: הגדרות הקראה ← קול מקצועי.'); }).catch(() => {});
-  refreshFlags().catch(() => {});
+  refreshFlags().then(flags => coiStartup({ flags })).catch(() => {});
   navigator.serviceWorker.register('sw.js').then(r => {
     checkSwUpdate(r);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSwUpdate(r); });

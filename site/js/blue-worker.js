@@ -4,12 +4,13 @@
 //   {type:'init', threads, voices:[names]} · {type:'synth', id, text, accents, havara, voice, steps, final, cont, speed, seed}
 //   {type:'ipa', id, text, accents, havara} (analysis view) · {type:'release'}
 // Messages out: {type:'ready', ms, threads, coi} · {type:'audio', id, audio, sampleRate, ipa, ms, suspect, unknown}
-//   {type:'ipa', id, ipa, trace} · {type:'error', id?, code, message}
+//   {type:'ipa', id, ipa, trace, guarded} · {type:'error', id?, code, message}  (audio also carries guarded: Names replaced)
 import { createBlue, SR } from './blue-core.js';
 import { textToIPA } from './g2p.js';
 import { PRO_PACK } from './pro-files.js';
 import { VOICE_FILES } from './voice-files.js';
 import { runtimeCheck } from './pro-checks.js';
+import { divineGuard, ipaGuard } from './pro-guard.js';
 
 const CACHE = 'voice-pro-v1', base = new URL('../', self.location.href);
 let blue = null, loading = null, stress = null, threads = 1; const voices = new Map();
@@ -37,6 +38,9 @@ async function voice(name) {
   if (!voices.has(name)) voices.set(name, await (await cached(PRO_PACK[`voices/${name}.json`].url)).json());
   return voices.get(name);
 }
+// Divine-Name guard (§4.1.7 C) before G2P: a Name that reached the worker written is read as הַשֵּׁם, never as written.
+// Inline stress tags (accents.primary) belong to the unguarded text: they are dropped when the guard changed it.
+function guarded(m) { const g = divineGuard(m.text); return g.guarded ? { ...m, text: g.text, accents: m.accents?.primary ? null : m.accents, guarded: g.guarded } : m; }
 const ipaOf = (m, trace) => textToIPA(m.text, { data: stress || {}, accents: m.accents || null, havara: m.havara || 'israeli', trace });
 self.onmessage = async ({ data: m }) => {
   if (m.type === 'init') {
@@ -44,17 +48,19 @@ self.onmessage = async ({ data: m }) => {
     catch (e) { loading = null; self.postMessage({ type: 'error', code: e.code || 'load-failed', message: String(e?.message || e) }); }
     return;
   }
-  if (m.type === 'ipa') { try { if (!blue) await loading; const trace = []; self.postMessage({ type: 'ipa', id: m.id, ipa: ipaOf(m, trace), trace }); } catch (e) { self.postMessage({ type: 'error', id: m.id, code: 'ipa-failed', message: String(e?.message || e) }); } return; }
+  if (m.type === 'ipa') { try { if (!blue) await loading; const trace = [], g = guarded(m); self.postMessage({ type: 'ipa', id: m.id, ipa: ipaOf(g, trace), trace, guarded: g.guarded || 0 }); } catch (e) { self.postMessage({ type: 'error', id: m.id, code: 'ipa-failed', message: String(e?.message || e) }); } return; }
   if (m.type === 'release') { try { await blue?.release(); } finally { blue = null; loading = null; } return; }
   if (m.type === 'synth') {
     try {
       if (!blue) await loading;
-      const t = performance.now(), ipa = ipaOf(m), v = await voice(m.voice);
+      const g = guarded(m), t = performance.now(), ipa = ipaOf(g), v = await voice(m.voice);
+      // the IPA check: a Tetragrammaton voiced as written is never synthesised (the chunk fails; the speaker falls back)
+      if (ipaGuard(ipa)) throw Object.assign(new Error('divine name in IPA'), { code: 'divine-ipa' });
       const o = { voice: v, steps: m.steps || 4, final: m.final !== false, cont: m.final === false ? (m.cont || ',') : '', speed: m.speed || 1 };
       let r = await blue.synth(ipa, { ...o, seed: m.seed }), chk = runtimeCheck(r.audio, SR, ipa);
       // coarse runtime check (§4.2): internal silence / extreme length -> render once more with another seed
       if (!chk.ok) { r = await blue.synth(ipa, { ...o, seed: ((m.seed ?? 0) + 7919) >>> 0 }); chk = runtimeCheck(r.audio, SR, ipa); }
-      self.postMessage({ type: 'audio', id: m.id, audio: r.audio, sampleRate: SR, ipa, ms: Math.round(performance.now() - t), suspect: !chk.ok && chk.reason, unknown: r.unknown || [] }, [r.audio.buffer]);
-    } catch (e) { self.postMessage({ type: 'error', id: m.id, code: 'synth-failed', message: String(e?.message || e) }); }
+      self.postMessage({ type: 'audio', id: m.id, audio: r.audio, sampleRate: SR, ipa, ms: Math.round(performance.now() - t), suspect: !chk.ok && chk.reason, unknown: r.unknown || [], guarded: g.guarded || 0 }, [r.audio.buffer]);
+    } catch (e) { self.postMessage({ type: 'error', id: m.id, code: e.code || 'synth-failed', message: String(e?.message || e) }); }
   }
 };

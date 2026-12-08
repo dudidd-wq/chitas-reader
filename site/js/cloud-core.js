@@ -6,8 +6,20 @@ export const regionOK = r => /^[a-z]{2,20}[0-9]?$/.test(String(r || ''));
 export const azureHost = r => { if (!regionOK(r)) throw Object.assign(new Error('bad region'), { code: 'region' }); return `https://${r}.tts.speech.microsoft.com/cognitiveservices/v1`; };
 export const ALLOWED_HOSTS = [/^https:\/\/[a-z0-9]+\.tts\.speech\.microsoft\.com\//];
 export const allowed = url => ALLOWED_HOSTS.some(re => re.test(url));
+import { divineGuard } from './pro-guard.js';
+/** §4.3 caps: one request <= 3,000 characters; a local monthly counter stops at 450,000 (under the F0 free 500K) */
+export const MAX_REQUEST_CHARS = 3000, MONTHLY_CAP = 450000;
+export const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
+/** usage {month, chars} after adding n characters; throws 'cap' (and adds nothing) when the month would pass the cap */
+export function addUsage(usage, n, now = new Date()) {
+  const m = monthKey(now), cur = usage?.month === m ? usage.chars : 0;
+  if (cur + n > MONTHLY_CAP) throw Object.assign(new Error('monthly cloud cap reached'), { code: 'cap' });
+  return { month: m, chars: cur + n };
+}
 const esc = s => String(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
-/** SSML for one chunk; rate as a percentage. The analysed (pointed) text is sent – Azure reads niqqud as a hint. */
+/** SSML for one chunk; rate as a percentage. The speaker sends the analysed text (analyzer.js: source niqqud, voc-lex,
+ *  K14 punctuation), Divine-Name guarded here once more. Per-word <phoneme> tags (§4.3 (א)) are deferred until the F0
+ *  calibration – see PRO-TTS-IMPLEMENTATION.md "Deferred". */
 export function ssml(text, { gender = 'male', rate = 1 } = {}) {
   const v = AZURE_VOICES[gender === 'female' ? 'female' : 'male'], pct = Math.round((rate - 1) * 100);
   return `<speak version="1.0" xml:lang="he-IL"><voice name="${v}"><prosody rate="${pct >= 0 ? '+' : ''}${pct}%">${esc(text)}</prosody></voice></speak>`;
@@ -28,8 +40,10 @@ export function parseWav(buf) {
 export async function azureSynth({ text, personal, gender, rate, key, region }, fetchFn = fetch) {
   if (personal) throw Object.assign(new Error('personal text is never sent to the cloud'), { code: 'personal' });
   if (!key) throw Object.assign(new Error('no key'), { code: 'no-key' });
+  if (String(text).length > MAX_REQUEST_CHARS) throw Object.assign(new Error('request too long'), { code: 'too-long' });
+  text = divineGuard(text).text;
   const url = azureHost(region); if (!allowed(url)) throw Object.assign(new Error('host not allowed'), { code: 'host' });
-  const r = await fetchFn(url, { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'riff-24khz-16bit-mono-pcm', 'User-Agent': 'chitas-reader' }, body: ssml(text, { gender, rate }), credentials: 'omit', referrerPolicy: 'no-referrer' });
+  const r = await fetchFn(url, { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'riff-24khz-16bit-mono-pcm' }, body: ssml(text, { gender, rate }), credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (r.status === 401 || r.status === 403) throw Object.assign(new Error('key rejected'), { code: 'auth' });
   if (r.status === 429) throw Object.assign(new Error('quota / rate limit'), { code: 'quota' });
   if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { code: 'http' });

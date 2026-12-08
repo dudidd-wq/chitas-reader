@@ -20,7 +20,11 @@ async function init(m) {
   s = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], enableCpuMemArena: false, enableMemPattern: false, graphOptimizationLevel: 'basic' });
   return { ms: Math.round(performance.now() - t), threads: ort.env.wasm.numThreads };
 }
-async function runOne(text) {
+// §4.1.2: the model sees letters only – every mark U+0591–U+05C7 is removed before encoding (a partly pointed source
+// word is merged with the prediction afterwards by analyzer.mergeNiqqud, letter by letter)
+export const stripForPhonikud = t => String(t).replace(/[\u0591-\u05C7]/g, '');
+async function runOne(raw) {
+  const text = stripForPhonikud(raw);
   const { ids, offsets } = encodePhonikud(text, vocab), L = ids.length;
   const T = a => new ort.Tensor('int64', BigInt64Array.from(a.map(BigInt)), [1, L]);
   const feeds = { input_ids: T(ids), attention_mask: T(ids.map(() => 1)), token_type_ids: T(ids.map(() => 0)) }; let r;

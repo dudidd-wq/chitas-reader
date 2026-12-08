@@ -1,6 +1,19 @@
 // Cloud voice for the page (plan §4.3): opt-in (dated), bring-your-own Azure key, never for personal text, never when
 // the reader has not opted in. Offline or on any cloud error the speaker falls back to the on-device voice.
 import { PiperSpeaker } from './piper.js';
+import { analyze } from './analyzer.js';
+import { MAX_REQUEST_CHARS } from './cloud-core.js';
+/** pieces of at most max characters, cut at a sentence end, else a comma, else a space */
+export function capPieces(text, max = MAX_REQUEST_CHARS) {
+  const out = []; let rest = String(text);
+  while (rest.length > max) {
+    let cut = -1; for (const re of [/[.!?׃:]\s/g, /[,;]\s/g, /\s/g]) { let m; re.lastIndex = 0; while ((m = re.exec(rest)) && m.index < max) cut = m.index + 1; if (cut > max / 3) break; }
+    if (cut <= 0) cut = max;
+    out.push(rest.slice(0, cut).trim()); rest = rest.slice(cut);
+  }
+  if (rest.trim()) out.push(rest.trim());
+  return out;
+}
 export const CLOUD_OPTIN_KEY = 'pro-cloud-optin', CLOUD_OPTIN_VERSION = 'v1-2026-12-08';
 let w = null, seq = 0; const pending = new Map();
 function worker() {
@@ -15,11 +28,15 @@ export const setCloudOptIn = on => on ? localStorage.setItem(CLOUD_OPTIN_KEY, JS
 export const setCloudKey = (key, region) => call({ type: 'setKey', key: String(key).trim(), region: String(region).trim().toLowerCase() });
 export const deleteCloudKey = () => call({ type: 'deleteKey' });
 export const cloudKeyInfo = () => call({ type: 'hasKey' });
-/** Speaker reading through Azure (the same queue, analysis and highlighting as the pro voice; one request per chunk). */
+/** Speaker reading through Azure: the same queue and highlighting as the local voices, the text analysed by the pro
+ *  analyzer (source niqqud, voc-lex for unpointed words, K14 punctuation); one request per chunk, <= 3,000 characters. */
 export class CloudSpeaker extends PiperSpeaker {
   get isPro() { return true; }
   get cloud() { return true; }
-  load(segments, opts, meta) { super.load(segments, opts, meta); this.personal = !!opts.personal; }
+  load(segments, opts, meta) {
+    super.load(segments, opts, meta); this.personal = !!opts.personal;
+    this.queue = this.queue.flatMap(q => { const ana = analyze(q.text, { lex: opts.lex }); const parts = capPieces(ana.text); return parts.map((t, j) => ({ ...q, text: t, frac: q.frac + 1e-6 * j, gap: j === parts.length - 1 ? q.gap : 0 })); });
+  }
   play() {
     if (!this.queue.length) return false;
     if (this.personal || !cloudOptedIn()) { this.fail('cloud-personal'); return false; }
@@ -39,6 +56,7 @@ export class CloudSpeaker extends PiperSpeaker {
     let m; try { m = await this.fetchChunk(i); } catch (e) { if (this.token === token) this.fail('cloud-' + (e.code || 'failed')); return; }
     for (const k of [1, 2]) this.fetchChunk(i + k);
     if (this.token !== token || this.state !== 'playing') return;
+    if (!m.audio?.length) { this.i++; this.speakCurrent(); return; } // nothing to say: next chunk
     this.playPcm(m, Math.round((q.gap || 0) * m.sampleRate / (this.opts.rate || 1)), token); this.chunkStarted = performance.now();
   }
 }
