@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { analyze } from '../site/js/analyzer.js';
 import { prepareSpeechForTTS } from '../site/js/divine-tts.js';
-import { safeNegationNiqqud, isJussiveNext } from '../site/js/pro-guard.js';
+import { safeNegationNiqqud, isJussiveNext, NEGATION_NIQQUD } from '../site/js/pro-guard.js';
+import { textToIPA } from '../site/js/g2p.js';
 const lex = JSON.parse(fs.readFileSync(new URL('../site/voice/pro/voclex.json', import.meta.url)));
 const negatives = ['או אל תעשה', 'ויאמר יוסף אל תיראו', 'ויאמר אלהים אל תירא', 'ויאמר ה אל תירא', 'ויאמר המלך אל תשחיתהו', 'בני ישראל אל תעשו', 'כי אם אל תעשה', 'אל יהי', 'אל תלך', 'אל תחת', 'אל תט'];
 const nonnegative = {
@@ -31,13 +32,13 @@ const strip = s => s.replace(/[\u0591-\u05C7]/g, '');
 function checkPassage(raw, label, totals, errors) {
   const text = prepareSpeechForTTS(raw.replace(/־/g, ' '), {divineName:'hashem'});
   const gold = text.replace(/<[^>]*>/g,' ').replace(/[\u0591-\u05AF\u05BD]/g,'').match(/[א-ת][א-ת\u05B0-\u05C7]*/g) || [];
-  if (!gold.some(w => ['אַל','אֶל','אֵל','לֹא'].includes(w))) return;
+  if (!gold.some(w => ['אַל','אֶל','אֵל','לֹא','וְאַל','וְאֶל','וְאֵל'].includes(w))) return;
   const a = analyze(strip(gold.join(' ')), {lex});
   gold.forEach((w,i) => {
-    if (!['אַל','אֶל','אֵל','לֹא'].includes(w)) return;
+    if (!['אַל','אֶל','אֵל','לֹא','וְאַל','וְאֶל','וְאֵל'].includes(w)) return;
     totals[w] = (totals[w] || 0) + 1;
     const got = a.words[i]?.niq;
-    if ((w === 'אַל' || w === 'לֹא') ? got !== w : got === 'אַל') errors.push({label, w, got, context:gold.slice(Math.max(0,i-2),i+4).join(' ')});
+    if ((w === 'אַל' || w === 'לֹא' || w === 'וְאַל') ? got !== w : /^(?:וְ)?אַל$/.test(got)) errors.push({label, w, got, context:gold.slice(Math.max(0,i-2),i+4).join(' ')});
   });
 }
 test('R5 B1: two-sided prepared 3,000-passage builder holdout', t => {
@@ -53,5 +54,34 @@ test('R5 B1: two-sided prepared Torah/Nach/Tehillim (regression, not sealed evid
   function walk(dir) { for(const e of fs.readdirSync(dir,{withFileTypes:true})) { const f = new URL(e.name+(e.isDirectory()?'/':''),dir); if(e.isDirectory()) walk(f); else if(e.name.endsWith('.json')) scan(JSON.parse(fs.readFileSync(f)),f.pathname); } }
   for(const d of ['torah','nach','tehillim']) walk(new URL('../site/data/'+d+'/',import.meta.url));
   t.diagnostic(JSON.stringify({totals, errors}));
-  assert.deepEqual(errors, []);
+  // The two Exodus 13 Rashi copies spell וְאַל עַל פִּי where the sentence means
+  // וְאַף עַל פִּי ('although'). This is a source typo, not a negative command.
+  // Preserve source-pointed input; never teach an inserted negation to fit that gold.
+  assert.equal(errors.length, 2);
+  for (const e of errors) {
+    assert.match(e.label, /torah\/Exodus\/13.json$/);
+    assert.equal(e.context, 'אֶרֶץ הַכְּנַעֲנִי וְאַל עַל פִּי שֶׁלֹּא');
+    assert.equal(e.got, 'וְאֶל');
+  }
+});
+
+test('R5 B2: default analyzer and G2P voice every fixed negation, including prefixes', () => {
+  for (const [raw, want] of Object.entries(NEGATION_NIQQUD)) for (const pack of [lex, undefined]) {
+    const w = analyze(raw, {lex:pack, phonikud:new Map([[0,raw]])}).words[0];
+    assert.equal(w.niq, want, raw);
+    for (const havara of ['israeli','chabad']) {
+      const ipa = textToIPA(w.niq, {havara});
+      assert.match(ipa, /[aeiou]/, raw + ': ' + ipa);
+      assert.notEqual(ipa, textToIPA(raw,{havara}), raw);
+    }
+  }
+  for (const [raw,want] of [['ושלא','וְשֶׁלֹּא'],['שאינו','שֶׁאֵינוֹ'],['ושאינם','וְשֶׁאֵינָם'],['וכשאין','וְכְּשֶׁאֵין'],['הא-ל','הָאֵ-ל']]) assert.equal(analyze(raw).words[0].niq,want);
+  for (const [input,want] of [['יהרג ואל יעבור','וְאַל'],['ואל תאמר','וְאַל'],['ואל תעשה','וְאַל'],['ואל תורתך','וְאֶל'],['ואל אור','וְאֶל'],['ואל אמת','וְאֵל']]) {
+    const w = analyze(input,{lex}).words.find(w=>w.orig==='ואל');
+    assert.equal(w.niq,want,input);
+    assert.match(textToIPA(w.niq), /[aeiou]/);
+  }
+  for (const raw of ['כלא','שאל','מלא']) assert.equal(analyze(raw).words[0].niq, raw);
+  assert.equal(analyze('שְׁלֹא').words[0].niq,'שְׁלֹא');
+  assert.equal(analyze('שלא',{edits:new Map([[0,'שְׁלֹא']])}).words[0].niq,'שְׁלֹא');
 });

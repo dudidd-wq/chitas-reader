@@ -74,10 +74,41 @@ export function gereshGuard(trace = []) {
  *  Returns {niq, src} (replaces invalid predictions on unpointed לא/לו/אל with safe defaults). */
 const SAFE_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל']) };
 const VOCLEX_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל', 'אֵל']) };
+// Finite, unambiguous negation vocabulary. Do not strip arbitrary prefixes:
+// כלא (prison), שאל (asked), מלא (full), לאה (Leah/tired), etc. are homographs.
+export const NEGATION_NIQQUD = Object.freeze({
+  'ללא':'לְלֹא', 'בלוא':'בְּלוֹא', 'דהלא':'דְּהֲלֹא', 'שלאו':'שֶׁלָּאו', 'הלאו':'הַלָּאו', 'ללאו':'לְלָאו', 'כלאו':'כְּלָאו', 'בלאו':'בְּלָאו',
+  'באין':'בְּאֵין', 'מאין':'מֵאַיִן', 'לאין':'לְאַיִן', 'כאינו':'כְּאֵינוֹ', 'באינו':'בְּאֵינוֹ',
+  'שבלי':'שֶׁבְּלִי', 'הבלתי':'הַבִּלְתִּי', 'מבלתי':'מִבִּלְתִּי', 'בבלתי':'בְּבִלְתִּי', 'לבלי':'לִבְלִי',
+  'שלא':'שֶׁלֹּא', 'כשלא':'כְּשֶׁלֹּא', 'ולא':'וְלֹא', 'בלא':'בְּלֹא', 'דלא':'דְּלָא',
+  'הלא':'הֲלֹא', 'הלוא':'הֲלוֹא', 'לוא':'לוֹא', 'לאו':'לָאו', 'דלאו':'דְּלָאו',
+  'בלי':'בְּלִי', 'ובלי':'וּבְלִי', 'מבלי':'מִבְּלִי', 'בלתי':'בִּלְתִּי', 'לבלתי':'לְבִלְתִּי',
+  'בל':'בַּל', 'לבל':'לְבַל', 'פן':'פֶּן', 'ופן':'וּפֶן',
+  'אין':'אֵין', 'שאין':'שֶׁאֵין', 'כשאין':'כְּשֶׁאֵין', 'דאין':'דְּאֵין', 'כאין':'כְּאֵין', 'האין':'הַאֵין',
+  'אינו':'אֵינוֹ', 'אינה':'אֵינָהּ', 'אינם':'אֵינָם', 'אינן':'אֵינָן', 'איני':'אֵינִי', 'אינך':'אֵינְךָ',
+  'אינני':'אֵינֶנִּי', 'איננו':'אֵינֶנּוּ', 'איננה':'אֵינֶנָּה', 'אינכם':'אֵינְכֶם', 'אינכן':'אֵינְכֶן',
+  'לית':'לֵית', 'ליתא':'לֵיתָא', 'ליתיה':'לֵיתֵיהּ'
+});
+function fixedNegation(sk) {
+  if (Object.hasOwn(NEGATION_NIQQUD, sk)) return NEGATION_NIQQUD[sk];
+  // A conjunction on an already identified word is safe; do not recurse into arbitrary letters.
+  if (sk.startsWith('ו') && Object.hasOwn(NEGATION_NIQQUD, sk.slice(1))) {
+    const base = NEGATION_NIQQUD[sk.slice(1)];
+    return /^[במפּ]/.test(base) ? 'וּ' + base.replace('ּ','') : 'וְ' + base;
+  }
+  // Relative/temporal clauses on inflected אין retain the negation.
+  const m = /^(כש|ש|ד)(אינ[א-ת]+|אין|לית|ליתא|ליתיה)$/.exec(sk);
+  if (m && NEGATION_NIQQUD[m[2]]) return ({כש:'כְּשֶׁ', ש:'שֶׁ', ד:'דְּ'})[m[1]] + NEGATION_NIQQUD[m[2]];
+  if (sk.startsWith('ו') && /^(?:כש|ש|ד)(?:אינ|לית)/.test(sk.slice(1))) {
+    const base = fixedNegation(sk.slice(1));
+    if (base) return 'וְ' + base;
+  }
+  return null;
+}
 const NON_JUSSIVE_NEXT = new Set(['משה', 'ירמיהו', 'אנשי', 'נתן', 'תוכו', 'תוכם', 'אברם', 'אחותה', 'תוך', 'תחת', 'תורה', 'תפלה', 'תפילה', 'ארץ', 'איש', 'אשה', 'אדם', 'אב', 'אביו', 'אבי', 'אם', 'אמו', 'אח', 'אחיו', 'אחי', 'אהרן', 'אברהם', 'אליהו', 'אלעזר', 'אלהים', 'אלקים', 'אלהי', 'אלקי', 'אדני', 'אדון', 'אחד', 'אחר', 'ישראל', 'יהודה', 'יוסף', 'יעקב', 'יצחק', 'יהושע', 'ירושלים', 'יד', 'ידי', 'ידו', 'יום', 'ימי', 'ימין', 'ימינו', 'נפש', 'נפשו', 'נכח', 'נער', 'נביא', 'תמר', 'ירך']);
 // Positive evidence, never an initial-letter guess. The right-context table is built
 // from training passages only; the small command list also works without that pack.
-const COMMAND_NEXT = new Set('נא תט תחת תירא תיראו תעשה תעשו תאמר תאמרו יאמר יאמרו יהי יהיה יהיו תלך תלכו תשחיתהו יעבור יעבר תהא יטשנו תשקוט תחזירהו תטיפו ישעו יפנו תרבה יזכר יתיחד תערבבו תגזל תרע תסתרי ידאג יאשם תקחו תשיתי תתלוצצו יעל יקנא תעזב תלשן תעזבה תקראנה תלכי ישמחו'.split(' '));
+const COMMAND_NEXT = new Set('נא תט תחת תירא תיראו תעשה תעשו תאמר תאמרו יאמר יאמרו יהי יהיה יהיו תלך תלכו תשחיתהו יעבור יעבר תהא יטשנו תשקוט תחזירהו תטיפו ישעו יפנו תרבה יזכר יתיחד תערבבו תגזל תרע תסתרי ידאג יאשם תקחו תשיתי תתלוצצו יעל יקנא תעזב תלשן תעזבה תקראנה תלכי ישמחו תשבעו ימות יהגו תעמוד תחת תדכא תבחר תשכחי יפטר תפחד ייצא תשית תשלך תפרעני תמכרנה תצער יעלה יצטער תשתה תגלח תוציאו ייפגעו ישתעבדו יחשוב יברכהו תעשם יבקשו תקרא תפנה תבוז תחרוש תגע תהרהר תסיר יכשלו יחוש תדרוש יהרג ייהרג ימסרו תבעל תתחכם ינהג ידור תנדו יטמא יפנה תסוכי תעיד תמכר תחשוב יטעך'.split(' '));
 const DIVINE_EPITHETS = new Set('אמת נקמות נאמן נכר שדי עליון חי רחום חנון גדול קנא אלוק אלוקים אלקים אלהים אלא אמונה'.split(' '));
 const NOUN_NEXT = /^(?:תורת|תפיל|תפלת|תלמיד|תשוב|תכלית|תוכן|תחילת|אדמור|אחדות|אור$|אותיות|אתה$|אדנות|אחיזת|יותר$|יודע$|יריאיו$|ישיבה)/;
 export function isJussiveNext(next, rightForms) {
@@ -90,20 +121,33 @@ export function isJussiveNext(next, rightForms) {
 export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, following = "", previous = "" } = {}) {
   if (/[\u05B0-\u05BC\u05C7]/.test(orig)) return { niq, src };
   const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
+  if (src === 'edit') return { niq, src };
+  if (sk === 'לאין' && /^(?:סוף|ערוך)$/.test(tokSkel(next))) return { niq: 'לְאֵין', src: 'rules' };
+  const fixed = fixedNegation(sk);
+  if (fixed) return { niq: fixed, src: 'rules' };
+  if (sk === 'ואל') {
+    // Strip only the conjunction. Both polarities use exactly the bare-אל policy.
+    const bare = s => String(s || '').replace(/^ו[\u0591-\u05C7]*/, '');
+    const result = safeNegationNiqqud('אל', bare(niq), src, {next, lex:bare(lex), rightForms, following, previous});
+    return { niq: 'וְ' + result.niq, src: result.src };
+  }
+  if (sk === 'האל' || /^הא[-־]ל$/.test(orig)) return { niq: orig.includes('-') ? 'הָאֵ-ל' : orig.includes('־') ? 'הָאֵ־ל' : 'הָאֵל', src: 'rules' };
   const allowed = SAFE_NEG_FORMS[sk];
-  if (!allowed || src === 'edit') return { niq, src };
+  if (!allowed) return { niq, src };
   // Recognized negative commands take precedence over left-context or model predictions.
   if (sk === 'אל') {
     const nx = tokSkel(next).replace(/[^\u05D0-\u05EA]/g, '');
     const phrase = tokSkel(String(following || next || '').replace(/־/g, ' '));
     const clean = String(niq).replace(/[\u0591-\u05AF\u05BD]/g, '');
     if (/^עולם ה/.test(phrase)) return { niq: 'אֶל', src: 'rules' };
+    if (tokSkel(previous) === 'תשקוט') return { niq: 'אֵל', src: 'rules' };
     if (DIVINE_EPITHETS.has(nx)) return { niq: 'אֵל', src: 'rules' };
     // Explicit nonnegative right evidence wins even over a tempting ת-initial noun.
     if (rightForms?.length && !rightForms.includes('אַל')) return { niq: rightForms.length === 1 && rightForms[0] !== 'אֵל' ? rightForms[0] : (src === 'voclex' && clean === 'אֶל' ? 'אֶל' : rightForms.length === 1 ? 'אֵל' : clean === 'אֵל' ? 'אֵל' : 'אֶל'), src: 'voclex' };
+    if ((tokSkel(previous) === 'פן' && /^(?:לא|ולא|אינו)$/.test(nx)) || (tokSkel(previous) === 'או' && nx === 'אינו')) return { niq: 'אַל', src: 'rules' };
     if (nx === 'נא') return { niq: 'אַל', src: 'rules' };
     // Nonverbal prohibitions / appeals: אל אדני איש האלהים, אל בני כי, אל בנתי כי, אל כי קרא.
-    if (/^(?:אחי|בני) אל [תיאנ]/.test(phrase) || /^תחת(?:$| (?:מפני|כי))/.test(phrase) || (nx === 'מות' && tokSkel(previous) === 'נתיבה')
+    if (/^(?:אחי|בני) אל [תיאנ]/.test(phrase) || /^תחת(?:$| (?:מפני|כי|ישראל|קח))/.test(phrase) || (nx === 'מות' && tokSkel(previous) === 'נתיבה')
         || /^אדני איש (?:האלהים|האלקים)/.test(phrase) || /^כי קרא(?: |$)/.test(phrase)
         || (/^(?:בני|בנתי) כי(?: |$)/.test(phrase) && (!previous || tokSkel(previous) === 'לאיש'))) return { niq: 'אַל', src: 'rules' };
     if ((nx === 'יותר' && tokSkel(previous) === 'איש') || (nx === 'יודע' && /^(?:ויאמר|תאמר)$/.test(tokSkel(previous)))) return { niq: 'אַל', src: 'rules' };
