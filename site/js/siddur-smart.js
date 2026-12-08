@@ -50,7 +50,7 @@ export function sectionPlan(book, n, rows, state) {
       return;
     }
     if (e.h) { for (let k = a; k <= z; k++) if (!fold.has(k)) hide.add(k); return; }
-    const gid = `${key}#${idx}`, info = { gid, label: e.l || '', first: a, last: z };
+    const gid = `${key}#${idx}`, info = { gid, label: e.l || '', first: a, last: z, need: e.w === 'false' };
     for (let k = a; k <= z; k++) if (!inside(k)) fold.set(k, info);
   });
   return { fold, hide, why, notes, subs, parens };

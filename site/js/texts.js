@@ -938,7 +938,7 @@ export async function buildSiddurDoc(book, n, { lang = 'he', hideNoTachanun = fa
   sec.b.forEach(([t0, h0, he], i) => {
     for (const t of plan.notes.get(i) || []) blocks.push({ type: 'note', id: `${book}-${n}-${i}s${blocks.length}`, html: t, lang: 'he', smart: true });
     if (hid.has(i) || plan.hide.has(i)) return;
-    const fd = plan.fold.get(i), mark = b => { if (fd) { b.fold = fd.gid; b.foldLabel = fd.label; } if (plan.why.has(i) && b.type === 'p') b.why = plan.why.get(i); return b; };
+    const fd = plan.fold.get(i), mark = b => { if (fd) { b.fold = fd.gid; b.foldLabel = fd.label; if (fd.need) b.foldNeed = true; } if (plan.why.has(i) && b.type === 'p') b.why = plan.why.get(i); return b; };
     const at = blocks.length;
     let h = h0, sayI = sec.say?.[i];
     const sub = plan.subs.get(i);

@@ -277,5 +277,32 @@ test('1.0.244 review r1 regressions: Kiddush אמן, festival Maariv, Yaaleh on 
   // a public fast on a weekday other than Monday/Thursday (17 Tammuz 5786 = Thursday? use 10 Tevet 5787, Sunday 20.12.2026)
   const f = st('2026-12-20', 'shacharit'); assert.equal(f.fast, true); assert.equal(f.monThu, false);
   const fd = await buildSiddurDoc('shacharit', 4, { smart: f });
-  assert.ok(!fd.blocks.some(b => b.fold && /וְהוּא רַחוּם/.test(b.foldLabel)));
+  assert.ok(fd.blocks.some(b => b.fold && /וְהוּא רַחוּם/.test(b.foldLabel)), 'r2: Vehu Rachum only Mon/Thu');
+  assert.ok(fd.blocks.some(b => b.smart && /סליחות/.test(b.html)));
+});
+
+test('1.0.244 review r2 regressions: Sukkot Musaf per day, Birkat haChodesh, festival Kiddush, Hoshana Rabba', async () => {
+  const at = (d, il, service = 'musaf') => dayState({ hd: new HDate(d, months.TISHREI, 5787), service, il });
+  const shown = (doc, l) => doc.blocks.some(b => b.type === 'p' && !b.fold && String(b.text).startsWith(l));
+  const il17 = await buildSiddurDoc('regalim', 7, { smart: at(17, true) });
+  assert.ok(shown(il17, 'וּבַיּוֹם הַשְּׁלִישִׁי') && !shown(il17, 'וּבַיּוֹם הַשֵּׁנִי') && !shown(il17, 'וּבַיּוֹם הָרְבִיעִי'));
+  const dl17 = await buildSiddurDoc('regalim', 7, { smart: at(17, false) });
+  assert.ok(shown(dl17, 'וּבַיּוֹם הַשֵּׁנִי') && shown(dl17, 'וּבַיּוֹם הַשְּׁלִישִׁי') && !shown(dl17, 'וּבַיּוֹם הָרְבִיעִי'));
+  const il21 = await buildSiddurDoc('regalim', 7, { smart: at(21, true) });
+  assert.ok(!shown(il21, 'וּבַיּוֹם הַשִּׁשִּׁי') && il21.blocks.some(b => b.smart && /הַשְּׁבִיעִי/.test(b.html)));
+  const dl21 = await buildSiddurDoc('regalim', 7, { smart: at(21, false) });
+  assert.ok(shown(dl21, 'וּבַיּוֹם הַשִּׁשִּׁי') && dl21.blocks.some(b => b.smart && /הַשְּׁבִיעִי/.test(b.html)));
+  // Birkat haChodesh only on Shabbat Mevarchim
+  const st = iso => { const [y, m, d] = iso.split('-').map(Number); return dayState({ hd: new HDate(new Date(y, m - 1, d)), service: 'shacharit', il: true }); };
+  assert.ok((await buildSiddurDoc('shabbat', 5, { smart: st('2027-01-16') })).blocks.some(b => b.fold && /בִּרְכַּת הַחֹדֶשׁ/.test(b.foldLabel)));
+  assert.ok(!(await buildSiddurDoc('shabbat', 5, { smart: st('2027-01-02') })).blocks.some(b => b.fold && /בִּרְכַּת הַחֹדֶשׁ/.test(b.foldLabel)));
+  // Kiddush: the festival's own name; no Shehecheyanu on the 7th night of Pesach
+  const k = async (hd, il = true) => (await buildSiddurDoc('regalim', 4, { smart: dayState({ hd, service: 'maariv', il }) })).blocks.filter(b => b.type === 'p' && !b.fold).map(b => String(b.text));
+  const p1 = await k(new HDate(15, months.NISAN, 5787));
+  assert.ok(p1.some(t => t.startsWith('חַג הַמַּצּוֹת')) && !p1.some(t => t.startsWith('חַג הַסֻּכּוֹת')) && p1.some(t => /שֶׁהֶחֱיָנוּ/.test(t)));
+  assert.ok(!(await k(new HDate(21, months.NISAN, 5787))).some(t => /שֶׁהֶחֱיָנוּ/.test(t)));
+  // Hoshanot: Hoshana Rabba additions folded on another day, shown on Hoshana Rabba
+  const h = async d => (await buildSiddurDoc('sukkot', 2, { smart: at(d, true, 'shacharit') })).blocks;
+  assert.ok((await h(17)).some(b => b.fold && /תִּתְּנֵנוּ/.test(b.foldLabel)));
+  assert.ok(!(await h(21)).some(b => b.fold));
 });

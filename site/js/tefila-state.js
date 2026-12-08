@@ -22,7 +22,7 @@ export function sectionService(book, n) {
   if (book === 'kabbalat') return n === 1 ? 'mincha' : 'eve';
   if (book === 'shabbat') return n === 6 ? 'musaf' : 'shacharit';
   if (book === 'rc') return n === 1 ? 'time' : 'musaf';
-  if (book === 'regalim') return [7, 8, 9, 10].includes(n) ? 'musaf' : n === 6 ? 'shacharit' : n === 1 ? 'eve' : 'time';
+  if (book === 'regalim') return [7, 8, 9, 10].includes(n) ? 'musaf' : n === 6 ? 'shacharit' : n === 1 || n === 4 ? 'eve' : 'time';
   if (book === 'shabbatbook') return n === 1 ? 'eve' : n === 2 || n === 3 ? 'eve' : n === 6 || n === 7 ? 'maariv' : 'time';
   if (book === 'sukkot') return n === 3 ? 'maariv' : n === 2 ? 'shacharit' : 'time';
   return 'time';

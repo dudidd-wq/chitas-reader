@@ -148,7 +148,8 @@ function sidTimes() {
     return { tzeit: g('tzeit'), chatzot: g('chatzot'), alot: g('alot'), shkia: g('shkia'), chatzotNight: g('chatzotNight') };
   } catch { return {}; }
 }
-const sidJerusalem = () => prefs.purimJerusalem === 'yes' || (prefs.purimJerusalem === 'auto' && zmanPlace().id === 'jerusalem');
+// 'auto': the zmanim city is Jerusalem, or the device location is within ~6 km of the Old City
+const sidJerusalem = () => { if (prefs.purimJerusalem !== 'auto') return prefs.purimJerusalem === 'yes'; const p = zmanPlace(); return p.id === 'jerusalem' || (Number.isFinite(p.lat) && Math.hypot(p.lat - 31.7767, (p.lon - 35.2345) * 0.85) < 0.055); };
 const sidSmartOn = () => prefs.smartSiddur !== false && R.sidMode !== 'all';
 function sidState(book, n) {
   if (!sidSmartOn()) return null;
@@ -1827,7 +1828,7 @@ function smartBarHtml() {
   const day = `יום ${SS_DOW[s.dow]} ${s.hd.renderGematriya(true)}`;
   const parts = (s.dayHe || []).filter(Boolean);
   let extra = '';
-  if (s.seam && !R.sidSvc && R.sidMode !== 'pick') {
+  if (s.seam && R.sidMode !== 'pick') {
     const what = s.m === 7 ? 'היום מתחילים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).' : 'היום מפסיקים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).';
     extra += `<p class="ss-seam">${what} באיזו תפילה אתה? ${['shacharit', 'musaf', 'mincha', 'maariv'].map(k => `<button type="button" class="chip${s.service === k ? ' on' : ''}" data-ss-svc="${k}" aria-pressed="${s.service === k}">${SERVICE_HE[k]}</button>`).join(' ')}</p>`;
   }
@@ -1894,7 +1895,7 @@ async function renderDoc() {
   for (const [bi, b] of d.blocks.entries()) {
     // 1.0.244 smart siddur: a run of blocks not said today sits closed under one small button (never read aloud while closed)
     if (foldClose) { if (open) { html += '</p>'; open = false; } html += '</div></div>'; foldClose = false; }
-    if (b.foldStart) { if (open) { html += '</p>'; open = false; } html += `<div class="sid-fold"><button type="button" class="sid-fold-btn" aria-expanded="false"><span class="sid-fold-arr" aria-hidden="true">◂</span> ${esc(b.foldLabel || 'קטע')} <span class="sid-fold-not">· לא אומרים היום</span></button><div class="sid-fold-body" hidden>`; }
+    if (b.foldStart) { if (open) { html += '</p>'; open = false; } html += `<div class="sid-fold"><button type="button" class="sid-fold-btn" aria-expanded="false"><span class="sid-fold-arr" aria-hidden="true">◂</span> ${esc(b.foldLabel || 'קטע')} <span class="sid-fold-not">· ${b.foldNeed ? 'לפי הצורך' : 'לא אומרים היום'}</span></button><div class="sid-fold-body" hidden>`; }
     if (b.foldEnd) foldClose = true;
     if (mixed && voc[bi] === false && prevVoc) html += `<p class="unvoc-mark">מכאן הטקסט אינו מנוקד</p>`;
     if (mixed && voc[bi] === true && !prevVoc) html += `<p class="unvoc-mark">מכאן הטקסט מנוקד</p>`;
