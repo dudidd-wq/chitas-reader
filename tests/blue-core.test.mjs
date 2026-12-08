@@ -45,3 +45,6 @@ test('release(): waits for the in-flight synth, then later synth() rejects with 
   const r = await inflight; assert.ok(r.audio.length > 0); await rel;
   assert.ok(log.indexOf('voc') < log.indexOf('release-dp'), 'sessions released only after the in-flight synth finished');
 });
+test('empty or punctuation-only chunks become empty text, never a stray mark', () => {
+  assert.equal(normalizeIPA(''), ''); assert.equal(normalizeIPA('   ', { final: false, cont: ',' }), ''); assert.equal(normalizeIPA(' . '), '');
+});

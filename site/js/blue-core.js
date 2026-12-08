@@ -10,6 +10,7 @@ export function normalizeIPA(t, { final = true, cont = '', seg = false } = {}) {
   for (const [k, v] of Object.entries(REPL)) t = t.split(k).join(v);
   for (const p of [',', '.', '!', '?', ';', ':', "'"]) t = t.split(' ' + p).join(p);
   t = t.replace(/r/g, 'ʁ').replace(/g/g, 'ɡ').replace(/\s+/g, ' ').trim();
+  if (!t.replace(/[\s.!?;:,'"]/g, '')) return ''; // empty / punctuation-only chunk: nothing to say (never a stray mark)
   if (seg) return t.replace(/\.+$/, ''); // non-last language segment: keep its own ? / , but no closing full stop
   if (!final) { t = t.replace(/[\s.!?;:,]+$/, ''); return t + cont; } // non-final sub-chunk: no synthetic sentence end, one continuation mark at most (plan §4.1.7)
   if (!/[.!?;:,'"')\]}…]$/.test(t)) t += '.';
@@ -81,6 +82,7 @@ export async function createBlue(ort, { files, vocab, opts = {} }) {
     const mk = (...a) => { const t = T(...a); live.add(t); return t; };
     const own = o => { for (const v of Object.values(o)) live.add(v); return o; };
     const { ids, unknown, phonemes } = encodeIPA(ipa, c2i, lang, { final: o.final !== false, cont: o.cont || "" }), n = ids.length;
+    if (!phonemes) return { audio: new Float32Array(0), sampleRate: SR, duration: 0, phonemes, unknown }; // empty chunk: silence, no model run
     const { sdp, sttl } = styleTensors(voice);
     try {
       const tid = mk('int64', BigInt64Array.from(ids.map(BigInt)), [1, n]), tmask = mk('float32', new Float32Array(n).fill(1), [1, 1, n]);
@@ -103,7 +105,7 @@ export async function createBlue(ort, { files, vocab, opts = {} }) {
     } finally { for (const t of live) { try { t.dispose?.(); } catch { /* already released */ } } live.clear(); }
   }
   /** pipeline stage 2 (vocoder worker): latent from synth(..., {latentOnly:true}) -> audio */
-  function vocode(lat) { const run = queue.then(async () => { const t = T('float32', lat.latent, [1, LDIM, lat.L]); let w;
+  function vocode(lat) { if (released) return Promise.reject(new Error('blue-released')); const run = queue.then(async () => { const t = T('float32', lat.latent, [1, LDIM, lat.L]); let w;
     try { w = await voc.run({ latent: t }); return { audio: finish(w.waveform.data, lat.duration, lat.gain), sampleRate: SR, duration: lat.duration, phonemes: lat.phonemes, unknown: lat.unknown }; }
     finally { t.dispose?.(); if (w) for (const v of Object.values(w)) v.dispose?.(); } }); queue = run.catch(() => {}); return run; }
   function release() { released = true; const run = queue.then(() => release1()); queue = run.catch(() => {}); return run; } // waits for in-flight synth
