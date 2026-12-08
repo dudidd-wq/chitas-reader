@@ -112,6 +112,7 @@ export function vocLexLookup(words, lex) {
 }
 
 // ---------------- negation / boundary rule (§4.1.7) ----------------
+// Negation list: prefix stripping is conservative (מלא=מ+לא, כלא=כ+לא, מאין=מ+אין) so cuts after them are safely blocked.
 const NEG = new Set(['לא', 'לוא', 'הלא', 'הלוא', 'אל', 'אין', 'בל', 'בלי', 'בלתי', 'לבלתי', 'מבלי', 'לבל', 'פן', 'אינו', 'אינה', 'אינם', 'אינן', 'איני', 'אינך', 'אינני', 'איננו', 'איננה', 'אינכם', 'אינכן', 'אינהו', 'לית', 'ליתא', 'ליתיה', 'לאו']);
 // prefixes stripped before the lookup: conjunction / relative / Aramaic ד / ב / interrogative ה / מ ל כ (§4.1.7)
 const NEG_PREFIXES = ['וכש', 'וש', 'כש', 'וה', 'ומ', 'ול', 'וכ', 'ו', 'ש', 'ד', 'ב', 'ה', 'מ', 'ל', 'כ'];
@@ -206,12 +207,12 @@ const HAS_TAAM = /[\u0591-\u05AF]/;
  *  has no punctuation before it. Never in a sentence with cantillation (the accents are the punctuation), never in a
  *  pointed source sentence's question mark, never after a negation, inside a Divine Name or a construct, and never
  *  after a colon or a closing quote. Display text is not touched. */
-export function completePunct(text) {
+export function completePunct(text, { sourcePointed } = {}) {
   const sentences = String(text).split(/(?<=[.!?:׃])\s+/);
-  return sentences.map(s => {
+  return sentences.map((s, idx) => {
     if (HAS_TAAM.test(s)) return s;
     const ws = s.split(/\s+/).filter(Boolean); if (!ws.length) return s;
-    const first = skel(ws[0]), pointed = RE_VOW.test(s), last = ws[ws.length - 1];
+    const first = skel(ws[0]), pointed = sourcePointed && sourcePointed.length === sentences.length ? sourcePointed[idx] : RE_VOW.test(s), last = ws[ws.length - 1];
     if (!pointed && Q_OPEN.has(first) && ws.length >= 3 && !/[?!:"״”'’)\]]$/.test(last)) ws[ws.length - 1] = last.replace(/[.׃]?$/, '?');
     for (let i = 1; i < ws.length; i++) if (isK14(ws, i) && !/[,;:.?!"״”–—\-)\]]$/.test(ws[i - 1]) && boundaryOK(ws, i - 1) && i > 2) ws[i - 1] += ',';
     return ws.join(' ');
@@ -246,13 +247,19 @@ export const isLocked = w => niqqudLevel(w) === 'none' && Object.hasOwn(LOCKED, 
 export function analyze(text, opts = {}) {
   const sp = scriptPass(text);
   const toks = sp.text.split(/(\s+)/);
-  const wordIdx = []; toks.forEach((t, i) => { if (/[\u05D0-\u05EA]/.test(t)) wordIdx.push(i); });
+  const wordIdx = [], wordOffsets = [];
+  let pos = 0;
+  toks.forEach((t, i) => { if (/[\u05D0-\u05EA]/.test(t)) { wordIdx.push(i); wordOffsets.push(pos); } pos += t.length; });
   const bare = wordIdx.map(i => toks[i].replace(/^[^\u05D0-\u05EA]+|[^\u05D0-\u05EA\u0591-\u05C7"״׳']+$/g, ''));
+  const offsets = wordIdx.map((ti, k) => wordOffsets[k] + toks[ti].indexOf(bare[k]));
   const lexHits = vocLexLookup(bare.map(stripNiqqud), opts.lex);
   const words = []; const conflicts = [];
   bare.forEach((w, k) => {
     const lvl = niqqudLevel(w); let niq = w, src = lvl === 'none' ? SRC.RULES : SRC.SOURCE, rung;
-    const edit = opts.edits?.get?.(k); const ph = opts.phonikud?.get?.(k) ?? opts.phonikud?.[k];
+    const rawEdit = opts.edits?.get?.(`${offsets[k]}:${skel(w)}`) ?? opts.edits?.get?.(k);
+    const edit = rawEdit && skel(rawEdit) === skel(w) ? rawEdit : null;
+    if (rawEdit && !edit) { conflicts.push({ k, src: w, pred: rawEdit, reason: 'edit-mismatch' }); console.warn?.('[analyzer] dropped mismatched edit', { k, orig: w, edit: rawEdit }); }
+    const ph = opts.phonikud?.get?.(k) ?? opts.phonikud?.[k];
     const m = !edit && !isLocked(w) && lvl !== 'full' && ph ? mergeNiqqud(w, ph, { keepPh: lvl === 'none' }) : null;
     if (edit) { niq = edit; src = SRC.EDIT; }
     else if (isLocked(w)) { niq = LOCKED[skel(w)]; src = SRC.EDIT; }
@@ -260,11 +267,12 @@ export function analyze(text, opts = {}) {
     // a Phonikud word that cannot be merged (other letters) falls through to voc-lex
     else if (lvl === 'none' && lexHits[k] && !isAbbr(w)) { niq = lexHits[k].niq; src = SRC.VOCLEX; rung = lexHits[k].rung; }
     else if (lvl === 'partial' && lexHits[k]) { const m2 = mergeNiqqud(w, lexHits[k].niq); if (m2) { niq = m2.word; rung = lexHits[k].rung; conflicts.push(...m2.conflicts.map(c => ({ ...c, k }))); } }
-    if (lvl === 'none' && !edit && !isLocked(w)) { const safe = safeNegationNiqqud(w, niq, src); niq = safe.niq; src = safe.src; }
-    words.push({ orig: w, niq, src, rung, estimated: src === SRC.RULES || src === SRC.VOCLEX || src === SRC.PHONIKUD });
+    if (lvl === 'none' && !edit && !isLocked(w)) { const safe = safeNegationNiqqud(w, niq, src, { next: bare[k + 1], lex: lexHits[k]?.niq }); niq = safe.niq; src = safe.src; }
+    words.push({ orig: w, niq, src, rung, offset: offsets[k], estimated: src === SRC.RULES || src === SRC.VOCLEX || src === SRC.PHONIKUD });
   });
   const out = toks.slice(); wordIdx.forEach((ti, k) => { out[ti] = toks[ti].replace(bare[k], words[k].niq); });
-  return { words, text: completePunct(out.join('')), conflicts, notes: sp.notes };
+  const sourcePointed = sp.text.split(/(?<=[.!?:׃])\s+/).map(s => RE_VOW.test(s));
+  return { words, text: completePunct(out.join(''), { sourcePointed }), conflicts, notes: sp.notes };
 }
 /** The text Phonikud is given for a passage (§4.1.2): the scriptPass output (so its Hebrew words are exactly the
  *  analyzer's words) with every mark U+0591–U+05C7 removed. */

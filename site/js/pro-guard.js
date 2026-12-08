@@ -7,25 +7,64 @@
 // Pure module, no DOM.
 const MARKS = '[\\u0591-\\u05C7]*';
 const L = ch => ch + MARKS;
-const TETRA = new RegExp('(^|[^\\u05D0-\\u05EA\\u0591-\\u05C7])((?:[ובלכמהש]' + MARKS + '){0,2})(' + L('י') + L('ה') + L('ו') + L('ה') + ')(?![\\u05D0-\\u05EA])', 'g');
-const ABBR = new RegExp('(^|[\\s\\u05BE(\\[\\-–—"״“])((?:[ובלכמהש]' + MARKS + '){0,2})(' + L('ה') + "['׳]|" + L('י') + L('י') + '(?:' + L('י') + ')?(?![\\u05D0-\\u05EA]))', 'g');
+const BOUND = '(?:^|[\\s\\u05BE(\\[\\-–—]|(?<![\\u05D0-\\u05EA\\u0591-\\u05C7])["״“\'‘])';
+const PRE2 = '(?:(?:(?:ו' + MARKS + ')?ד[\\u05B0\\u05B7\\u05BC]+["״“]?)|(?:[ובלכמהש]' + MARKS + '["״“]?){0,2})';
+const TETRA = new RegExp('(' + BOUND + ')(' + PRE2 + ')(' + L('י') + L('ה') + L('ו') + L('ה') + ')(?![\\u05D0-\\u05EA\\u0591-\\u05C7])', 'g');
+const ABBR_HE = new RegExp('(' + BOUND + ')(' + PRE2 + ')(' + L('ה') + "['׳])(?![\\u05D0-\\u05EA'׳])", 'g');
+const ABBR_YY = new RegExp('(' + BOUND + ')((?:(?:ו' + MARKS + ')?[בלכמש]' + MARKS + '|ו' + MARKS + ')?)(י[\\u05B0\\u05BC]?י[\\u05B8\\u05B7]?(?:י' + MARKS + ")?)(['׳]?)(?![\\u05D0-\\u05EA\\u0591-\\u05C7])", 'g');
+const NON_NAME_PREV = /^(?:[ובלכמהש])?(?:פרק|פרקים|סימן|סימנים|סעיף|סעיפים|הלכה|הלכות|יום|ימי|אות|אותיות|שנת|משנה|משניות|דף|עמוד|מאמר|פסוק|פרשה|פרשת|קטע|מזמור|שאלה|תשובה|כלל|מדור)$/;
+const MONTH_OR_YEAR_NEXT = /^(?:ב?(?:תשרי|חשון|חשוון|מרחשון|מרחשוון|כסלו|כסליו|טבת|שבט|אדר|ניסן|אייר|איר|סיון|סיוון|תמוז|אב|אלול)|ת[קרשת][\u05D0-\u05EA]{0,2}["״][\u05D0-\u05EA])$/;
+const tokSkel = s => String(s || '').replace(/[\u0591-\u05C7]/g, '').replace(/[״]/g, '"').replace(/[׳]/g, "'");
 export const SAFE_NAME = 'הַשֵּׁם';
 export function divineGuard(text) {
   let n = 0; const sub = (m, pre, prefix) => { n++; return pre + prefix + SAFE_NAME; };
-  const t = String(text).replace(TETRA, sub).replace(ABBR, sub);
+  const t = String(text)
+    .replace(TETRA, sub)
+    .replace(ABBR_YY, (m, pre, prefix) => { n++; return pre + prefix + SAFE_NAME; })
+    .replace(ABBR_HE, (m, pre, prefix, _body, offset, str) => {
+      // Bare ה' / ה׳ after citation/unit words or before a Hebrew month/year is a numeral/day/letter, not the Name.
+      if (!prefix.replace(/[\u0591-\u05C7"״“]/g, '')) {
+        const prevTok = str.slice(0, offset + pre.length).trimEnd().split(/\s+/).pop()?.replace(/^[^\u05D0-\u05EA]+|[^\u05D0-\u05EA]+$/g, '') || '';
+        const nextTok = str.slice(offset + m.length).trimStart().split(/\s+/)[0]?.replace(/^[^\u05D0-\u05EA"״׳']+|[^\u05D0-\u05EA"״׳']+$/g, '') || '';
+        if (NON_NAME_PREV.test(tokSkel(prevTok)) || MONTH_OR_YEAR_NEXT.test(tokSkel(nextTok))) return m;
+      }
+      n++;
+      return pre + prefix + SAFE_NAME;
+    });
   return { text: t, guarded: n };
 }
-/** true when an IPA string voices the Tetragrammaton as written */
-export const ipaGuard = ipa => /(^|[\s,.])j[eəa]?h?o?v[aeiə]|(^|[\s,.])jahv/.test(String(ipa).replace(/ˈ/g, ''));
+/** true when an IPA string voices the Tetragrammaton as written (Israeli, Ashkenazi, Sephardi, Chabad) */
+export const ipaGuard = ipa => /(^|[\s,.|])(?:[jy][eəa]?ˈ?hˈ?(?:ojˈ?vˈ?[aeiəo]|[oɔ]ˈ?vˈ?[aeəo]|[oɔ]vˈi|ˈ?vˈ?[aeiəo])|ˈ?jahˈ?vˈ?[aeiəo]?)(?=[\s,.|!?]|$)/.test(String(ipa));
 /** §4.1.7 C: no letter with a geresh may be output as a bare consonant (e.g. וְד׳ -> ved instead of spelling דָּלֶת).
- *  Checks textToIPA trace items [{word, ipa, src}]. Foreign affricates ג׳/ז׳/צ׳/ץ׳ and ת׳ carry their own sound. */
+ *  Checks textToIPA trace items [{word, raw?, ipa, src}]. Foreign affricates ג׳/ז׳/צ׳/ץ׳ and ת׳ carry their own sound. */
 export function gereshGuard(trace = []) {
   for (const item of trace) {
-    const w = String(item?.word || ''), ipa = String(item?.ipa || '');
-    if (!/['׳]/.test(w) || item?.src === 'spell') continue;
-    if (!/[aeiou]/.test(ipa)) return { ok: false, word: w, ipa };
-    for (const m of w.matchAll(/([\u05D0-\u05EA])([\u0591-\u05C7]*)['׳]/g)) {
-      if (!'גזצץת'.includes(m[1]) && !/[\u05B0-\u05BB\u05C7]/.test(m[2])) return { ok: false, word: w, ipa };
+    const raw = String(item?.raw || item?.word || ''), ipa = String(item?.ipa || '');
+    if (item?.src === 'spell') continue;
+    // Ignore opening single quotes ('לחיות) and enclosed single-quoted words ('שָׁלוֹם' or הַ'נשיא')
+    if (/^['׳].*['׳][\u0591-\u05C7]*$/.test(raw)) continue;
+    if (/(?<![גזצץת])[\u05D0-\u05EA][\u0591-\u05C7]*['׳][\u0591-\u05C7]*[\u05D0-\u05EA].*['׳][\u0591-\u05C7]*$/.test(raw)) continue;
+    const check = raw.replace(/^['׳"״“]+/, '');
+    if (!/['׳]/.test(check)) continue;
+    if (!/[aeiou]/.test(ipa)) return { ok: false, word: raw, ipa };
+    // A pointed Hebrew word ending with a closing single quote (לַעְשֵׂר', צַדִּיק', מִי', הֵא', תְּרִיבֵהוּ', אֵל', בְּלִבִּי'") is not a bare-geresh abbreviation.
+    const normEnd = check.replace(/([\u05D0-\u05EA][\u0591-\u05C7]*)(['׳])([\u0591-\u05C7]*)(["״]*)$/, '$1$3$2$4');
+    const trail = /^([\u05D0-\u05EA\u0591-\u05C7"״]+)['׳]["״]*$/.exec(normEnd);
+    if (trail) {
+      const cls = trail[1].replace(/["״]/g, '').match(/[\u05D0-\u05EA][\u0591-\u05C7]*/g) || [];
+      const n = cls.length, last = cls[n - 1] || '', pen = cls[n - 2] || '', ante = cls[n - 3] || '';
+      const FV = /[\u05B1-\u05BB\u05C7]/;
+      const hasV = c => FV.test(c) || (c[0] === 'ו' && /\u05BC/.test(c));
+      const pointedEnd = n >= 2 && !/["״]/.test(trail[1]) && (
+        hasV(last)
+        || (hasV(pen) && (n >= 2))
+        || (n >= 3 && pen[0] === 'י' && !/[\u05B0-\u05BB\u05C7]/.test(pen) && /[\u05B4\u05B5\u05B6]/.test(ante))
+        || (n >= 3 && pen[0] === 'ו' && /[\u05B9\u05BC]/.test(pen))
+      );
+      if (pointedEnd) continue;
+    }
+    for (const m of check.matchAll(/([\u05D0-\u05EA])([\u0591-\u05C7]*)(?<!['׳])['׳](?!['׳])([\u0591-\u05C7]*)(?![\u05D0-\u05EA\u0591-\u05C7])/g)) {
+      if (!'גזצץת'.includes(m[1]) && !/[\u05B0-\u05BB\u05C7]/.test(m[2] + m[3])) return { ok: false, word: raw, ipa };
     }
   }
   return { ok: true };
@@ -33,14 +72,25 @@ export function gereshGuard(trace = []) {
 /** §4.1.7 C: unpointed לא / לו / אל only via a safe rule or lexicon (never an arbitrary Phonikud vowel).
  *  Returns {niq, src} (replaces invalid predictions on unpointed לא/לו/אל with safe defaults). */
 const SAFE_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל']) };
-export function safeNegationNiqqud(orig, niq, src) {
+const VOCLEX_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל', 'אֵל']) };
+const NON_JUSSIVE_NEXT = new Set(['תוך', 'תחת', 'תורה', 'תפלה', 'תפילה', 'ארץ', 'איש', 'אשה', 'אדם', 'אב', 'אביו', 'אבי', 'אם', 'אמו', 'אח', 'אחיו', 'אחי', 'אהרן', 'אברהם', 'אליהו', 'אלעזר', 'אלהים', 'אלקים', 'אלהי', 'אלקי', 'אדני', 'אדון', 'אחד', 'אחר', 'ישראל', 'יהודה', 'יוסף', 'יעקב', 'יצחק', 'יהושע', 'ירושלים', 'יד', 'ידי', 'ידו', 'יום', 'ימי', 'ימין', 'ימינו', 'נפש', 'נפשו', 'נכח', 'נער', 'נביא']);
+export function isJussiveNext(next) {
+  const nx = String(next || '').replace(/[\u0591-\u05C7]/g, '').replace(/[^\u05D0-\u05EA]/g, '');
+  if (!nx) return false;
+  if (nx === 'נא') return true;
+  if (!/^[תיאנ][\u05D0-\u05EA]{2,}$/.test(nx)) return false;
+  return !NON_JUSSIVE_NEXT.has(nx);
+}
+export function safeNegationNiqqud(orig, niq, src, { next, lex } = {}) {
   if (/[\u05B0-\u05BC\u05C7]/.test(orig)) return { niq, src };
   const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
   const allowed = SAFE_NEG_FORMS[sk];
   if (!allowed || src === 'edit') return { niq, src };
   const clean = String(niq).replace(/[\u0591-\u05AF\u05BD]/g, '');
-  if (allowed.has(clean) && (sk !== 'אל' || src === 'voclex' || src === 'rules')) return { niq, src };
-  if (sk === 'אל' && allowed.has(clean) && src === 'phonikud') return { niq, src };
-  const def = sk === 'לא' ? 'לֹא' : sk === 'לו' ? 'לוֹ' : 'אֶל';
+  if (src === 'voclex' && VOCLEX_NEG_FORMS[sk].has(clean)) return { niq, src };
+  if (src === 'rules' && allowed.has(clean)) return { niq, src };
+  const lexClean = lex ? String(lex).replace(/[\u0591-\u05AF\u05BD]/g, '') : '';
+  if (lex && VOCLEX_NEG_FORMS[sk].has(lexClean)) return { niq: lex, src: 'voclex' };
+  const def = sk === 'לא' ? 'לֹא' : sk === 'לו' ? 'לוֹ' : (isJussiveNext(next) ? 'אַל' : 'אֶל');
   return { niq: def, src: 'rules' };
 }

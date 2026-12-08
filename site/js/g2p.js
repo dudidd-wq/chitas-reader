@@ -477,7 +477,7 @@ export function textToIPA(text, opt = {}) {
       ipa = [...core.replace(/[^\u05D0-\u05EA]/g, '')].map(l => { const n = LETTER_NAME[l]; return wordToIPA(n, predictStress(n, data)[0], data, opt); }).join(' ');
       src = 'spell';
     }
-    opt.trace?.push({ word: core, ipa, k, src });
+    opt.trace?.push({ word: core, raw: w, ipa, k, src });
     return ipa;
   }).replace(/[^ .,!?aeiouʔvɡdhzχtjklmnsfʁʃbpˈʒw]/g, ' ').replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').trim();
 }
