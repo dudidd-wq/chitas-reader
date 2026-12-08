@@ -14,7 +14,8 @@ async function call(data) {
   await __box.onmessage({ data }); return msgs.at(-1);
 }
 test('phonikud() runs to completion (buffer and url)', async () => {
-  for (const src of ['buffer', 'url']) { const r = await call({ engine: 'phonikud', durSec: 0, src }); assert.equal(r.ok, true, r.err); assert.equal(typeof r.loadMs, 'number'); assert.ok(r.nRuns >= 3); }
+  for (const src of ['buffer', 'url']) { const r = await call({ engine: 'phonikud', durSec: 0, src }); assert.equal(r.ok, true, r.err); assert.equal(typeof r.loadMs, 'number'); assert.equal(r.nRuns, 1); assert.equal(typeof r.blockMs, 'number'); }
+  const b = await call({ engine: 'phonikud', durSec: 0, tokens: 500, pthreads: 4 }); assert.equal(b.ok, true, b.err); assert.equal(b.nRuns, 7); assert.equal(b.threads, 4);
 });
 test('piper() runs to completion', async () => { const r = await call({ engine: 'piper', variant: 'v.onnx', reps: 1 }); assert.equal(r.ok, true, r.err); assert.ok(r.runs.length === 5); });
 test('BlueV3 branch runs to completion (stub createBlue)', async () => { const r = await call({ threads: 4, steps: 4, voice: 'daniel', soakSec: 0 }); assert.equal(r.ok, true, r.err); assert.equal(r.shortRuns.length, 3); assert.equal(typeof r.coldRtf, 'number'); });

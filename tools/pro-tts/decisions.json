@@ -1,0 +1,38 @@
+{
+ "q4": {
+  "value": "rejected on speed (gold accuracy n.s.)",
+  "forbid": [
+   "0\\.867",
+   "0\\.995"
+  ]
+ },
+ "phonikud_v1_delivery": {
+  "value": ".onnx int8 from HF, lean session, serial on regular devices; .ort only after an approved HF repo",
+  "forbid": [
+   "תצורת הייצור של Phonikud:"
+  ]
+ },
+ "continuation_mark": {
+  "value": ",",
+  "forbid": [
+   "\\(`,` או כלום"
+  ]
+ },
+ "step_fallback": {
+  "value": "device-class RTF threshold tightens; never raise minimum steps",
+  "forbid": [
+   "מינימום הצעדים (המאושר )?עולה"
+  ]
+ },
+ "phonikud_reco": {
+  "value": "conditional on K9(c′)",
+  "forbid": [
+   "ממליץ להוריד Phonikud לפני הקראה\\*\\*(?! – כש-Phonikud זמין)"
+  ]
+ },
+ "g0_items_required": [
+  "12. ",
+  "13. ",
+  "2ב. "
+ ]
+}
