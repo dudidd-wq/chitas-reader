@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><title>coi bench</title><script type=module>
+const q = new URLSearchParams(location.search);
+if (q.get('sw') && !navigator.serviceWorker.controller) { await navigator.serviceWorker.register('coi-sw.js'); await navigator.serviceWorker.ready; location.reload(); }
+window.COI = self.crossOriginIsolated;
+window.run = (cfg) => new Promise(res => { const w = new Worker('worker.js', { type: 'module' }); const prog = [];
+  w.onmessage = e => { if (e.data.progress) { prog.push(e.data.progress); return; } res({ ...e.data, prog }); w.terminate(); }; w.postMessage(cfg); });
+document.title = 'ready';
+</script>

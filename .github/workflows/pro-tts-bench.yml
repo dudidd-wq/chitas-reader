@@ -3,11 +3,12 @@ name: pro-tts-bench
 on:
   push:
     branches: [pro-tts]
-    paths: ['site/js/blue-core.js', 'tools/pro-tts/**', 'site/voice/pro/**', '.github/workflows/pro-tts-bench.yml']
+    paths: ['site/js/blue-core.js', 'tools/pro-tts/coi-bench/**', 'tools/pro-tts/**', 'site/voice/pro/**', '.github/workflows/pro-tts-bench.yml']
 permissions: { contents: read }
 concurrency: { group: pro-tts-bench, cancel-in-progress: true }
 jobs:
   bench:
+    if: false  # rounds 1-2 done (runs 47953252308, 47958588248)
     strategy:
       fail-fast: false
       matrix:
@@ -37,5 +38,35 @@ jobs:
         if: always()
         with:
           name: bench2-${{ matrix.os }}
+          path: out/
+          retention-days: 14
+  coi-browser:
+    # G0 closure (plan §7): Chromium + SW-injected COI on the ARM runner; RSS, warm/cold RTF, 30-min 4-thread soak.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: verify pack
+        run: cd site/voice/pro/v3.0.1-q1 && sha256sum -c SHA256SUMS
+      - name: playwright chromium
+        run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.64.1 --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: serve and bench
+        run: |
+          mkdir -p srv out && cp tools/pro-tts/coi-bench/coi-sw.js tools/pro-tts/coi-bench/index.html tools/pro-tts/coi-bench/worker.js srv/
+          ln -s ../site/js srv/js && ln -s ../site/voice srv/voice
+          (cd srv && python3 -m http.server 45123 --bind 127.0.0.1 > ../out/http.log 2>&1 &)
+          sleep 2; lscpu | head -20 > out/lscpu.txt; free -m >> out/lscpu.txt
+          C='[{"threads":1,"steps":4},{"threads":2,"steps":4},{"threads":4,"steps":4},{"threads":4,"steps":6},{"threads":4,"steps":8},{"threads":4,"steps":8,"voice":"yael"},{"threads":4,"steps":4,"voice":"yael"},{"threads":4,"steps":8,"soakSec":1800},{"threads":4,"steps":4,"soakSec":1800}]'
+          PW=/tmp/pw/node_modules/playwright/index.mjs node tools/pro-tts/coi-bench/run.mjs 45123 out "$C" | tee out/summary.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coi-${{ matrix.os }}
           path: out/
           retention-days: 14
