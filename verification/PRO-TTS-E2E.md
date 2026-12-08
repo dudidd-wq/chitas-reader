@@ -1,0 +1,29 @@
+# Pro voice – end-to-end evidence (headless Chrome on the box, real `site/`, 2026-12-08)
+
+Box: x64, 8 vCPU, Chrome stable headless, site served locally; scripts and raw JSON in the review packet `e2e/`
+(`run.mjs`, `ph.mjs`, `ui.mjs`, `asr.py`). Not a phone: phone-class numbers are the G0 ARM runner's (§3.1) and the
+on-device self-test; S24 remains a human gate.
+
+| Check | Result |
+|---|---|
+| Hidden by default; wrong unlock code | section absent; wrong code rejected |
+| `?pro-unlock=<code>` (hash match) | section shown: 4 voices אליהו, שמעון (male), רחל, שרה (female); download 107 MB |
+| Install (pack + voc-lex, verified SHA-256, streamed) | 3.4 s locally; status pack ✓ voc-lex ✓ |
+| COI per device | `crossOriginIsolated` false before opt-in, true after the one reload; false again after opt-out |
+| Install -> reload -> automatic self-test | threads 2: RTF 0.48/0.39, threads 4: 0.26/0.20 -> pass at 4 steps (limit 0.8) |
+| Synthesis, 8 texts × 4 voices (production worker, 4 steps) | RTF 0.22–0.42 (mean 0.28); 0 runtime-check suspects; 0 page errors |
+| ASR CER (ivrit-ai whisper-large-v3-turbo, float32; includes plene-spelling differences, so an upper bound) | pointed texts without a Divine Name: daniel 0.033, jonathan 0.061, noa 0.049, yael 0.049 |
+| Unpointed text: rules/voc-lex only vs after Phonikud | t5/t6 CER 0.16–0.27 -> 0.02–0.10 (mean 0.045) with Phonikud's pointing |
+| Phonikud download from HF (pinned commit, 308 MB, streamed SHA-256 via tee, no second copy) | 23–26 s; pass on 5 chunks: load 1.4–2.0 s, run 1.0 s |
+| ProSpeaker, interleaved-serial Phonikud (20 paragraphs, unpointed) | complete; 1 swap of 6.3 s (BlueV3 out -> Phonikud -> BlueV3 in) inside the buffer; 0 exhaustion; no notice; RTF per chunk 0.18–0.31; inter-chunk gaps 0.34–0.41 s = the designed paragraph pause; time to first audio ≈ 1 s |
+| Real app flow (rebased site) | unlock -> settings -> download button -> reload -> self-test "מותקן ועבר בדיקה (0.27, 4 תהליכונים)" -> engine "מקצועי במכשיר" -> today's Chumash -> key P: reading, first chunks PHRASE_OPEN 1.9 s / RAMP 2.7 s (synth 0.75 s each) |
+| `?safe=1` | section hidden |
+| COI smoke over 18 main pages (G0 item 8, `tools/pro-tts/coi-pages.mjs`) | 18/18: isolated, rendered, 0 errors, 0 broken images, fonts loaded |
+| Existing suite + new tests | `npm test` 973/973 after the rebase on main 1.0.244 |
+| voc-lex holdout (3,000 passages, 55,561 words) | precision 0.935, hit rate 0.385 |
+
+Bugs found by these runs and fixed before review: ORT bundle stored with a non-JS MIME type (module import failed under
+COI); 308 MB `Cache.put` from an in-memory Blob failing; RTF measured on wall time (queue wait); swap deadlock behind
+look-ahead requests and `terminated` errors at swap time; look-ahead rendering the blocks Phonikud was meant to point;
+the crash sentinel counting the page's own live load as a crash; the self-test running before isolation was active;
+a second "?" from K14.

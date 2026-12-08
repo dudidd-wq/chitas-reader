@@ -7,7 +7,7 @@ import { VOICE_FILES } from './voice-files.js';
 import { analyze, splitChunk, estSec, CUT_KINDS, niqqudLevel } from './analyzer.js';
 import { chunkForPhonikud } from './phonikud-core.js';
 import { Sha256 } from './pro-sha256.js';
-import { Governor, sentinelWrite, sentinelClear, sentinelOpen, isLowMem, isIOS, isMobile } from './pro-checks.js';
+import { Governor, sentinelWrite, sentinelClear, sentinelOpen, SENTINEL_KEY, isLowMem, isIOS, isMobile } from './pro-checks.js';
 
 export const PRO_CACHE = 'voice-pro-v1';
 /** 2 male + 2 female (plan §4.4), unique Hebrew display names (never "נועה" – Piper's noa). Choice from G0:
@@ -113,7 +113,7 @@ export function getBlue(threads = selfTestResult()?.threads || 4) {
   return blueReady;
 }
 export function terminateBlue() { blue?.terminate(); blue = null; blueReady = null; for (const p of pending.values()) p.rej(Object.assign(new Error('terminated'), { code: 'terminated' })); pending.clear(); }
-function blueCall(msg) { const id = ++seq; return new Promise((res, rej) => { pending.set(id, { res, rej }); blue.postMessage({ ...msg, id }); }); }
+function blueCall(msg) { const id = ++seq; return new Promise((res, rej) => { if (!blue) { rej(Object.assign(new Error('terminated'), { code: 'terminated' })); return; } pending.set(id, { res, rej }); blue.postMessage({ ...msg, id }); }); }
 export async function proIPA(text, opts = {}) { await getBlue(); return blueCall({ type: 'ipa', text, ...opts }); }
 
 /** One Phonikud pass in its own worker; the worker is terminated afterwards (WASM memory never shrinks). */
@@ -341,3 +341,5 @@ export class ProSpeaker extends PiperSpeaker {
 }
 export { floatToWavBlob };
 if (typeof addEventListener === 'function') addEventListener('pagehide', () => sentinelClear());
+// a page the OS kills in the background is not a crash: keep the sentinel's visibility current
+if (typeof document === 'object') document.addEventListener?.('visibilitychange', () => { try { const s = JSON.parse(localStorage.getItem(SENTINEL_KEY) || 'null'); if (s) sentinelWrite(s.stage); } catch { /* storage blocked */ } });
