@@ -28,13 +28,13 @@ let idx = 0;
 for (const c of cfgs) {
   const { b, p, coi } = await open(!c.nosw);
   const idle = await settle(); const samples = []; const iv = setInterval(() => samples.push(mem()), 1000);
-  const r = c.concurrent ? await p.evaluate(cs => window.runMany(cs), c.concurrent).then(parts => ({ ok: parts.every(x => x && x.ok), parts })) : await p.evaluate(c => window.run(c), c); clearInterval(iv);
+  const r = c.swap ? await p.evaluate(cs => window.runSeq(cs), c.swap).then(parts => ({ ok: parts.every(x => x && x.ok), parts })) : c.concurrent ? await p.evaluate(cs => window.runMany(cs), c.concurrent).then(parts => ({ ok: parts.every(x => x && x.ok), parts })) : await p.evaluate(c => window.run(c), c); clearInterval(iv);
   const long = c.soakSec >= 120 || c.durSec >= 120 || (c.concurrent && c.concurrent.some(x => x.soakSec >= 120 || x.durSec >= 120));
   const med = k => { if (!long) return null; const t = samples.slice(-60).map(x => x[k]).sort((a, b) => a - b); return t[Math.floor(t.length / 2)] ?? null; };
   const pk = k => Math.max(0, ...samples.map(x => x[k]));
   const res = { ...c, ...meta, order: idx, pageCoi: coi, ...r, idle, peakTreePssMB: pk('tree'), peakRendererRssMB: pk('top'), peakTreeOverIdleMB: pk('tree') - idle.tree, peakRendererOverIdleMB: pk('top') - idle.top, steadyTreePssMB: med('tree'), steadyRendererRssMB: med('top') };
   const tag = process.env.TAG ? '_' + process.env.TAG : '';
-  const name = (c.concurrent ? 'concurrent_' + c.concurrent.map(x => x.engine || `t${x.threads}s${x.steps}`).join('+') : c.engine === 'piper' ? `piper_${c.variant.replace(/\W+/g, '_')}_${coi ? 'coi' : 'nocoi'}_r${c.round ?? idx}` : c.engine === 'phonikud' ? `phonikud_alone_${c.src || 'buffer'}${c.model ? '_' + c.model : ''}` : `t${c.threads}_s${c.steps}_${c.voice || 'daniel'}${c.soakSec ? '_soak' + c.soakSec : ''}`) + tag;
+  const name = (c.swap ? 'swap_' + c.swap.map(x => x.engine ? x.engine + (x.tokens || '') : `t${x.threads}s${x.steps}`).join('+') : c.concurrent ? 'concurrent_' + c.concurrent.map(x => x.engine || `t${x.threads}s${x.steps}`).join('+') : c.engine === 'piper' ? `piper_${c.variant.replace(/\W+/g, '_')}_${coi ? 'coi' : 'nocoi'}_r${c.round ?? idx}` : c.engine === 'phonikud' ? `phonikud_alone_${c.src || 'buffer'}${c.model ? '_' + c.model : ''}${c.lean ? '_lean' : ''}` : `t${c.threads}_s${c.steps}_${c.voice || 'daniel'}${c.soakSec ? '_soak' + c.soakSec : ''}`) + tag;
   writeFileSync(`${outDir}/${name}.json`, JSON.stringify(res));
   const { chunks, prog, ...short } = res; console.log(JSON.stringify(short));
   await b.close(); idx++;

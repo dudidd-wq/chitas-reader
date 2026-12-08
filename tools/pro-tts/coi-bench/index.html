@@ -4,6 +4,7 @@ if (q.get('sw') && !navigator.serviceWorker.controller) { await navigator.servic
 window.COI = self.crossOriginIsolated;
 window.run = (cfg) => new Promise(res => { const w = new Worker('worker.js', { type: 'module' }); const prog = [];
   w.onmessage = e => { if (e.data.progress) { prog.push(e.data.progress); return; } res({ ...e.data, prog }); w.terminate(); }; w.postMessage(cfg); });
+window.runSeq = async cfgs => { const out = []; for (const c of cfgs) { const t = performance.now(); const r = await window.run(c); out.push({ ...r, wallMs: Math.round(performance.now() - t) }); } return out; }; // serial swap: each worker terminated before the next starts (plan §4.1.8)
 window.runMany = cfgs => Promise.all(cfgs.map(c => window.run(c))); // concurrent workers (Phonikud + BlueV3)
 document.title = 'ready';
 </script>

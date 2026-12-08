@@ -12,11 +12,13 @@ const failed = Object.entries(R).filter(([, v]) => !v.ok).map(([k, v]) => ({ k, 
 out.failedConfigs = failed;
 const mems = Object.entries(R).filter(([k, v]) => v.ok && !k.startsWith('piper')).map(([k, v]) => ({ k, peakTree: v.peakTreePssMB, peakRenderer: v.peakRendererRssMB, overIdleTree: v.peakTreeOverIdleMB, steadyTree: v.steadyTreePssMB, steadyRenderer: v.steadyRendererRssMB }));
 const blueMem = mems.filter(m => /^t\d/.test(m.k));
+for (const m of mems) { m.passPeak = m.peakRenderer != null && m.peakRenderer <= 900; m.passSteady = m.steadyRenderer == null ? null : m.steadyRenderer <= 800; } // per configuration: only served configurations must pass (plan K9(c))
 // K9(c): the renderer RSS (page + dedicated workers + ORT pthreads) governs both ceilings; tree PSS is reported
 const steadyRows = blueMem.filter(m => m.steadyRenderer != null);
-out.items['2_memory'] = { rows: mems, governs: 'renderer RSS', pass_blue_peak_le_900: blueMem.length > 0 && blueMem.every(m => m.peakRenderer <= 900), pass_blue_steady_le_800: steadyRows.length > 0 && steadyRows.every(m => m.steadyRenderer <= 800) };
+out.items['2_memory'] = { rows: mems, governs: 'renderer RSS', note: 'per-configuration passPeak/passSteady; the global flags below are informational', pass_blue_peak_le_900: blueMem.length > 0 && blueMem.every(m => m.peakRenderer <= 900), pass_blue_steady_le_800: steadyRows.length > 0 && steadyRows.every(m => m.steadyRenderer <= 800) };
 out.items['2b_phonikud_alone_le_900'] = Object.entries(R).filter(([k]) => k.startsWith('phonikud_alone')).map(([k, v]) => ({ k, ok: !!v.ok, loadMs: v.loadMs, msMedian: v.msMedian, peakRenderer: v.peakRendererRssMB, pass: !!v.ok && v.peakRendererRssMB <= 900 }));
 const cc = Object.entries(R).find(([k]) => k.startsWith('concurrent_'))?.[1];
+out.items['12_swap'] = Object.entries(R).filter(([k]) => k.startsWith('swap_')).map(([k, v]) => ({ k, ok: !!v.ok, peakRenderer: v.peakRendererRssMB, steps: (v.parts || []).map(x => x && { engine: x.engine || `t${x.threads}s${x.steps}`, ok: x.ok, wallMs: x.wallMs, loadMs: x.loadMs, tokens: x.tokens, msMedian: x.msMedian }), swapMs: v.parts && v.parts[1] && v.parts[2] ? v.parts[1].wallMs + (v.parts[2].loadMs || 0) : null }));
 out.items['5_concurrent_le_1400'] = cc ? { governs: 'renderer RSS', peakRenderer: cc.peakRendererRssMB, peakTree: cc.peakTreePssMB, overIdle: cc.peakTreeOverIdleMB, ok: !!cc.ok, blueRtf: cc.parts?.[1] && { short: cc.parts[1].rtfShort, long: cc.parts[1].rtfLong }, pass: !!cc.ok && cc.peakRendererRssMB != null && cc.peakRendererRssMB <= 1400 && Math.max(cc.parts?.[1]?.rtfShort ?? 9, cc.parts?.[1]?.rtfLong ?? 9) <= 0.8 } : null;
 const soak = Object.entries(R).filter(([k]) => /_soak1800$/.test(k)).map(([k, v]) => ({ k, drift: v.drift, chunks: v.soakChunks, pass: v.ok && v.drift != null && v.drift <= 1.15 }));
 out.items['3_soak'] = { rows: soak, pass: soak.length > 0 && soak.every(x => x.pass) };
