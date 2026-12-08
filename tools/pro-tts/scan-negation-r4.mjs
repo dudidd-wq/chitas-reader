@@ -3,7 +3,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { analyze, vocLexLookup, stripNiqqud } from '../../site/js/analyzer.js';
 import { prepareSpeechForTTS } from '../../site/js/divine-tts.js';
-const old = await import('data:text/javascript;base64,' + Buffer.from(execFileSync('git', ['show', 'HEAD:site/js/pro-guard.js'])).toString('base64'));
+const old = await import('data:text/javascript;base64,' + Buffer.from(execFileSync('git', ['show', '547065f9:site/js/pro-guard.js'])).toString('base64'));
 const lex = JSON.parse(fs.readFileSync('site/voice/pro/voclex.json'));
 const files = []; function walk(d) { for (const e of fs.readdirSync(d, {withFileTypes:true})) { const p = path.join(d,e.name); if(e.isDirectory()) walk(p); else if(p.endsWith('.json')) files.push(p); } } for (const d of ['tanya','hayomyom','rambam','sbiur','mitzvot','notes','ravyomi','tolt']) walk('site/data/' + d);
 function strings(v, out=[]) { if(typeof v === 'string') out.push(v); else if(v && typeof v === 'object') Object.values(v).forEach(x=>strings(x,out)); return out; }

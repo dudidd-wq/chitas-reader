@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Phase 2 lessons (opt-in): the Rebbe's daily Sefer HaMitzvot (schedule checked against Chabad.org) and the daily
 // Torah Or / Likkutei Torah lesson by the "מורה שיעור" luach (Kinus HaShluchim; = torahor.app's fixed table), by parasha week.
 // Off by default, so the chitas + Rambam home stays as it was.
@@ -10,7 +11,7 @@ import { dayPlan } from '../site/js/calendar.js';
 import { toltLabel } from '../site/js/texts.js';
 import { DEFAULT_PREFS } from '../site/js/store.js';
 const skip = !CHROME && 'no Chrome';
-const site = new URL('../site/', import.meta.url).pathname;
+const site = fileURLToPath(new URL('../site/', import.meta.url));
 const json = p => JSON.parse(fs.readFileSync(site + 'data/' + p, 'utf8'));
 
 // Chabad.org "Daily Mitzvah - Sefer Hamitzvot" lesson text -> the same item list as calendar.mitzvot()
@@ -121,7 +122,7 @@ test('Torah Or / Likkutei Torah: date -> luach day (both calendars, joined weeks
 test('Torah Or / Likkutei Torah: opt-in, honest About, no bundled luach or other sites\' texts', { skip }, async () => {
   assert.ok(!fs.existsSync(site + 'data/chassidus'));
   const src = json('sources.json').tolt; assert.equal(src.license, 'CC-BY-NC'); assert.equal(src.versionTitle, 'Kehot Publication Society');
-  for (const f of fs.readdirSync(site, { recursive: true })) if (String(f) !== 'fonts/SBL_Font_End_User_License_Agreement.pdf') assert.doesNotMatch(String(f), /\.pdf$|morah|torahor/i);
+  for (const f of fs.readdirSync(site, { recursive: true })) if (String(f).replace(/\\/g, '/') !== 'fonts/SBL_Font_End_User_License_Agreement.pdf') assert.doesNotMatch(String(f), /\.pdf$|morah|torahor/i);
   const srv = await serve(), b = await launch();
   try {
     const p = await pageWith(b, srv.url, { prefs: { lessonChassidus: true } }); // an old stored pref is ignored

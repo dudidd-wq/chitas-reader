@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.96: speech-only text preparation for the Gemara cycles (port of the text-prep parts of the Aramaic prototype,
 // /workspace/aramaic-eval/multi/pipeline: prep.py + israeli.py + corrections.json). The display text is never changed.
 // Steinsaltz (Bavli): bold words are the Gemara's own words – vocalized from the William Davidson vocalized Gemara of
@@ -17,7 +18,7 @@ import { aramSayText as aramSay } from './aramaic-speech.mjs';
 export { aramSay };
 export const VERSIONS = { gem: 'hebrew|William Davidson Edition - Vocalized Aramaic', ste: 'hebrew|William Davidson Edition - Hebrew',
   yer: 'hebrew|The Jerusalem Talmud, edition by Heinrich W. Guggenheimer. Berlin, De Gruyter, 1999-2015', mis: 'hebrew|Torat Emet 357', bar: 'hebrew|On Your Way' };
-const ROOT = new URL('../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const STRESS = JSON.parse(fs.readFileSync(ROOT + 'site/voice/stress-he.json'));
 export const CORRECTIONS = JSON.parse(fs.readFileSync(ROOT + 'tools/data/gemara-corrections.json'));
 

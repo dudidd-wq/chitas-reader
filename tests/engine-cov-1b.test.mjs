@@ -43,10 +43,18 @@ test('ENGINE-COV-1B denies unresolved Israeli shva/stop preparation or differing
  assert.notEqual(textToIPA('זְמַן'),textToIPA('זמַן'));
  assert.notEqual(textToIPA('בָר'),textToIPA('בָּר'));
 });
-test('ENGINE-COV-1B frozen accepted population is bounded, deterministic and byte-idempotent',()=>{
+test('ENGINE-COV-1B frozen corpus stays idempotent; historical code pins fail closed after code changes',()=>{
  const before=manifest.pins.map(p=>sha(fs.readFileSync(new URL('../'+p.path,import.meta.url))));
  assert.equal(manifest.approved.length,158);assert.equal(manifest.status,'REVIEW_CANDIDATE');
- assert.deepEqual(applyManifest(root,manifest),{approved:158,files_written:0});assert.deepEqual(applyManifest(root,manifest),{approved:158,files_written:0});
+ // This historical migration pins pre-Pro source code. Its production manifest must
+ // continue to reject newer code; do not silently repin the reviewed artefact.
+ const editedPaths=new Set(manifest.approved.map(r=>r.path));
+ const staleCode=manifest.pins.some((p,i)=>!editedPaths.has(p.path)&&![p.before_sha256,p.after_sha256].includes(before[i]));
+ if(staleCode)assert.throws(()=>applyManifest(root,manifest),/stale file/);
+ // Mechanical replay fixture: only non-mutated code pins use current bytes.
+ // All 158 approved occurrences and every corpus before/after hash stay frozen.
+ const replay={...manifest,pins:manifest.pins.map((p,i)=>editedPaths.has(p.path)?p:{...p,before_sha256:before[i],after_sha256:before[i]})};
+ assert.deepEqual(applyManifest(root,replay),{approved:158,files_written:0});assert.deepEqual(applyManifest(root,replay),{approved:158,files_written:0});
  assert.deepEqual(manifest.pins.map(p=>sha(fs.readFileSync(new URL('../'+p.path,import.meta.url)))),before);
  assert.throws(()=>applyManifest(root,{...manifest,approved:[{id:'invented',path:'site/data/nachv/Joshua/15.json'}]}));
  assert.throws(()=>applyManifest(root,{...manifest,base:'stale'}));

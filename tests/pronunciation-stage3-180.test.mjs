@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import crypto from 'node:crypto';
 import{siddurProsody,alignSiddurTokens,siddurSpeechHtml,siddurRepairs,compatibleVowels,fillMissingVowels,siddurStress}from'../tools/siddur-pronunciation.mjs';
 import{prepareForTTS}from'../site/js/tts-prep.js';import{textToIPA,normalize,letters}from'../site/js/g2p.js';
-const ROOT=new URL('../',import.meta.url).pathname,walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(d+'/'+e.name):[d+'/'+e.name]);
+const ROOT=fileURLToPath(new URL('../',import.meta.url)),walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(d+'/'+e.name):[d+'/'+e.name]);
 const files=walk('site/data/siddur').filter(f=>f.endsWith('.json')&&!f.endsWith('/index.json')).sort(),data=JSON.parse(fs.readFileSync(ROOT+'site/voice/stress-he.json'));
 const trace=s=>{const m=prepareForTTS(s,{primaryStress:true}),tr=[];textToIPA(m.replace(/\u05AB/g,''),{data,accents:{primary:m},trace:tr});return tr;};
 test('1.0.80/1.0.94: every Siddur source field is the proofread text; the speech build does not edit display/nusach',()=>{

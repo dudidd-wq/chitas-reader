@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.59: real synthesis with the shipped voice files in Node (same code as the browser worker). Checks that audio comes
 // out, its length is plausible and the rate setting works – not how it sounds (that needs a human listener).
 import test from 'node:test';
@@ -7,7 +8,7 @@ import crypto from 'node:crypto';
 import { nodeVoice } from '../tools/voice-synth.mjs';
 import { VOICE_FILES } from '../site/js/voice-files.js';
 
-const SITE = new URL('../site/', import.meta.url).pathname;
+const SITE = fileURLToPath(new URL('../site/', import.meta.url));
 
 test('voice files: sizes and hashes match voice-files.js, each under GitHub Pages\' 100 MB file limit', () => {
   for (const [k, f] of Object.entries(VOICE_FILES)) {

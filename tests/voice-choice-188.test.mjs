@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.88: four voice choices for the local voice – default male timbre (unchanged), deep male timbre (no download),
 // natural male voice (a separate CC BY-NC 4.0 model, downloaded only when chosen) and female.
 import test from 'node:test';
@@ -9,7 +10,7 @@ import { VOICE_FILES } from '../site/js/voice-files.js';
 import { nodeVoice } from '../tools/voice-synth.mjs';
 import { serve, launch, pageWith, CHROME } from './helpers.mjs';
 
-const root = new URL('../', import.meta.url).pathname, read = f => fs.readFileSync(root + f, 'utf8');
+const root = fileURLToPath(new URL('../', import.meta.url)), read = f => fs.readFileSync(root + f, 'utf8');
 const skip = !CHROME && 'no Chrome';
 const D = '2026-11-02';
 const fakeSynth = () => {

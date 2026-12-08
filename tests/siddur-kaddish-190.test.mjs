@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.90: setting "הקראת קדישים" (להקריא / לדלג). Skip = the siddur read-aloud passes over every Kaddish; the text stays
 // on screen; Barchu, Kedusha and everything else are still read. Audit: verification/SIDDUR-KADDISH-190.md
 import test from 'node:test';
@@ -7,7 +8,7 @@ import { kaddishFlags } from '../site/js/texts.js';
 import { kaddishAudit } from '../tools/kaddish-audit.mjs';
 import { serve, launch, pageWith, CHROME, openChrome } from './helpers.mjs';
 
-const root = new URL('../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../', import.meta.url));
 const rows = key => JSON.parse(fs.readFileSync(`${root}site/data/siddur/${key}.json`, 'utf8')).b;
 const plain = s => String(typeof s === 'string' ? s : JSON.stringify(s)).replace(/<[^>]*>/g, '').replace(/[\u0591-\u05C7]/g, '');
 const skip = !CHROME && 'no Chrome';

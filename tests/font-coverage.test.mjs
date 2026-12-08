@@ -1,10 +1,11 @@
+import { fileURLToPath } from 'node:url';
 // Full official Ezra SIL 2.51 (taamim + GPOS) and a settings table whose facts
 // are computed from the shipped font files, not guessed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { serve, launch, pageWith, openChrome } from './helpers.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -12,7 +13,7 @@ const read = p => fs.readFileSync(new URL(p, root), 'utf8');
 const sha = p => crypto.createHash('sha256').update(fs.readFileSync(new URL(p, root))).digest('hex');
 
 function coverage() {
-  const out = execFileSync('python3', [new URL('tools/font-coverage.py', root).pathname], { encoding: 'utf8' });
+  const out = execFileSync(process.platform === 'win32' ? 'python' : 'python3', [fileURLToPath(new URL('tools/font-coverage.py', root))], { encoding: 'utf8' });
   return JSON.parse(out);
 }
 
@@ -29,7 +30,9 @@ const EXPECTED_ROWS = {
   assistant:   { niqqud: 'חלקי: חסרים מתג ונקודות עליונה/תחתונה', taamim: 'אין', rashi: 'לא', bold: 'אמיתית (משתנה 200–800)', license: 'OFL 1.1' },
 };
 
-test('font-coverage.py reports Ezra SIL 2.51 full marks and matches the settings table', () => {
+test('font-coverage.py reports Ezra SIL 2.51 full marks and matches the settings table', t => {
+  const probe = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', 'import fontTools'], { encoding: 'utf8' });
+  if (probe.status !== 0) { t.skip('Python fontTools unavailable; install offline to run font coverage'); return; }
   const cov = coverage();
   assert.equal(cov.ezra.taamim, 31);
   assert.equal(cov.ezra.niqqud_present, 20);

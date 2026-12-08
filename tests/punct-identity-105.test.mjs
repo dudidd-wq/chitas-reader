@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Letters + niqqud of punctuated Torah Or / Likkutei Torah paragraphs must match the
 // pre-punctuation snapshot (clause punctuation ,.;:?! is ignored).
 import { readFileSync, existsSync } from 'node:fs';
@@ -5,8 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-const ROOT = new URL('../', import.meta.url).pathname;
-const snapPath = new URL('../verification/punct-identity-105.json', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const snapPath = fileURLToPath(new URL('../verification/punct-identity-105.json', import.meta.url));
 
 function stripP(s) {
   return String(s || '').replace(/[.,;:?!]+/g, '');

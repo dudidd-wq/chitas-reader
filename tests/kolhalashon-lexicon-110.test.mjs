@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.110: Kol HaLashon pronunciation-lexicon entries that scored >9.5 are applied to the speech
 // layer only (stress-exceptions.tsv + stress-he.json). Displayed letters and niqqud do not change.
 // Locked exceptions win over stale compiled ole tags, but not over cantillation, and not over
@@ -8,7 +9,7 @@ import fs from 'node:fs';
 import { textToIPA, predictStress, stressKey } from '../site/js/g2p.js';
 import { prepareForTTS } from '../site/js/tts-prep.js';
 
-const root = new URL('../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../', import.meta.url));
 const data = JSON.parse(fs.readFileSync(root + 'site/voice/stress-he.json', 'utf8'));
 const tsv = fs.readFileSync(root + 'tools/data/stress-exceptions.tsv', 'utf8');
 const ipa = (w, opt = {}) => textToIPA(w, { data, ...opt });

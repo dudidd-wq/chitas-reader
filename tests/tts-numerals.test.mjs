@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.64 voice: letter+geresh numerals and abbreviations must never vanish from speech (ד' was silent before).
 // Rules and statistics: verification/VOICE-NUMERALS.md. Checks prepared text and the G2P transcription, not the sound.
 import test from 'node:test';
@@ -62,7 +63,7 @@ test('g2p guard spells a leftover letter+geresh token instead of dropping it', (
 test('number words and letter names carry their dictionary stress', () => assert.deepEqual(stressReport(data).filter(x => x.want !== x.got).map(x => x.w), []));
 
 // Corpus: every output word of every text containing a geresh/gershayim gets a vowel in its transcription.
-const ROOT = new URL('../site/data/', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../site/data/', import.meta.url));
 function* strings(x) { if (typeof x === 'string') { if (/[\u05D0-\u05EA]['"׳״]/.test(x)) yield x; } else if (Array.isArray(x)) for (const y of x) yield* strings(y); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) if (k !== 'en' && k !== 'ref' && k !== 'h') yield* strings(v); }
 function* files(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) yield* files(p); else if (f.endsWith('.json')) yield p; } }
 test('corpus: no letter+geresh token is silent', () => {

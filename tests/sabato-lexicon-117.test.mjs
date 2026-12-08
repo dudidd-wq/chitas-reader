@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.117: Rav Sabato Rambam lexicon (Vidi). Only אֵשֶׁת scored >9.5 (9.6); it is a forced milel exception in the speech
 // layer (overrides stale compiled milra ole tags, never cantillation). טֶפַח / חֹמֶץ were already milel and stay as they are;
 // חָמֵץ (leaven) stays milra; the אפילו dagesh spellings (9.1) were not added. Displayed letters and niqqud do not change.
@@ -7,7 +8,7 @@ import fs from 'node:fs';
 import { textToIPA, predictStress, stressKey } from '../site/js/g2p.js';
 import { prepareForTTS } from '../site/js/tts-prep.js';
 
-const root = new URL('../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../', import.meta.url));
 const data = JSON.parse(fs.readFileSync(root + 'site/voice/stress-he.json', 'utf8'));
 const ipa = (w, opt = {}) => textToIPA(w, { data, ...opt });
 const withOle = (marked, opt = {}) => { const tr = []; const out = ipa(marked.replace(/\u05AB/g, ''), { accents: { primary: marked }, trace: tr, ...opt }); return { out, tr }; };

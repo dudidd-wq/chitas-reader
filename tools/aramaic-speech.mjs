@@ -149,7 +149,7 @@ export function corpusForms() {
   // Hebrew: the verses of Torah, Tehillim and Nach (not Daniel / Ezra, which have Aramaic chapters), the Mishnah, the
   // Rambam's text – never a commentary (Rashi, Metsudot, Bartenura and Sefer HaMitzvot quote Aramaic)
   for (const [d, k] of [['torah', 'v'], ['tehillim', 'v'], ['nach', 'v'], ['gemara/mishna', 'm'], ['rambam', 's']])
-    for (const f of filesOf(D + d)) if (!/\/(Daniel|Ezra)\//.test(f)) walk(JSON.parse(fs.readFileSync(f))[k], s => addAll(HEB, s));
+    for (const f of filesOf(D + d)) if (!/[\\/](Daniel|Ezra)[\\/]/.test(f)) walk(JSON.parse(fs.readFileSync(f))[k], s => addAll(HEB, s));
   for (const f of filesOf(D + 'onkelos')) walk(JSON.parse(fs.readFileSync(f)).t, s => addAll(ARAM, s));
   for (const tr of fs.readdirSync(D + 'gemara/bavli')) {
     let mishnah = false;

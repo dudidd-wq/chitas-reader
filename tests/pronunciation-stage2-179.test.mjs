@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -5,7 +6,7 @@ import crypto from 'node:crypto';
 import { normalize, textToIPA } from '../site/js/g2p.js';
 import { prepareForTTS } from '../site/js/tts-prep.js';
 import { proseContext, curatedProseStress, proseSource } from '../tools/prose-context.mjs';
-const ROOT=new URL('../',import.meta.url).pathname;
+const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(d+'/'+e.name):[d+'/'+e.name]);
 const files=[...walk('site/data/tanya'),...walk('site/data/ravyomi/s')].filter(f=>f.endsWith('.json')&&!f.endsWith('/index.json')).sort();
 const unlav=s=>s.replace(/(ל\u05B8?[\u0591-\u05AF|]*)א(?=[\u0591-\u05C7|]*ו(?![\u05D0-\u05EA\u0591-\u05C7]))/g,'$1'); // 1.0.112: speech-only לָאו → לָו (aramaic-speech lav)

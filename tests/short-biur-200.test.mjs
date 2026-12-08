@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.100: "ביאור קצר" – a short, labelled Hebrew explanation under each paragraph (site/data/sbiur, verification/SHORT-BIUR.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,7 +33,7 @@ test('batch 1 (15–17.11.2026): every paragraph of Tanya, Rambam, Sefer HaMitzv
 
 test('no doubled vav/yod (ktiv male) or unvocalized word is left in the vocalized explanations', () => {
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]);
-  const dir = new URL('data/sbiur', root).pathname;
+  const dir = fileURLToPath(new URL('data/sbiur', root));
   for (const f of walk(dir).filter(f => !f.endsWith('index.json'))) {
     const j = JSON.parse(fs.readFileSync(f)), es = j.s ? Object.values(j.s) : Object.values(j.days).flatMap(Object.values);
     for (const e of es) {

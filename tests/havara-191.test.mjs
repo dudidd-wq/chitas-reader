@@ -77,9 +77,10 @@ test('1.0.91: Chabad output uses only phonemes every voice model knows (noa, nat
   assert.ok(n > 300);
   for (const m of maps) for (const x of seen) if (x !== ' ') assert.ok(m.has(x), 'phoneme ' + x);
 });
-test('1.0.91: the voices synthesise Chabad pronunciation in Node (default noa + natural)', { timeout: 120000 }, async () => {
+test('1.0.91: the voices synthesise Chabad pronunciation in Node (default noa + natural)', { timeout: 120000 }, async t => {
   for (const nat of [false, true]) {
     const v = await nodeVoice({ natural: nat });
+    t.after(() => v.release());
     const a = await v.synth('בָּרוּךְ אַתָּה הַשֵּׁם, שַׁבָּת שָׁלוֹם וְתוֹרָה', { havara: 'chabad' }), b = await v.synth('בָּרוּךְ אַתָּה הַשֵּׁם, שַׁבָּת שָׁלוֹם וְתוֹרָה');
     assert.match(a.ipa, /ʃˈabos/); assert.match(a.ipa, /vesojʁo|vesˈojʁo|vesojʁˈo/); assert.match(b.ipa, /ʃabˈat/);
     assert.ok(a.audio.length > v.sampleRate * 1.2, 'audio');

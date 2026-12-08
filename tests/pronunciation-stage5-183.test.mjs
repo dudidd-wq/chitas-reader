@@ -1,7 +1,7 @@
 import test from'node:test';import assert from'node:assert/strict';import fs from'node:fs';import crypto from'node:crypto';
 import{rambamSource,rambamContext,rambamQatan,rambamStress,wordRE}from'../tools/rambam-pronunciation.mjs';
 import{applyErrata}from'../site/js/texts.js';import{letters,textToIPA,stressKey}from'../site/js/g2p.js';import{stampStress}from'../tools/siddur-pronunciation.mjs';
-const dir='site/data/rambam',files=fs.readdirSync(dir,{recursive:true}).filter(p=>p.endsWith('.json')&&p!=='index.json').sort(),errata=JSON.parse(fs.readFileSync('site/data/rambam-errata.json')).fixes,data=JSON.parse(fs.readFileSync('site/voice/stress-he.json'));
+const dir='site/data/rambam',files=fs.readdirSync(dir,{recursive:true}).map(p=>p.replace(/\\/g,'/')).filter(p=>p.endsWith('.json')&&p!=='index.json').sort(),errata=JSON.parse(fs.readFileSync('site/data/rambam-errata.json')).fixes,data=JSON.parse(fs.readFileSync('site/voice/stress-he.json'));
 test('1.0.83/1.0.102: Rambam source letters and niqqud are unchanged (clause punctuation may be added)',()=>{const strip=s=>String(s??'').replace(/[.,;:?!]+/g,'');const all=files.map(f=>{const d=JSON.parse(fs.readFileSync(dir+'/'+f));delete d.say;if(Array.isArray(d.s))d.s=d.s.map(strip);return[dir+'/'+f,d]});assert.equal(crypto.createHash('sha256').update(JSON.stringify(all)).digest('hex'),'dfad41101a7fdbd3a677a2401fd25fd84934d69f1668f17bc21d095678c80fe0');});
 test('1.0.83: reviewed wall kamatz-katan and stress really change the phonemes, not the display',()=>{
  const trace=(w,primary)=>{const t=[];textToIPA(w,{data,...(primary?{accents:{primary}}:{}),trace:t});return t[0]};

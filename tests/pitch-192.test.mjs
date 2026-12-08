@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.92: manual narrator pitch ("גובה קול") – semitones −6…+6 (step 0.5) relative to the chosen voice; 0 = unchanged.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +7,7 @@ import { TIMBRES, timbreFor, maleTimbre, clampPitch, previewSource, applyPreview
 import { nodeVoice } from '../tools/voice-synth.mjs';
 import { serve, launch, pageWith, CHROME } from './helpers.mjs';
 
-const root = new URL('../', import.meta.url).pathname, read = f => fs.readFileSync(root + f, 'utf8');
+const root = fileURLToPath(new URL('../', import.meta.url)), read = f => fs.readFileSync(root + f, 'utf8');
 const skip = !CHROME && 'no Chrome';
 
 test('1.0.92: offset 0 is exactly the old timbre of every voice; offsets add semitones, keep the formant', () => {
@@ -52,9 +53,10 @@ test('1.0.92: stored, validated, default 0; version bumped; previews still files
   assert.doesNotMatch(app, /import \{ maleTimbre/);
 
 });
-test('1.0.92: in Node the four voices move by the offset and keep their duration (no added latency)', { timeout: 180000 }, async () => {
+test('1.0.92: in Node the four voices move by the offset and keep their duration (no added latency)', { timeout: 180000 }, async t => {
   const T = 'שָׁלוֹם, זֶה הַקּוֹל שֶׁיַּקְרִיא אֶת הַשִּׁעוּר, וְהוּא צִוָּה עַל יִשְׂרָאֵל.';
   const noa = await nodeVoice(), nat = await nodeVoice({ natural: true });
+  t.after(() => Promise.all([noa.release(), nat.release()]));
   for (const [g, v] of [['male', noa], ['deep', noa], ['natural', nat], ['female', noa]]) {
     const r = {};
     for (const p of [-4, 0, 4]) { const t = performance.now(), a = (await v.synth(T, { timbre: timbreFor(g, p) })).audio; r[p] = { f0: f0Stats(a, v.sampleRate).mean, sec: a.length / v.sampleRate, ms: performance.now() - t }; }

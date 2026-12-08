@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Re-runs the siddur cross-check (tools/verify-siddur.mjs) offline against the stored
 // reference skeletons (Metsudah Siddur Sefard, Sefaria, CC BY 4.0).
 import test from 'node:test';
@@ -5,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { compare, PASSAGES } from '../tools/verify-siddur.mjs';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const ref = JSON.parse(fs.readFileSync(root + 'verification/siddur-ref.json'));
 
 test('at least 15 passages, each found in both texts', () => {

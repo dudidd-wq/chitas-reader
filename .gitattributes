@@ -1,0 +1,4 @@
+# Shipped JSON corpus/model metadata hashes use LF bytes on every platform.
+/site/data/**/*.json text eol=lf
+/site/engine/*.json text eol=lf
+/site/voice/**/*.json text eol=lf

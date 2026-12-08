@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.87: shin/sin dots and shuruq / vav for the local voice (speech only – the displayed text is not changed).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import { SHIN_VAV_LEX } from '../site/js/shin-vav-lex.js';
 import { audit, auditAfter } from '../tools/shin-vav-audit.mjs';
 import { dataHash } from '../tools/data-version.mjs';
 
-const root = new URL('../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../', import.meta.url));
 const data = JSON.parse(fs.readFileSync(root + 'site/voice/stress-he.json'));
 const letters = w => w.replace(/[^\u05D0-\u05EA]/g, '');
 

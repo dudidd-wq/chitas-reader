@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +7,7 @@ import { accentWords, stressFromAccents, accentStressMap, stressKey, textToIPA }
 import { prepareForTTS, vowelHeadword } from '../site/js/tts-prep.js';
 import { expandRashiContext, alignRashiTokens } from '../tools/rashi-context.mjs';
 import { fixNiqqud } from '../site/js/niqqud.js';
-const ROOT = new URL('../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const D = JSON.parse(fs.readFileSync(ROOT + 'site/voice/stress-he.json'));
 const t = (raw, text = prepareForTTS(raw)) => { const trace = []; textToIPA(text, { data: D, accents: raw, trace }); return trace; };
 test('1.0.78: maqaf-secondary marks do not override the lexical stress of הללו', () => {

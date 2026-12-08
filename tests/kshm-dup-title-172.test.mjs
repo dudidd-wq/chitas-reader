@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // 1.0.72: bedtime Shema — "אנא בכח" title shown once, as a heading (not read aloud); the smaller note removed
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +14,7 @@ test('אנא בכח appears once, as a heading', async () => {
 import { dupTitleDrops } from '../site/js/texts.js';
 import fs from 'node:fs';
 test('heading-echo notes dropped site-wide (47), real repeats untouched', () => {
-  const d = new URL('../site/data/siddur/', import.meta.url).pathname; let c = 0;
+  const d = fileURLToPath(new URL('../site/data/siddur/', import.meta.url)); let c = 0;
   for (const b of fs.readdirSync(d)) { if (!fs.statSync(d + b).isDirectory()) continue;
     for (const f of fs.readdirSync(d + b)) { const r = JSON.parse(fs.readFileSync(d + b + '/' + f)).b;
       for (const i of dupTitleDrops(r, b, +f.split('.')[0])) { c++; assert.equal(r[i][0], 'n'); } } }
