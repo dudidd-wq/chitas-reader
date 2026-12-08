@@ -1829,7 +1829,7 @@ function smartBarHtml() {
   const day = `יום ${SS_DOW[s.dow]} ${s.hd.renderGematriya(true)}`;
   const parts = (s.dayHe || []).filter(Boolean);
   let extra = '';
-  if (s.seam && R.sidMode !== 'pick' && s.kind !== 'meal') {
+  if (s.seam && R.sidMode !== 'pick' && s.kind === 'time') { // fixed-service sections already know their prayer
     const what = s.m === 7 ? 'היום מתחילים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).' : 'היום מפסיקים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).';
     extra += `<p class="ss-seam">${what} באיזו תפילה אתה? ${['shacharit', 'musaf', 'mincha', 'maariv'].map(k => `<button type="button" class="chip${s.service === k ? ' on' : ''}" data-ss-svc="${k}" aria-pressed="${s.service === k}">${SERVICE_HE[k]}</button>`).join(' ')}</p>`;
   }

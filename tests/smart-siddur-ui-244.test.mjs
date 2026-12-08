@@ -48,7 +48,7 @@ test('1.0.244: Thursday Mincha shows Tachanun; "show all" and a chosen day from 
 });
 
 test('1.0.244: Shemini Atzeret asks which prayer; Birkat haMazon after a Shabbat meal offers the meal-start choice', async () => {
-  const p = await open('2026-10-03T09:00:00+03:00', '#/s/shacharit/3');
+  const p = await open('2026-10-03T09:00:00+03:00', '#/s/regalim/5');
   assert.match(await p.locator('#sid-smart .ss-seam').textContent(), /מתחילים לומר/);
   await p.click('#sid-smart [data-ss-svc=musaf]');
   await p.waitForFunction(() => /מוסף/.test(document.querySelector('#sid-smart .ss-main')?.textContent || ''));
