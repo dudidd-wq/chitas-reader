@@ -75,12 +75,13 @@ test('R5 B2: default analyzer and G2P voice every fixed negation, including pref
       assert.notEqual(ipa, textToIPA(raw,{havara}), raw);
     }
   }
-  for (const [raw,want] of [['ושלא','וְשֶׁלֹּא'],['שאינו','שֶׁאֵינוֹ'],['ושאינם','וְשֶׁאֵינָם'],['וכשאין','וְכְּשֶׁאֵין'],['הא-ל','הָאֵ-ל']]) assert.equal(analyze(raw).words[0].niq,want);
+  for (const [raw,want] of [['ושלא','וְשֶׁלֹּא'],['שאינו','שֶׁאֵינוֹ'],['ושאינם','וְשֶׁאֵינָם'],['וכשאין','וְכְּשֶׁאֵין'],['הא-ל','הָאֵל'],['הא־ל','הָאֵל']]) assert.equal(analyze(raw).words[0].niq,want);
   for (const [input,want] of [['יהרג ואל יעבור','וְאַל'],['ואל תאמר','וְאַל'],['ואל תעשה','וְאַל'],['ואל תורתך','וְאֶל'],['ואל אור','וְאֶל'],['ואל אמת','וְאֵל']]) {
     const w = analyze(input,{lex}).words.find(w=>w.orig==='ואל');
     assert.equal(w.niq,want,input);
     assert.match(textToIPA(w.niq), /[aeiou]/);
   }
+  for (const raw of ['הא-ל','הא־ל']) assert.equal(textToIPA(analyze(raw).text), textToIPA('הָאֵל'));
   for (const raw of ['כלא','שאל','מלא']) assert.equal(analyze(raw).words[0].niq, raw);
   assert.equal(analyze('שְׁלֹא').words[0].niq,'שְׁלֹא');
   assert.equal(analyze('שלא',{edits:new Map([[0,'שְׁלֹא']])}).words[0].niq,'שְׁלֹא');

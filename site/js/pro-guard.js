@@ -132,7 +132,7 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
     const result = safeNegationNiqqud('אל', bare(niq), src, {next, lex:bare(lex), rightForms, following, previous, beforePrevious});
     return { niq: 'וְ' + result.niq, src: result.src };
   }
-  if (sk === 'האל' || /^הא[-־]ל$/.test(orig)) return { niq: orig.includes('-') ? 'הָאֵ-ל' : orig.includes('־') ? 'הָאֵ־ל' : 'הָאֵל', src: 'rules' };
+  if (sk === 'האל' || /^הא[-־]ל$/.test(orig)) return { niq: 'הָאֵל', src: 'rules' }; // spelling separator must not make G2P spell ל as לָמֶד
   const allowed = SAFE_NEG_FORMS[sk];
   if (!allowed) return { niq, src };
   // Recognized negative commands take precedence over left-context or model predictions.
