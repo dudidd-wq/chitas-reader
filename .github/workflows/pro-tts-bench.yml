@@ -24,7 +24,7 @@ jobs:
         run: mkdir -p /tmp/ortw && cd /tmp/ortw && npm init -y >/dev/null && npm i onnxruntime-web@1.31.1 --no-audit --no-fund
       - name: cpu info
         run: lscpu | head -20; nproc; free -m
-      - name: bench round 2 (levers: no-CFG vector estimator, 2-worker pipeline)
+      - name: bench round 2 - no-CFG vector estimator and 2-worker pipeline
         run: |
           mkdir -p out
           P=site/voice/pro/v3.0.1-q1
