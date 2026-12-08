@@ -1815,7 +1815,8 @@ const SS_DOW = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי'
 function smartBarHtml() {
   if (prefs.smartSiddur === false) return `<div class="sid-smart off" id="sid-smart"><span class="ss-main">סידור חכם כבוי – כל החלופות וההוספות מוצגות.</span> <button type="button" class="linkbtn" data-ss="on">הפעלה</button></div>`;
   const [bk, sn] = (R.sid || '').split('/');
-  const s = R.sidMode === 'all' ? null : sidState(bk, Number(sn) || 1);
+  // a whole-book view: the bar describes the book's main clock-dependent section (not regalim/1 eruv = eve, kabbalat/1 = Mincha)
+  const s = R.sidMode === 'all' ? null : sidState(bk, Number(sn) || ({ regalim: 5, kabbalat: 2 }[bk] || 1));
   const panel = `<div class="ss-panel" id="ss-panel" hidden><fieldset><legend>תצוגת הסידור</legend>
     <label class="radio"><input type="radio" name="ss-mode" value="auto" ${!R.sidMode || R.sidMode === 'auto' ? 'checked' : ''}>אוטומטי – לפי היום והשעה</label>
     <label class="radio"><input type="radio" name="ss-mode" value="all" ${R.sidMode === 'all' ? 'checked' : ''}>הצג הכול</label>
@@ -1828,7 +1829,7 @@ function smartBarHtml() {
   const day = `יום ${SS_DOW[s.dow]} ${s.hd.renderGematriya(true)}`;
   const parts = (s.dayHe || []).filter(Boolean);
   let extra = '';
-  if (s.seam && R.sidMode !== 'pick') {
+  if (s.seam && R.sidMode !== 'pick' && s.kind !== 'meal') {
     const what = s.m === 7 ? 'היום מתחילים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).' : 'היום מפסיקים לומר ״משיב הרוח ומוריד הגשם״ (במוסף).';
     extra += `<p class="ss-seam">${what} באיזו תפילה אתה? ${['shacharit', 'musaf', 'mincha', 'maariv'].map(k => `<button type="button" class="chip${s.service === k ? ' on' : ''}" data-ss-svc="${k}" aria-pressed="${s.service === k}">${SERVICE_HE[k]}</button>`).join(' ')}</p>`;
   }

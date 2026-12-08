@@ -306,3 +306,17 @@ test('1.0.244 review r2 regressions: Sukkot Musaf per day, Birkat haChodesh, fes
   assert.ok((await h(17)).some(b => b.fold && /תִּתְּנֵנוּ/.test(b.foldLabel)));
   assert.ok(!(await h(21)).some(b => b.fold));
 });
+
+test('1.0.244 review r3 regressions: Vihi Noam before Chol haMoed, Purim Meshulash Torah reading, seam choice keeps Musaf', async () => {
+  const { prayerState } = await import('../site/js/tefila-state.js');
+  const ms = dayState({ hd: new HDate(new Date(2026, 8, 27)), service: "maariv", il: true }); // Motzaei Shabbat 16 Tishrei 5787, Israel
+  assert.equal(ms.motzaeiShabbat, true); assert.equal(ms.vayehiNoam, false);
+  const doc = await buildSiddurDoc('maariv', 3, { smart: ms });
+  assert.ok(doc.blocks.some(b => b.fold && b.type === 'p' && /וִיהִי נֹעַם/.test(b.text)));
+  const fri = dayState({ hd: new HDate(14, months.ADAR_I, 5785), service: 'shacharit', il: true, jerusalem: true });
+  assert.equal(fri.torahWeekday, true);
+  // 15 Nisan, the reader picks Shacharit: Musaf still Musaf (tal), Shacharit gets geshem
+  const now = new Date(2027, 3, 22, 9, 0);
+  assert.equal(prayerState({ now, il: true, book: 'regalim', n: 7, override: { service: 'shacharit' } }).geshem, false);
+  assert.equal(prayerState({ now, il: true, book: 'regalim', n: 5, override: { service: 'shacharit' } }).service, 'shacharit');
+});

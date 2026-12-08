@@ -117,7 +117,7 @@ export function dayState({ hd, service = 'shacharit', il = true, jerusalem = fal
   const motzaeiShabbat = service === 'maariv' && prev.getDay() === 6;
   const havdalahAmidah = service === 'maariv' && (prev.getDay() === 6 || prevYt) && !shabbat && !ytAny;
   let ytInWeek = false;
-  if (dow === 0) for (let k = 0, x = hd; k < 6; k++, x = x.next()) if (has(x, il, flags.CHAG) || (x.getMonth() === months.TISHREI && x.getDate() === 10)) ytInWeek = true;
+  if (dow === 0) for (let k = 0, x = hd; k < 6; k++, x = x.next()) if (has(x, il, flags.CHAG | flags.CHOL_HAMOED) || (x.getMonth() === months.TISHREI && x.getDate() === 10)) ytInWeek = true;
   const vayehiNoam = motzaeiShabbat && !ytInWeek && !tishaBav && !purim;
   // Hallel (rows 29–30)
   const fullPesach = m === months.NISAN && (d === 15 || (!il && d === 16));
@@ -144,7 +144,8 @@ export function dayState({ hd, service = 'shacharit', il = true, jerusalem = fal
     mizmorLetoda: !(shabbat || ytAny || erevPesach || chmPesach || erevYK),
     shabbatFestive: shabbat && (yt || cholHamoed || rh || yk),       // Kabbalat Shabbat from Psalm 29, "בשמחה"
     ytWeekday: (yt || rh) && !shabbat,
-    torahWeekday: monThu || rc || !!chanukah || fast || cholHamoed || purim,
+    // Purim Meshulash in Jerusalem: the Purim reading is on Friday 14 Adar (SA 688:6)
+    torahWeekday: monThu || rc || !!chanukah || fast || cholHamoed || purim || (jerusalem && m === adar && d === 14 && dow === 5),
     hoshanot: sukkot && !shabbat, hoshanaDay: sukkot ? d - 14 : 0,
     chanukahFirst: chanukah === 1,
   };
@@ -180,7 +181,7 @@ export function describeDay(s) {
   else if (s.sheminiAtzeret) parts.push(s.simchatTorah ? (s.il ? 'שמיני עצרת – שמחת תורה' : 'שמחת תורה') : 'שמיני עצרת');
   else if (s.shavuot) parts.push('שבועות');
   if (s.rc) parts.push('ראש חודש');
-  if (s.chanukah) parts.push(`חנוכה (נר ${'אבגדהוזח'[s.chanukah - 1]}׳)`);
+  if (s.chanukah) parts.push(`חנוכה (${s.service === 'maariv' ? 'נר' : 'יום'} ${'אבגדהוזח'[s.chanukah - 1]}׳)`);
   if (s.purim) parts.push(s.jerusalem ? 'שושן פורים (ירושלים)' : 'פורים');
   if (s.tishaBav) parts.push('תשעה באב'); else if (s.fast) parts.push('תענית ציבור');
   if (s.ayt && !s.rh && !s.yk) parts.push('עשרת ימי תשובה');
@@ -198,7 +199,8 @@ export function prayerState({ now = new Date(), times = {}, il = true, jerusalem
     hd = civilHd(override.iso); service = override.service || (kind === 'eve' ? 'maariv' : kind === 'time' ? 'shacharit' : kind); auto = false;
   } else {
     ({ hd, service } = prayerDay(now, times, kind));
-    if (override?.service) { service = override.service; auto = false; }
+    // the seam choice only re-times clock-dependent sections; Musaf/Mincha/Maariv sections keep their own service
+    if (override?.service && kind === 'time') { service = override.service; auto = false; }
     // Birkat haMazon after tzeit: a meal that began before (Seudah Shlishit into Motzaei Shabbat) keeps that day's
     // additions (Retzei …). Default: began before, until two hours after tzeit; the reader can switch.
     if (kind === 'meal' && times.tzeit && now >= times.tzeit && now < (times.chatzotNight || new Date(+times.tzeit + 6 * 3600e3))) {

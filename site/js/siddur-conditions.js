@@ -52,7 +52,7 @@ export const SIDDUR_CONDITIONS = {
   'shacharit/3': [
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], aneinuChazan: [46, 47], tal: 53, yv: [77, 85], yvDays: [[79, 80], [81, 82], [83, 84]],
       ah: [91, 96], ahCh: [93, 94], ahPu: [95, 96], vechtov: [98, 99], sefer: [109, 110] }),
-    mishpat(64),
+    mishpat(64), { r: [61, 61], w: 'false', h: 1 }, { r: [63, 63], w: 'false', h: 1 }, // r3: substitution applied in the row
   ],
   'shacharit/4': [
     { r: [1, 45], ...TACH },
@@ -77,7 +77,7 @@ export const SIDDUR_CONDITIONS = {
   'mincha/2': [
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], tal: 51, nachem: [69, 70], aneinu: [76, 77], yv: [81, 89], yvDays: [[83, 84], [85, 86], [87, 88]],
       ah: [94, 99], ahCh: [96, 97], ahPu: [98, 99], vechtov: [101, 102], bkFast: [105, 109], sefer: [112, 113] }),
-    mishpat(62),
+    mishpat(62), { r: [59, 59], w: 'false', h: 1 }, { r: [61, 61], w: 'false', h: 1 },
   ],
   'mincha/3': [
     { r: [1, 18], ...TACH },
@@ -88,10 +88,10 @@ export const SIDDUR_CONDITIONS = {
   'maariv/3': [
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], havdala: [24, 25], tal: 39, yv: [63, 71], yvDays: [[65, 66], [67, 68], [69, 70]],
       ah: [76, 81], ahCh: [78, 79], ahPu: [80, 81], vechtov: [83, 84], sefer: [89, 90] }),
-    mishpat(50),
+    mishpat(50), { r: [47, 47], w: 'false', h: 1 }, { r: [49, 49], w: 'false', h: 1 },
     { r: [102, 111], w: 'motzaeiShabbat', l: 'וִיהִי נֹעַם וְאַתָּה קָדוֹשׁ (מוצאי שבת)', y: 'מוצאי שבת' },
     { r: [107, 109], w: 'vayehiNoam', l: 'וִיהִי נֹעַם, יֹשֵׁב בְּסֵתֶר' },
-    { note: 107, w: 'motzaeiShabbat && ytInWeek', t: 'השבוע חל יום טוב – אין אומרים ״ויהי נועם״ ו״יושב בסתר״; ממשיכים ב״ואתה קדוש״.' },
+    { note: 107, w: 'motzaeiShabbat && ytInWeek', t: 'השבוע חל יום טוב או חול המועד – אין אומרים ״ויהי נועם״ ו״יושב בסתר״; ממשיכים ב״ואתה קדוש״.' },
     { note: 102, w: 'motzaeiShabbat && (purim || tishaBav)', t: 'הלילה אומרים ״ואתה קדוש״ אחרי קריאת המגילה / איכה.' },
     { note: 122, w: 'omer > 0', t: 'הלילה סופרים כאן ספירת העומר – ראו ״ספירת העומר״.' },
   ],
@@ -230,6 +230,7 @@ export const SIDDUR_CONDITIONS = {
     { r: [7, 11], w: '!(tachanun && !(shabbat || ytAny))', l: 'שִׁיר הַמַּעֲלוֹת (שבת, יום טוב וימים שאין אומרים בהם תחנון)' },
     { r: [56, 61], w: 'alHanisim', l: 'עַל הַנִּסִּים', y: 'חנוכה / פורים' }, { r: [58, 59], w: 'chanukah', h: 1 }, { r: [60, 61], w: 'purim', h: 1 },
     { r: [72, 73], w: 'shabbat', l: 'רְצֵה וְהַחֲלִיצֵנוּ', y: 'שבת' },
+    { note: 74, w: 'yk', t: 'חולה שאוכל ביום הכיפורים אומר ״יַעֲלֶה וְיָבֹא״ ובו ״יוֹם הַכִּפֻּרִים הַזֶּה״ (שו״ע או״ח תריח, י) – אינו בסידור זה.' }, // r3
     { r: [74, 92], w: 'rc || ytAny || cholHamoed', l: 'יַעֲלֶה וְיָבֹא', y: 'ראש חודש / יום טוב / חול המועד' },
     { r: [76, 77], w: 'yaalehDay==rc', h: 1 }, { r: [78, 79], w: 'yaalehDay==pesach', h: 1 }, { r: [80, 81], w: 'yaalehDay==sukkot', h: 1 },
     { r: [82, 83], w: 'yaalehDay==rh', h: 1 }, { r: [84, 85], w: 'yaalehDay==shavuot', h: 1 }, { r: [86, 87], w: 'yaalehDay==shmini', h: 1 },
