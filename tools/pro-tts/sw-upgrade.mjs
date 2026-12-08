@@ -22,6 +22,7 @@ function findChrome() {
     process.env.CHROME, process.env.CHROME_PATH, process.env.EDGE_PATH,
     '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   ].filter(Boolean);
   for (const p of candidates) { try { if (fs.existsSync(p)) return p; } catch { /* next */ } }
@@ -137,6 +138,7 @@ try {
   await p.evaluate(async () => {
     await (await caches.open('pro-state')).put('coi-device', new Response('1'));
     navigator.serviceWorker.controller.postMessage({ type: 'coi-device' });
+    await new Promise(r => setTimeout(r, 100));
   });
   seenHeaders.clear();
   await p.reload();

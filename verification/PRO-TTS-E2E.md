@@ -22,7 +22,11 @@ on-device self-test; S24 remains a human gate.
 | Existing suite + new tests | `npm test` 973/973 after the rebase on main 1.0.244 |
 | voc-lex holdout (3,000 passages, 55,561 words) | precision 0.935, hit rate 0.385 |
 
-TODO: **E2E-RERUN-PENDING** – the box must re-run E2E (including t3/t6 through `ProSpeaker` / `pro-guard.js`, pre-pass Phonikud mode, and `npm run sw-upgrade`) after round 2 fixes.
+**Round 3 in-repo verification (`2026-12-08`, Windows headless Chrome):**
+- `tests/pro-voice.test.mjs`: `46/46` passed.
+- `tests/pro-corpus-e2e.test.mjs`: `2/2` passed — (1) full corpus scan across all 15 non-gemara `site/data/` directories plus `gemara` sample: 0 `ipaGuard` hits (Israeli + Chabad havara, incl. `יְהָבִי`), 0 unexpected `gereshGuard` hits (with closing-quote fix for `בְּלִבִּי'"` and exact 8-token `tts-prep` fused-prefix set), 0 false-positive `divineGuard` hits (only 37 genuine un-substituted Name occurrences across `torah`/`tanya`/`rambam`/`sbiur`/`siddur`, 0 in all 10 other dirs); (2) Playwright real-app Chumash playback with real `blue-worker.js` + `pro-guard.js` + `g2p.js` (ONNX `createBlue` session stubbed offline): unique queue index per chunk, 0 duplicate consecutive segments, `guarded === 0`, direct worker t3 (`שְׁמַע יְהֹוָה`) & t6 (`בָּרוּךְ ה'`) -> `haʃˈem`, B2 words `guarded === 0`, B1 `#pa-read` clean second-sentence voicing.
+- `npm run sw-upgrade` (`tools/pro-tts/sw-upgrade.mjs`, Chrome): `ok: true`, `newVer: "1.0.247"`, COI headers active with marker & offline reload passes, non-opted headers unchanged & no `'pro-state'` cache created, K12 median `old=890.82ms`, `new=838.74ms` (`ratio: 0.942`).
+- Pending box-side (`E2E-BOX-WHISPER-PENDING`): external `e2e/` (`e2e/run.mjs`, `e2e/ph.mjs`, `e2e/ui.mjs`, `e2e/asr.py` with `ivrit-ai/whisper-large-v3-turbo` and real downloaded ONNX pack) is outside `repo/` and remains to be re-run on the Linux review box.
 
 Bugs found by these runs and fixed before review: ORT bundle stored with a non-JS MIME type (module import failed under
 COI); 308 MB `Cache.put` from an in-memory Blob failing; RTF measured on wall time (queue wait); swap deadlock behind

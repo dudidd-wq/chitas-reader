@@ -6,19 +6,22 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { CUT_KINDS, SRC, niqqudLevel, mergeNiqqud, materVariants, projectMatres, vocLexLookup, isNegation, isDivine, isNasmach, boundaryOK, approvedPrefix, chooseCut, completePunct, scriptPass, analyze, splitChunk, estSec, stripNiqqud, phonikudInput, alignPhonikud, needsPhonikud, carryPrimary, isLocked } from '../site/js/analyzer.js';
+import { CUT_KINDS, SRC, niqqudLevel, mergeNiqqud, materVariants, projectMatres, vocLexLookup, isNegation, isDivine, isNasmach, boundaryOK, approvedPrefix, chooseCut, completePunct, scriptPass, analyze, splitChunk, estSec, stripNiqqud, phonikudInput, alignPhonikud, needsPhonikud, carryPrimary, isLocked, skel } from '../site/js/analyzer.js';
 import { runtimeCheck, isCrash, crashState, sentinelOpen, sentinelWrite, SENTINEL_KEY, CRASH_KEY, Governor, isLowMem, isIOS } from '../site/js/pro-checks.js';
 import { divineGuard, ipaGuard, gereshGuard, safeNegationNiqqud } from '../site/js/pro-guard.js';
 import { Sha256 } from '../site/js/pro-sha256.js';
 import { encodePhonikud, decodePhonikud, chunkForPhonikud, NIKUD_CLASSES, CHUNK_TOKENS } from '../site/js/phonikud-core.js';
 import { encodeIPA } from '../site/js/blue-core.js';
+import { textToIPA } from '../site/js/g2p.js';
 import { ssml, regionOK, azureHost, allowed, parseWav, azureSynth, AZURE_VOICES, addUsage, MONTHLY_CAP, MAX_REQUEST_CHARS } from '../site/js/cloud-core.js';
-import { capPieces } from '../site/js/cloud.js';
-import { sanitizeFlags, refreshFlags, handleUnlock, proVisible, safeMode, savedFlags, coiStartup, clearCoiMarker, proPhonikudPrepass, setProPhonikudPrepass, UNLOCK_HASH, DEFAULT_FLAGS } from '../site/js/flags.js';
+import { reserveCloudUsage } from '../site/js/cloud-worker.js';
+import { capPieces, CloudSpeaker } from '../site/js/cloud.js';
+import { PiperSpeaker } from '../site/js/piper.js';
+import { sanitizeFlags, refreshFlags, handleUnlock, proVisible, safeMode, savedFlags, coiStartup, clearCoiMarker, proPhonikudPrepass, setProPhonikudPrepass, isChromium, UNLOCK_HASH, DEFAULT_FLAGS } from '../site/js/flags.js';
 import { PRO_PACK, VOCLEX, PHONIKUD_MODEL } from '../site/js/pro-files.js';
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { proSettingsHtml } = await import('../site/js/pro-ui.js');
-const { mimeOf, ProSpeaker, swapPlan, runPhonikud, selfTestValid, proReady, workerCrashes, SERIAL_SWAP, getBlue, terminateBlue, blueAlive, repointPiece } = await import('../site/js/pro-voice.js');
+const { proSettingsHtml, bindProSettings } = await import('../site/js/pro-ui.js');
+const { mimeOf, ProSpeaker, swapPlan, runPhonikud, runSelfTest, selfTestValid, proReady, workerCrashes, SERIAL_SWAP, PREPASS_MAX_CHARS, getBlue, terminateBlue, blueAlive, repointPiece } = await import('../site/js/pro-voice.js');
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const hasVoicePack = fs.existsSync(path.join(root, 'site/voice/pro/voclex.json'));
@@ -707,9 +710,320 @@ test('pro-ui settings HTML: pre-pass checkbox, threat model note, honest stress 
     () => proSettingsHtml({ ttsEngine: 'web' })
   );
   assert.match(html, /id="pro-ph-prepass"[^>]*>.*שפר ניקוד לפני הקראה \(לא בזמן אמת\)/s);
+  assert.match(html, /עד 3,000 תווים/);
   assert.match(html, /XSS/);
   assert.match(html, /OpenRAIL-M/);
   assert.match(html, /הפרדת הומוגרפים לפי הקשר/);
   const sw = fs.readFileSync(path.join(root, 'site/sw.js'), 'utf8');
   assert.match(sw, /'js\/pro-guard\.js'/);
+});
+
+// ---------------- Round 3 regression tests ----------------
+test('R3 B1: paste-and-read edits & LOCKED substitutes never bleed across sentences; analyze checks edit skeleton and offset', () => {
+  const paste = 'ברוך השם שעזרני. אמר משה לעם.';
+  const ana1 = analyze(paste);
+  assert.equal(ana1.words[1].src, SRC.EDIT);
+  assert.equal(ana1.words[1].niq, 'הַשֵּׁם');
+  // Simulate user editing word 4 ('משה' -> 'מֹשֶׁה') keyed by (offset, skel), then feeding ana.text to ProSpeaker.load without edits
+  const w4 = ana1.words[4];
+  const edits = new Map([[`${w4.offset}:${skel(w4.orig)}`, 'מֹשֶׁה']]);
+  const ana2 = analyze(paste, { edits });
+  assert.equal(ana2.words[4].niq, 'מֹשֶׁה');
+  assert.equal(ana2.words[4].src, SRC.EDIT);
+
+  const s = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError() {} });
+  s.load([{ parts: [ana2.text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))], primaryParts: [false] }], { rate: 1, proVoice: 'daniel', phonikud: false, personal: true }, { title: 'paste' });
+  const joined = s.queue.map(q => q.text).join(' ');
+  assert.match(joined, /בָּ?רוּךְ הַשֵּׁם|ברוך הַשֵּׁם/);
+  assert.match(joined, /אמר מֹשֶׁה לעם/);
+  assert.doesNotMatch(joined, /אמר הַשֵּׁם לעם/);
+
+  // Direct analyze() with mismatched skeleton edit drops and logs it in conflicts
+  const mis = analyze('אמר משה לעם.', { edits: new Map([[1, 'הַשֵּׁם']]) });
+  assert.equal(mis.words[1].niq, 'משה');
+  assert.ok(mis.conflicts.some(c => c.reason === 'edit-mismatch' && c.k === 1));
+
+  // Offset+skel key does not shift when text changes before the edited word
+  const shifted = analyze('נוסף ' + paste, { edits });
+  assert.equal(shifted.words[5].niq, 'משה');
+
+  // Numerals expanding to multiple words before an edited word in paste mode do not shift the edit (Gemini m5)
+  const pasteNum = 'פרק י"ב. ברוך השם שעזרני. אמר משה לעם.';
+  const anaNum0 = analyze(pasteNum);
+  const wNum = anaNum0.words.find(w => w.orig === 'משה');
+  const anaNum = analyze(pasteNum, { edits: new Map([[`${wNum.offset}:${skel(wNum.orig)}`, 'מֹשֶׁה']]) });
+  const sNum = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError() {} });
+  sNum.load([{ parts: [anaNum.text], primaryParts: [false] }], { rate: 1, proVoice: 'daniel', phonikud: false, personal: true }, { title: 'paste-num' });
+  const joinedNum = sNum.queue.map(q => q.text).join(' ');
+  assert.match(joinedNum, /פרק שְׁתֵּים עֶשְׂרֵה/);
+  assert.match(joinedNum, /אמר מֹשֶׁה לעם/);
+});
+
+test('R3 B2: ipaGuard catches Tetragrammaton IPA shapes (Israeli + Chabad) and has 0 false positives on common יב/יו/יָוָן words', () => {
+  for (const h of ['israeli', 'chabad']) {
+    for (const name of ['יְהֹוָה', 'יְהוָה', 'יֱהֹוִה', 'יְהוִה']) {
+      const ipa = textToIPA(name, { havara: h });
+      assert.equal(ipaGuard(ipa), true, `${h} ${name} -> ${ipa}`);
+    }
+    for (const ok of ['יְבָרֶכְךָ', 'מַלְכוּת יָוָן', 'יֶבֶשׁ', 'יוֹבָב', 'יוֹבֵל', 'יְבָרֵךְ', 'יְבָרְכוּ', 'יְבָמָה', 'יְבַקֵּשׁ', 'יֵבָנֶה', 'יְהוּדָה', 'יִהְיֶה', 'יְהָבִי']) {
+      const ipa = textToIPA(ok, { havara: h });
+      assert.equal(ipaGuard(ipa), false, `${h} ${ok} -> ${ipa}`);
+    }
+  }
+  assert.equal(ipaGuard('ʃema jehova ʔeχad'), true);
+  assert.equal(ipaGuard('jəhova'), true);
+  assert.equal(ipaGuard('jahve'), true);
+});
+
+test('R3 B3: divineGuard enforces right boundaries, context exclusions for ה׳, and valid יי prefixes/niqqud', () => {
+  for (const safe of ["יום ה' פרשת וישב", "פרק ה'", "ה' טבת", 'ה\'תשפ"ז', "ה' תשפ\"ז", "פרקים ה', ו'", 'וְיַיִן יְשַׂמַּח', 'בַּבָּקָר וּבַצֹּאן וּבַיַּיִן', 'קוֹל בִּכְיִי', 'אַתְּ הֲיִי לְאַלְפֵי רְבָבָה', 'וויי', "הוי\"ה", "יְיֵדָע", "הַ'נשיא'"]) {
+    const g = divineGuard(safe);
+    assert.equal(g.guarded, 0, safe + ' -> ' + g.text);
+    assert.equal(g.text, safe);
+  }
+  for (const name of ["ה' צבאות", "שמע ה' קולי", "בַּה׳", "לַה׳", 'שֶׁ"ה\' יִמְלֹךְ', "הַלְה' תִּגְמְלוּ", 'מִלַּיהֹוָה', "מצות יי':סליק", 'ב"יְהֹוָה"', 'ו״וה׳ יַגִּיהַּ', `"וּקְרָא בִשְׁמָא דַּה'"`, 'שֶׁ"מֵּה\' יָצָא']) {
+    const g = divineGuard(name);
+    assert.equal(g.guarded, 1, name);
+    assert.match(g.text, /הַשֵּׁם/);
+  }
+});
+
+test('R3 G1/G2/M2/G3: textToIPA->gereshGuard catches וְד׳, analyze(lex) keeps K14 ?, safeNegationNiqqud preserves voclex אֵל & jussive אַל', () => {
+  const tr1 = [];
+  textToIPA("וְד'", { trace: tr1 });
+  assert.equal(gereshGuard(tr1).ok, false);
+  const tr2 = [];
+  textToIPA("וְ\"ד'", { trace: tr2 });
+  assert.equal(gereshGuard(tr2).ok, false);
+  for (const ok of ["ג'וּרְג'", "לַעְשֵׂר'", "'לחיות", "הֵא'", "מ'הָאַט", "תְּרִיבֵהוּ'", "אֵל'", 'בְּלִבִּי\'"']) {
+    const tr = [];
+    textToIPA(ok, { trace: tr });
+    assert.equal(gereshGuard(tr).ok, true, ok);
+  }
+
+  // K14 '?' preserved when voclex points an unpointed interrogative sentence
+  const lexQ = { uni: { מדוע: 'מַדּוּעַ', לא: 'לֹא', נשרף: 'נִשְׂרַף', הסנה: 'הַסְּנֶה' }, bi: {}, tri: {} };
+  const aq = analyze('מדוע לא נשרף הסנה', { lex: lexQ });
+  assert.equal(aq.text.endsWith('?'), true, aq.text);
+  const aqPointed = analyze('מַדּוּעַ לֹא נִשְׂרַף הַסְּנֶה', { lex: lexQ });
+  assert.equal(aqPointed.text.endsWith('?'), false, aqPointed.text);
+
+  // safeNegationNiqqud: voclex אֵל preserved; jussive context defaults to אַל, non-jussive to אֶל
+  const lexEl = { uni: { מי: 'מִי' }, bi: { 'מי אל': 'אֵל' }, tri: {} };
+  assert.equal(analyze('מי אל', { lex: lexEl }).words[1].niq, 'אֵל');
+  assert.equal(analyze('אל תירא', { phonikud: new Map([[0, 'אֵל']]) }).words[0].niq, 'אַל');
+  assert.equal(analyze('אל תעשה', { phonikud: new Map([[0, 'אֶל']]) }).words[0].niq, 'אַל');
+  assert.equal(analyze('אל משה', { phonikud: new Map([[0, 'אֵל']]) }).words[0].niq, 'אֶל');
+  assert.equal(analyze('אל תירא').words[0].niq, 'אַל');
+  assert.equal(analyze('אל משה').words[0].niq, 'אֶל');
+});
+
+test('R3 M1/M3/G4/m1/m3: in-session 2-crash cap stops even with Piper, prepass abort+3000-char cap, setVoice serial, runSelfTest busy, suspect halves acc', async () => {
+  const ls = mem();
+  const created = [];
+  const audioTone = (n = 4410) => Float32Array.from({ length: n }, (_, i) => Math.sin(i / 5) * 0.2);
+  class FakeAudioContext {
+    constructor() { this.state = 'running'; this.destination = {}; }
+    resume() { return Promise.resolve(); }
+    createBuffer(ch, len, sr) { return { len, sr, ch, copyToChannel() {}, getChannelData: () => new Float32Array(len) }; }
+    createBufferSource() { return { buffer: null, onended: null, connect() {}, start() { setTimeout(() => this.onended?.(), 5); }, stop() {} }; }
+  }
+  let phSentences = null, phTerminated = 0, blueInits = 0, crashBlueNow = false;
+  const sentBodies = [];
+  class FakeWorker {
+    constructor(url) { this.url = String(url); this.onmessage = null; this.onerror = null; created.push(this.url); }
+    postMessage(m) {
+      queueMicrotask(() => {
+        if (this.terminated) return;
+        if (this.url.includes('phonikud-worker')) {
+          if (m.type === 'init') {
+            if (globalThis.__hangPhR3) return;
+            this.onmessage?.({ data: { type: 'ready', ms: 5, threads: 2 } });
+          } else if (m.type === 'run') {
+            phSentences = (phSentences || []).concat(m.sentences);
+            this.onmessage?.({ data: { type: 'result', id: m.id, out: m.sentences, ms: 5 } });
+          }
+        } else if (this.url.includes('piper-worker')) {
+          if (m.type === 'init') this.onmessage?.({ data: { type: 'ready', ms: 5 } });
+          else if (m.type === 'synth') this.onmessage?.({ data: { type: 'audio', id: m.id, audio: audioTone(4410), sampleRate: 22050, ipa: 'x', ms: 5 } });
+        } else {
+          if (m.type === 'init') { blueInits++; this.onmessage?.({ data: { type: 'ready', ms: 5, threads: 1, coi: false } }); }
+          else if (m.type === 'synth') {
+            sentBodies.push(m);
+            if (crashBlueNow) { this.onerror?.({ message: 'oom' }); return; }
+            this.onmessage?.({ data: { type: 'audio', id: m.id, audio: audioTone(4410), sampleRate: 44100, ipa: 'ʃalom', ms: 5, suspect: false, unknown: [] } });
+          }
+        }
+      });
+    }
+    terminate() { this.terminated = true; if (this.url.includes('phonikud-worker')) phTerminated++; }
+  }
+  const fakeCaches = {
+    open: async () => ({ match: async () => new Response('{}'), keys: async () => [], delete: async () => {} }),
+    has: async () => false,
+  };
+
+  await withGlobals({ localStorage: ls, Worker: FakeWorker, AudioContext: FakeAudioContext, caches: fakeCaches, document: { baseURI: 'https://x/' }, __ttsPauseScale: 0 }, async () => {
+    const waitUntil = async (fn, ms = 2000) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await new Promise(r => setTimeout(r, 10)); };
+    PiperSpeaker.ac = null;
+    // 1. M1: with Piper installed, 1st BlueV3 crash falls back to Piper for chunk 0, 2nd crash stops session with pro-crashed (no 3rd BlueV3 load)
+    workerCrashes.n = 0; terminateBlue('released'); blueInits = 0; crashBlueNow = true;
+    const errs = [];
+    const s = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError: c => errs.push(c) });
+    s.load([{ parts: ['שלום עולם.'] }, { parts: ['דבר טוב.'] }, { parts: ['עוד משפט.'] }], { rate: 1, proVoice: 'daniel', phonikud: false });
+    s.play();
+    await waitUntil(() => errs.length >= 1);
+    assert.equal(workerCrashes.n, 2);
+    assert.equal(blueInits, 2, 'must not spawn a 3rd BlueV3 worker after 2 crashes');
+    assert.deepEqual(errs, ['pro-crashed']);
+    assert.equal(s.fallbacks, 1);
+    s.stop(true); crashBlueNow = false; workerCrashes.n = 0;
+
+    // 2. G4: setVoice respects SERIAL_SWAP === false
+    s.load([{ parts: ['שלום'] }], { rate: 1, proVoice: 'daniel', phonikud: true });
+    s.setVoice('jonathan');
+    assert.equal(s.gov.serial, false);
+
+    // 3. m3: suspectChunk halves receive per-half pieceAcc (when Piper is unavailable)
+    sentBodies.length = 0;
+    const origFb = s.piperFallback;
+    s.piperFallback = async () => null;
+    const halfRes = await s.suspectChunk(
+      { text: 'אחד שניים שלושה ארבעה', acc: { primary: 'אחד\u05AB שניים שלושה\u05AB ארבעה' } },
+      { suspect: 'too-short' },
+      async (t, acc) => { sentBodies.push({ t, acc }); return { audio: audioTone(2000), sampleRate: 44100, ipa: t, ms: 5, suspect: false }; }
+    );
+    s.piperFallback = origFb;
+    assert.equal(halfRes.split, true);
+    assert.equal(sentBodies[0].acc.primary, 'אחד\u05AB שניים');
+    assert.equal(sentBodies[1].acc.primary, 'שלושה\u05AB ארבעה');
+
+    // 4. M3: runPhonikud aborts on AbortSignal and ProSpeaker.pause() cancels pre-pass without loading BlueV3
+    const ac = new AbortController();
+    globalThis.__hangPhR3 = true; phTerminated = 0;
+    const pr = runPhonikud(['שלום'], { signal: ac.signal, timeoutMs: 5000 });
+    setTimeout(() => ac.abort(), 15);
+    await assert.rejects(pr, e => e.code === 'phonikud-aborted');
+    assert.ok(phTerminated >= 1);
+
+    created.length = 0; terminateBlue('released');
+    const spPre = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError() {} });
+    spPre.load([{ parts: ['שלום עולם'] }], { rate: 1, proVoice: 'daniel', phonikud: true, phonikudPrepass: true, settleMs: 0 });
+    spPre.play();
+    await waitUntil(() => created.some(u => u.includes('phonikud-worker')));
+    spPre.pause();
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(created.some(u => u.includes('blue-worker')), false, 'pause during pre-pass must not load BlueV3');
+    globalThis.__hangPhR3 = false;
+
+    // 5. M3: pre-pass caps at PREPASS_MAX_CHARS (3000)
+    phSentences = []; terminateBlue('released');
+    const notices = [];
+    const big = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError() {} });
+    big.onNotice = m => notices.push(m);
+    const seg = 'שלום '.repeat(250); // ~1250 chars per entry -> 4 entries = ~5000 chars
+    big.load([{ parts: [seg] }, { parts: [seg] }, { parts: [seg] }, { parts: [seg] }], { rate: 1, proVoice: 'daniel', phonikud: true, phonikudPrepass: true, settleMs: 0 });
+    big.play();
+    await waitUntil(() => notices.some(n => n.includes('3,000')));
+    assert.ok(phSentences.join('').length <= PREPASS_MAX_CHARS);
+    assert.ok(notices.some(n => n.includes('3,000')));
+
+    // 6. m1: runSelfTest refused while a speaker is playing
+    await assert.rejects(runSelfTest(), e => e.code === 'playing');
+    big.stop(true);
+    PiperSpeaker.ac = null;
+  });
+});
+
+test('R3 m2/G5/G6/L-b: CloudSpeaker empty audio fails cloud-empty, atomic reserveCloudUsage, isChromium, piper-play-failed mapping, bindProSettings resetCrashes & throwing storage, SW ASSETS exist, NOTICE §11', async () => {
+  // CloudSpeaker: empty audio on non-empty text -> cloud-empty (never silent skip)
+  const cloudErrs = [];
+  class FakeCloudWorker {
+    postMessage(m) {
+      queueMicrotask(() => {
+        if (m.type === 'synth') this.onmessage?.({ data: { type: 'audio', id: m.id, audio: new Float32Array(0), sampleRate: 24000 } });
+      });
+    }
+  }
+  const lsCloud = mem();
+  lsCloud.setItem('pro-cloud-optin', JSON.stringify({ v: 'v1-2026-12-08' }));
+  await withGlobals({ localStorage: lsCloud, Worker: FakeCloudWorker, AudioContext: function () { return { state: 'running', resume: async () => {} }; } }, async () => {
+    const cs = new CloudSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError: c => cloudErrs.push(c) });
+    cs.load([{ parts: ['שָׁלוֹם'] }], { rate: 1 });
+    cs.play();
+    for (let k = 0; k < 50 && !cloudErrs.length; k++) await new Promise(r => setTimeout(r, 10));
+    assert.deepEqual(cloudErrs, ['cloud-empty']);
+    cs.fail('piper-play-failed');
+    assert.equal(cloudErrs[1], 'cloud-play-failed');
+  });
+
+  // ProSpeaker maps piper-play-failed -> pro-play-failed
+  const proErrs = [];
+  const ps = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError: c => proErrs.push(c) });
+  ps.fail('piper-play-failed');
+  assert.deepEqual(proErrs, ['pro-play-failed']);
+
+  // cloud-worker atomic reserveCloudUsage: concurrent requests serialize & cap at 450,000
+  const idbMap = new Map([['azure', { key: 'K'.repeat(25), region: 'westeurope' }], ['usage', { month: '2026-12', chars: 448000 }]]);
+  let inTx = false;
+  const fakeGetDb = async () => ({
+    transaction() {
+      if (inTx) throw new Error('concurrent readwrite overlap');
+      inTx = true;
+      const t = {
+        oncomplete: null, onerror: null, onabort: null,
+        abort() { inTx = false; queueMicrotask(() => t.onabort?.()); },
+        objectStore() {
+          return {
+            get(k) { const rq = { result: undefined, onsuccess: null }; queueMicrotask(() => { rq.result = idbMap.get(k); rq.onsuccess?.(); }); return rq; },
+            put(v, k) { idbMap.set(k, v); },
+          };
+        },
+      };
+      setTimeout(() => { if (inTx) { inTx = false; t.oncomplete?.(); } }, 5);
+      return t;
+    },
+  });
+  const now = new Date('2026-12-08T00:00:00Z');
+  await reserveCloudUsage(1500, fakeGetDb, now);
+  assert.equal(idbMap.get('usage').chars, 449500);
+  await assert.rejects(reserveCloudUsage(1000, fakeGetDb, now), e => e.code === 'cap');
+  assert.equal(idbMap.get('usage').chars, 449500);
+
+  // isChromium ignores CriOS
+  assert.equal(isChromium({ userAgent: 'Mozilla/5.0 Chrome/120.0.0.0 Safari/537.36' }), true);
+  assert.equal(isChromium({ userAgent: 'Mozilla/5.0 (iPhone) CriOS/120.0.0.0 Mobile/15E148 Safari/604.1' }), false);
+
+  // bindProSettings AFTER_RELOAD resets crashes & handles throwing storage
+  const throwStorage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() { throw new Error('blocked'); } };
+  await withGlobals({ localStorage: throwStorage, Worker: function () {}, caches: {}, AudioContext: function () {}, document: { baseURI: 'https://x/' }, navigator: { userAgent: 'Chrome/120' } }, async () => {
+    const fakeEl = { isConnected: true, disabled: false, hidden: false, textContent: '', value: 0, addEventListener() {} };
+    const fakeRoot = { querySelector: s => ['#pro-st', '#pro-dl', '#pro-del', '#pro-test', '#pro-prog'].includes(s) ? { ...fakeEl } : null, addEventListener() {} };
+    await bindProSettings(fakeRoot, { prefs: { ttsEngine: 'web' }, setPref() {}, toast() {} });
+  });
+  const crashLs = mem();
+  crashLs.setItem(CRASH_KEY, JSON.stringify([{ ts: Date.now(), stage: 'blue-load', comp: 'pro' }, { ts: Date.now(), stage: 'blue-load', comp: 'pro' }]));
+  crashLs.setItem('pro-selftest-after-reload', '1');
+  await withGlobals({ localStorage: crashLs, Worker: function () {}, caches: {}, AudioContext: function () {}, document: { baseURI: 'https://x/' }, navigator: { userAgent: 'Chrome/120' } }, async () => {
+    const fakeEl = { isConnected: true, disabled: false, hidden: false, textContent: '', value: 0, addEventListener() {} };
+    const fakeRoot = { querySelector: s => ['#pro-st', '#pro-dl', '#pro-del', '#pro-test', '#pro-prog'].includes(s) ? { ...fakeEl } : null, addEventListener() {} };
+    await bindProSettings(fakeRoot, { prefs: { ttsEngine: 'web' }, setPref() {}, toast() {} });
+    await new Promise(r => setTimeout(r, 20));
+    assert.deepEqual(JSON.parse(crashLs.getItem(CRASH_KEY) || '[]'), []);
+  });
+
+  // L-b: every SW ASSETS entry exists on disk
+  const sw = fs.readFileSync(path.join(root, 'site/sw.js'), 'utf8');
+  const m = sw.match(/const ASSETS = \[([\s\S]*?)\];/);
+  assert.ok(m);
+  const assets = [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]);
+  assert.ok(assets.length > 50);
+  for (const a of assets) {
+    const rel = a === './' ? 'index.html' : a;
+    assert.ok(fs.existsSync(path.join(root, 'site', rel)), 'SW ASSETS missing file: ' + a);
+  }
+
+  // NOTICE §11 states derived lexicon permission
+  const notice = fs.readFileSync(path.join(root, 'site/voice/NOTICE.txt'), 'utf8');
+  assert.match(notice, /11\. voclex\.json[\s\S]*permit a derived lexicon/);
 });

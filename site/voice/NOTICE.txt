@@ -68,8 +68,11 @@ No code of Piper (GPL) is used: the model is run with ONNX Runtime Web and the i
 10. v3.0.1-q1/voices/{daniel,jonathan,yael,noa}.json – speaker embeddings exported from BlueV3 for LibriTTS-R speakers
    (LibriTTS-R, CC BY 4.0, https://www.openslr.org/141/). Shown in the app as אליהו, שמעון (male), רחל, שרה (female).
 11. voclex.json – built by chitas-reader (tools/pro-tts/build-voclex.mjs) from the vocalised texts already in site/data
-   (same sources and licences as those texts, listed in data/sources.json): unvocalised word -> most frequent pointing,
-   with bigram / trigram context. GPL-2.0-or-later as part of chitas-reader.
+   (torah, nach, tehillim, siddur, mitzvot-voc; listed in data/sources.json and data/LICENSE-DATA.md): unvocalised word ->
+   most frequent pointing, with bigram / trigram context. All underlying corpora permit a derived lexicon for this
+   non-commercial app (torah/nach/tehillim CC BY-SA 4.0 / CC BY / public domain; siddur CC0 / CC BY; mitzvot-voc Dicta
+   non-commercial output permission, verification/DICTA-PERMISSION.md), subject to CC BY-SA 4.0 and non-commercial terms;
+   builder/code GPL-2.0-or-later as part of chitas-reader.
 12. phonikud-vocab.json and the optional Phonikud model – Phonikud by thewh1teagle (MIT),
    https://huggingface.co/Phonikud/phonikud-onnx (revision b806189fe1fc0085b1012b7560ffb5e8ecfd72a2,
    phonikud-1.0.int8.onnx, sha256 113afb58d3140502aa1e7691cdc6b240b56cf97e5852fc870e1a7fb5a400dd62). The model is
