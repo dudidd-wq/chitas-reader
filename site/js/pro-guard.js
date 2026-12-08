@@ -78,7 +78,7 @@ const NON_JUSSIVE_NEXT = new Set(['משה', 'ירמיהו', 'אנשי', 'נתן'
 export function isJussiveNext(next) {
   const nx = String(next || '').replace(/[\u0591-\u05C7]/g, '').replace(/[^\u05D0-\u05EA]/g, '');
   if (!nx) return false;
-  if (nx === 'נא') return true;
+  if (nx === 'נא' || nx === 'תט') return true;
   if (!/^[תיאנ][\u05D0-\u05EA]{2,}$/.test(nx)) return false;
   return !NON_JUSSIVE_NEXT.has(nx);
 }
@@ -87,12 +87,12 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
   const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
   const allowed = SAFE_NEG_FORMS[sk];
   if (!allowed || src === 'edit') return { niq, src };
-  // Right context precedes every left-context or model prediction. A possible negation is never discarded.
+  // Recognized negative commands take precedence over left-context or model predictions.
   if (sk === 'אל') {
     const nx = tokSkel(next).replace(/[^\u05D0-\u05EA]/g, '');
-    const phrase = tokSkel(following.replace(/־/g, ' '));
+    const phrase = tokSkel(String(following || next || '').replace(/־/g, ' '));
     // Nonverbal prohibitions / appeals: אל אדני איש האלהים, אל בני כי, אל בנתי כי, אל כי קרא.
-    if (/^(?:אחי|בני) אל [תיאנ]/.test(phrase) || /^תחת (?:מפני|כי)/.test(phrase) || (nx === 'מות' && tokSkel(previous) === 'נתיבה')
+    if (/^(?:אחי|בני) אל [תיאנ]/.test(phrase) || /^תחת(?:$| (?:מפני|כי))/.test(phrase) || (nx === 'מות' && tokSkel(previous) === 'נתיבה')
         || /^אדני איש (?:האלהים|האלקים)/.test(phrase) || /^כי קרא(?: |$)/.test(phrase)
         || (/^(?:בני|בנתי) כי(?: |$)/.test(phrase) && (!previous || tokSkel(previous) === 'לאיש'))) return { niq: 'אַל', src: 'rules' };
     if ((rightForms?.length === 1 && rightForms[0] === 'אַל') || (isJussiveNext(next) && (nx.startsWith('ת') || rightForms?.includes('אַל') || !rightForms?.length))) return { niq: 'אַל', src: 'rules' };

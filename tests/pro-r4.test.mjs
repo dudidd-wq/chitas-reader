@@ -6,7 +6,7 @@ import { safeNegationNiqqud, divineGuard, ipaGuard, gereshGuard } from '../site/
 import { textToIPA } from '../site/js/g2p.js';
 const lex = JSON.parse(fs.readFileSync(new URL('../site/voice/pro/voclex.json', import.meta.url)));
 test('R4 N1: right-context negation beats shipped bi/tri and Phonikud predictions', () => {
-  for (const s of ['או אל תעשה', 'ויאמר יוסף אל תיראו', 'ויאמר אלהים אל תירא', 'ויאמר ה אל תירא', 'ויאמר המלך אל תשחיתהו', 'בני ישראל אל תעשו', 'כי אם אל תעשה', 'אל יהי', 'אל תלך']) {
+  for (const s of ['או אל תעשה', 'ויאמר יוסף אל תיראו', 'ויאמר אלהים אל תירא', 'ויאמר ה אל תירא', 'ויאמר המלך אל תשחיתהו', 'בני ישראל אל תעשו', 'כי אם אל תעשה', 'אל יהי', 'אל תלך', 'אל תחת', 'אל תט']) {
     const a = analyze(s, { lex });
     const k = a.words.findIndex(w => w.orig === 'אל');
     assert.equal(a.words[k].niq, 'אַל', s);
@@ -16,6 +16,8 @@ test('R4 N1: right-context negation beats shipped bi/tri and Phonikud prediction
   for (const next of ['ירמיהו', 'אנשי', 'נתן', 'תוכו', 'תוכם', 'אברם', 'אחותה', 'משה']) {
     assert.equal(analyze('אל ' + next, { lex }).words[0].niq, 'אֶל', next);
   }
+  assert.equal(safeNegationNiqqud('אל', 'אֶל', 'voclex', { next: 'תחת' }).niq, 'אַל');
+  for (const s of ['אל תט', 'אל תחת']) assert.equal(analyze(s).words[0].niq, 'אַל', s);
   assert.equal(analyze('מן התהו אל עולם התיקון', { lex }).words[2].niq, 'אֶל');
   assert.equal(safeNegationNiqqud('אַל', 'אַל', 'source', { next: 'משה' }).niq, 'אַל');
 });
