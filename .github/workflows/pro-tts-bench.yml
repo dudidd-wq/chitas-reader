@@ -1,0 +1,44 @@
+name: pro-tts-bench
+# G0 bench for the pro voice (plan §7). Runs only on the pro-tts branch; never deploys.
+on:
+  push:
+    branches: [pro-tts]
+    paths: ['site/js/blue-core.js', 'tools/pro-tts/**', 'site/voice/pro/**', '.github/workflows/pro-tts-bench.yml']
+permissions: { contents: read }
+concurrency: { group: pro-tts-bench, cancel-in-progress: true }
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: verify pack
+        run: cd site/voice/pro/v3.0.1-q1 && sha256sum -c SHA256SUMS
+      - name: ort npm dist (for multi-thread)
+        run: mkdir -p /tmp/ortw && cd /tmp/ortw && npm init -y >/dev/null && npm i onnxruntime-web@1.31.1 --no-audit --no-fund
+      - name: cpu info
+        run: lscpu | head -20; nproc; free -m
+      - name: bench matrix
+        run: |
+          mkdir -p out
+          P=site/voice/pro/v3.0.1-q1
+          # site bundle, single thread (exact production runtime)
+          for s in 8 6 4; do node tools/pro-tts/blue-bench.mjs --pack $P --voices $P/voices --voice daniel --threads 1 --steps $s --out out/site_t1_s$s.json; done
+          for v in yael jonathan noa; do node tools/pro-tts/blue-bench.mjs --pack $P --voices $P/voices --voice $v --threads 1 --steps 8 --out out/site_t1_s8_$v.json; done
+          for t in 2 4; do for s in 8 4; do node tools/pro-tts/blue-bench.mjs --pack $P --voices $P/voices --voice daniel --threads $t --steps $s --ort /tmp/ortw/node_modules/onnxruntime-web/dist/ --out out/npm_t${t}_s$s.json; done; done
+      - name: soak (15 min of audio, drift + RSS)
+        run: |
+          P=site/voice/pro/v3.0.1-q1
+          node tools/pro-tts/blue-bench.mjs --pack $P --voices $P/voices --voice daniel --threads 1 --steps 6 --long 900 --out out/soak_t1_s6.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-${{ matrix.os }}
+          path: out/
+          retention-days: 14
