@@ -74,7 +74,7 @@ export async function createBlue(ort, { files, vocab, opts = {} }) {
   }
   let queue = Promise.resolve(); // synth calls are serialised: look-ahead requests never share or dispose each other's tensors
   let released = false;
-  function synth(ipa, o = {}) { if (released) return Promise.reject(new Error('blue-released')); const run = queue.then(() => { if (released) throw new Error('blue-released'); return synth1(ipa, o); }); queue = run.catch(() => {}); return run; }
+  function synth(ipa, o = {}) { if (released) return Promise.reject(new Error('blue-released')); const run = queue.then(() => synth1(ipa, o)); /* calls made before release() still run: release1 is queued after them */ queue = run.catch(() => {}); return run; }
   async function synth1(ipa, o = {}) {
     const { voice, steps = 8, cfg = 4, speed = 1, seed, lang = 'he', gain = 1, cfgSteps = steps } = o; // cfgSteps: guided steps first, the rest on ve1
     const live = new Set(); // tensors created in this call: disposed in finally

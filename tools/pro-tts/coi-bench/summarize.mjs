@@ -1,0 +1,25 @@
+// Usage: node summarize.mjs <outDir>  ->  <outDir>/g0-exit.json : pass/fail per automated G0 exit item (plan §7).
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+const d = process.argv[2]; const R = Object.fromEntries(readdirSync(d).filter(f => f.endsWith('.json') && f !== 'g0-exit.json').map(f => [f.slice(0, -5), JSON.parse(readFileSync(`${d}/${f}`, 'utf8'))]));
+const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+const rng = (seed => () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296)(7);
+const bootRatio = (A, B, n = 2000) => { const r = []; for (let i = 0; i < n; i++) { const a = A.map(() => A[Math.floor(rng() * A.length)]), b = B.map(() => B[Math.floor(rng() * B.length)]); r.push(med(b) / med(a)); } r.sort((x, y) => x - y); return [r[Math.floor(n * 0.025)], r[Math.floor(n * 0.975)]]; };
+const out = { items: {} };
+const rtf = Object.entries(R).filter(([k, v]) => /^t\d_s\d_[a-z]+$/.test(k) && v.ok).map(([k, v]) => ({ k, warmShort: v.rtfShort, warmLong: v.rtfLong, cold: v.coldRtf, shortRuns: v.shortRuns, longRuns: v.longRuns, coi: v.coi, threads: v.threads }));
+out.items['1_rtf'] = { cells: rtf, pass_t4s4: (R.t4_s4_daniel?.rtfShort ?? 9) <= 0.8 && (R.t4_s4_daniel?.rtfLong ?? 9) <= 0.8, midrange_t2_le_0_5: Math.max(R.t2_s4_daniel?.rtfShort ?? 9, R.t2_s4_daniel?.rtfLong ?? 9) <= 0.5 };
+const mems = Object.entries(R).filter(([k, v]) => v.ok && !k.startsWith('piper')).map(([k, v]) => ({ k, peakTree: v.peakTreePssMB, peakRenderer: v.peakRendererRssMB, overIdleTree: v.peakTreeOverIdleMB, steadyTree: v.steadyTreePssMB }));
+const blueMem = mems.filter(m => /^t\d/.test(m.k));
+out.items['2_memory'] = { rows: mems, pass_blue_peak_le_900: blueMem.every(m => m.peakRenderer <= 900), pass_blue_steady_le_800: blueMem.filter(m => m.steadyTree != null).every(m => m.steadyTree <= 800) };
+out.items['2b_phonikud_alone_le_900'] = R.phonikud_alone ? { peakRenderer: R.phonikud_alone.peakRendererRssMB, pass: R.phonikud_alone.peakRendererRssMB <= 900 } : null;
+const cc = Object.entries(R).find(([k]) => k.startsWith('concurrent_'))?.[1];
+out.items['5_concurrent_le_1400'] = cc ? { peakTree: cc.peakTreePssMB, overIdle: cc.peakTreeOverIdleMB, blueRtf: cc.parts?.[1] && { short: cc.parts[1].rtfShort, long: cc.parts[1].rtfLong }, pass: cc.peakTreePssMB <= 1400 && (cc.parts?.[1]?.rtfLong ?? 9) <= 0.8 } : null;
+const soak = Object.entries(R).filter(([k]) => /_soak1800$/.test(k)).map(([k, v]) => ({ k, drift: v.drift, chunks: v.soakChunks, pass: v.ok && v.drift != null && v.drift <= 1.15 }));
+out.items['3_soak'] = { rows: soak, pass: soak.length > 0 && soak.every(x => x.pass) };
+const pip = c => Object.entries(R).filter(([k]) => k.startsWith('piper_') && k.includes(c)).map(([, v]) => v.rtfMedian).filter(x => x != null);
+const A = pip('_nocoi_'), B = pip('_coi_');
+out.items['4_piper_coi'] = A.length && B.length ? { rounds: [A.length, B.length], medNoCoi: med(A), medCoi: med(B), ratioCI95: bootRatio(A, B), fail: bootRatio(A, B)[0] > 1.05 } : null;
+const th = R['t4_s4_daniel_soak300_taskset2'], base = R.t4_s4_daniel;
+out.items['6_os_throttle_valid'] = th && base ? { ratioLong: +(th.rtfLong / base.rtfLong).toFixed(2), valid: th.rtfLong / base.rtfLong >= 1.4, note: 'validates the throttle only; the governor-under-throttle test is G2' } : null;
+out.items['7_continuation_mark'] = 'tools/pro-tts/g0-cont-mark.mjs (G0, box/runner; not in this job)';
+out.items['8_coi_pages'] = 'tests/playwright/coi-pages.spec (G0 smoke over main pages with the SW; not in this job)';
+writeFileSync(`${d}/g0-exit.json`, JSON.stringify(out, null, 1)); console.log(JSON.stringify(out, null, 1).slice(0, 3000));

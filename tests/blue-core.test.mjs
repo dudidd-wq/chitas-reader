@@ -24,3 +24,24 @@ test('continuation mark never doubles; a non-last language segment keeps its que
   const r = encodeIPA([{ lang: 'en', ipa: 'tea?' }, { lang: 'he', ipa: 'lo' }], c2i);
   assert.equal(r.ids.filter(i => i === c2i['?']).length, 1); assert.equal(r.ids.filter(i => i === c2i['.']).length, 1);
 });
+test('release(): waits for the in-flight synth, then later synth() rejects with blue-released', async () => {
+  const { createBlue } = await import('../site/js/blue-core.js');
+  const log = [];
+  class Tensor { constructor(type, data, dims) { this.type = type; this.data = data; this.dims = dims; } dispose() {} }
+  const tick = () => new Promise(r => setTimeout(r, 5));
+  const sess = name => ({ async run(f) { await tick(); log.push(name);
+    if (name === 'dp') return { duration: new Tensor('float32', Float32Array.of(0.2), [1]) };
+    if (name === 'te') return { text_emb: new Tensor('float32', new Float32Array(4), [1]) };
+    if (name === 've') return { denoised_latent: new Tensor('float32', f.noisy_latent.data.slice(), f.noisy_latent.dims) };
+    return { waveform: new Tensor('float32', new Float32Array(Math.round(0.2 * 44100)).fill(0.1), [1]) }; }, async release() { log.push('release-' + name); } });
+  const ort = { Tensor, InferenceSession: { create: async b => sess(b.name) } };
+  const vocab = { char_to_id: Object.fromEntries([...'<>/heloa .,'].map((c, i) => [c, i])) };
+  const files = Object.fromEntries(['dp', 'te', 've', 'voc'].map(k => [k, { name: k }]));
+  const blue = await createBlue(ort, { files, vocab });
+  const voice = { style_dp: { data: [[[[0]]]], dims: [1, 1, 1] }, style_ttl: { data: [[[[0]]]], dims: [1, 1, 1] } };
+  const inflight = blue.synth('lo', { voice, steps: 2 });
+  const rel = blue.release();
+  await assert.rejects(blue.synth('lo', { voice, steps: 2 }), /blue-released/);
+  const r = await inflight; assert.ok(r.audio.length > 0); await rel;
+  assert.ok(log.indexOf('voc') < log.indexOf('release-dp'), 'sessions released only after the in-flight synth finished');
+});
