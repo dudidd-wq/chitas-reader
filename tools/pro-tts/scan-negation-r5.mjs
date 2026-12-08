@@ -23,10 +23,11 @@ export function scanLessons() {
     totals.strings++; totals.words += a.words.length;
     a.words.forEach((w,k)=> {
       if (/[\u05B0-\u05BC\u05C7]/.test(w.orig)) return;
+      if (/[א-ת]["״][א-ת]/.test(w.orig)) return; // abbreviations, not negations
       const sk = skel(w.orig);
       if (!isNegation(w.orig)) return;
       if (ambiguous.has(sk)) { totals.ambiguous[sk]=(totals.ambiguous[sk]||0)+1; return; }
-      const row = {file, context:a.words.slice(Math.max(0,k-2),k+4).map(x=>x.orig).join(' '), raw:w.orig, got:w.niq};
+      const row = {file, context:a.words.slice(Math.max(0,k-2),k+4).map(x=>x.orig).join(' '), raw:w.orig, got:w.niq, next:a.words[k+1]?.orig, previous:a.words[k-1]?.orig};
       totals.unpointedNegations++; totals.byWord[sk]=(totals.byWord[sk]||0)+1;
       if (!/[\u05B0-\u05BC\u05C7]/.test(w.niq)) totals.unpointed.push(row);
       if (!/[aeiou]/.test(textToIPA(w.niq))) totals.vowelless.push(row);

@@ -24,7 +24,7 @@ function worker() {
 }
 const call = msg => { const id = ++seq; return new Promise((res, rej) => { pending.set(id, { res, rej }); worker().postMessage({ ...msg, id }); }); };
 export const cloudOptedIn = () => { try { return JSON.parse(localStorage.getItem(CLOUD_OPTIN_KEY) || 'null')?.v === CLOUD_OPTIN_VERSION; } catch { return false; } };
-export const setCloudOptIn = on => on ? localStorage.setItem(CLOUD_OPTIN_KEY, JSON.stringify({ v: CLOUD_OPTIN_VERSION, at: new Date().toISOString() })) : localStorage.removeItem(CLOUD_OPTIN_KEY);
+export const setCloudOptIn = on => { try { on ? localStorage.setItem(CLOUD_OPTIN_KEY, JSON.stringify({ v: CLOUD_OPTIN_VERSION, at: new Date().toISOString() })) : localStorage.removeItem(CLOUD_OPTIN_KEY); return true; } catch { return false; } };
 export const setCloudKey = (key, region) => call({ type: 'setKey', key: String(key).trim(), region: String(region).trim().toLowerCase() });
 export const deleteCloudKey = () => call({ type: 'deleteKey' });
 export const cloudKeyInfo = () => call({ type: 'hasKey' });

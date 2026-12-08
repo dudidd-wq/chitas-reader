@@ -55,7 +55,7 @@ export function gereshGuard(trace = []) {
       const n = cls.length, last = cls[n - 1] || '', pen = cls[n - 2] || '', ante = cls[n - 3] || '';
       const FV = /[\u05B1-\u05BB\u05C7]/;
       const hasV = c => FV.test(c) || (c[0] === 'ו' && /\u05BC/.test(c));
-      const barePrefix = !/^(?:הֵא|מִי|לִי)$/.test(trail[1]) && !hasV(last) && ((n === 2 && /^[ובלכמהש]/.test(pen)) || (n === 3 && cls[0][0] === 'ו' && /^[בלכמהש]/.test(pen)));
+      const barePrefix = !/^(?:הֵא|מִי|לִי|שָׁם|כָּל|בֵּן|מִן|בָּא|לָהּ)$/.test(trail[1]) && !hasV(last) && ((n === 2 && /^[ובלכמהש]/.test(pen)) || (n === 3 && cls[0][0] === 'ו' && /^[בלכמהש]/.test(pen)));
       const pointedEnd = !barePrefix && n >= 2 && !/["״]/.test(trail[1]) && (
         hasV(last)
         || (hasV(pen) && (n >= 2))
@@ -119,6 +119,7 @@ export function isJussiveNext(next, rightForms) {
   return COMMAND_NEXT.has(nx) || (rightForms?.includes('אַל') && /^[תיאנ][א-ת]+$/.test(nx)) || false;
 }
 export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, following = "", previous = "" } = {}) {
+  if (/[א-ת]["״][א-ת]/.test(orig)) return { niq, src }; // an abbreviation is not a negation skeleton
   if (/[\u05B0-\u05BC\u05C7]/.test(orig)) return { niq, src };
   const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
   if (src === 'edit') return { niq, src };
@@ -143,7 +144,11 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
     if (tokSkel(previous) === 'תשקוט') return { niq: 'אֵל', src: 'rules' };
     if (DIVINE_EPITHETS.has(nx)) return { niq: 'אֵל', src: 'rules' };
     // Explicit nonnegative right evidence wins even over a tempting ת-initial noun.
-    if (rightForms?.length && !rightForms.includes('אַל')) return { niq: rightForms.length === 1 && rightForms[0] !== 'אֵל' ? rightForms[0] : (src === 'voclex' && clean === 'אֶל' ? 'אֶל' : rightForms.length === 1 ? 'אֵל' : clean === 'אֵל' ? 'אֵל' : 'אֶל'), src: 'voclex' };
+    if (rightForms?.length && !rightForms.includes('אַל')) {
+      const left = src === 'voclex' && ['אֶל', 'אֵל'].includes(clean) ? clean : null;
+      const reading = left || (rightForms.length === 1 ? rightForms[0] : 'אֶל');
+      return { niq: reading, src: 'voclex' };
+    }
     if ((tokSkel(previous) === 'פן' && /^(?:לא|ולא|אינו)$/.test(nx)) || (tokSkel(previous) === 'או' && nx === 'אינו')) return { niq: 'אַל', src: 'rules' };
     if (nx === 'נא') return { niq: 'אַל', src: 'rules' };
     // Nonverbal prohibitions / appeals: אל אדני איש האלהים, אל בני כי, אל בנתי כי, אל כי קרא.
@@ -154,8 +159,6 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
     if ((nx === 'ירך' && (/^ירך לבב/.test(phrase) || /לבב/.test(tokSkel(previous)))) || /^תמר בו(?: |$)/.test(phrase)) return { niq: 'אַל', src: 'rules' };
     if (NON_JUSSIVE_NEXT.has(nx) || NOUN_NEXT.test(nx)) return { niq: 'אֶל', src: 'rules' };
     if ((rightForms?.length === 1 && rightForms[0] === 'אַל') || isJussiveNext(next, rightForms)) return { niq: 'אַל', src: 'rules' };
-    if (rightForms?.length === 1 && rightForms[0] === 'אֶל') return { niq: 'אֶל', src: 'voclex' };
-    if (NON_JUSSIVE_NEXT.has(nx) || NOUN_NEXT.test(nx)) return { niq: 'אֶל', src: 'rules' };
     // Biblical negative commands without an adjacent imperfect verb.
     if (['טל', 'מטר', 'לארך'].includes(nx)) return { niq: 'אַל', src: 'rules' };
   }

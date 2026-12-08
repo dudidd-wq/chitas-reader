@@ -63,7 +63,7 @@ Tests: `tests/pro-r4.test.mjs`, `tests/pro-voice.test.mjs` & `tests/pro-corpus-e
 | §4.4 per-pack storage management UI & Opus voice samples (≤ 40 KB per voice) | G2 / G4 |
 | §4.2 WebGPU JSEP runtime path (`navigator.gpu` + 29.5 MB prompt) | Mobile GPU verification |
 | Eight fused-geresh tts-prep residuals (N6b); guarded, never silently accepted by BlueV3 | Shared preparation fix + corpus and Piper invariance tests before beta |
-| Box-side external `e2e/` Whisper (`ivrit-ai/whisper-large-v3-turbo`) ASR (`e2e/asr.py`) & live-model `e2e/run.mjs` / `e2e/ui.mjs` rerun after round 2/3/4 fixes (`e2e/` is external to `repo/`, so cannot be run inside `repo/` alone) | Review-box / Linux CI rerun with downloaded ONNX pack |
+| Additional negation ASR (`אל תעשה`, `יהרג ואל יעבור`, `שלא`, `אל אמת`) | Optional box follow-up. N8 Divine-Name check is resolved: DIVINE 8 name rows, 0 failures (box result supplied for round 5). |
 
 ## Round 4 safety evidence and limitations
 
@@ -73,3 +73,9 @@ Tests: `tests/pro-r4.test.mjs`, `tests/pro-voice.test.mjs` & `tests/pro-corpus-e
 - `tools/pro-tts/build-voclex.mjs` updates the versioned URL, byte size and SHA-256 in `pro-files.js` whenever rebuilding the lexicon. No new runtime module; SW patch is 1.0.248. `flags.json` remains hidden.
 - Backgrounding / locking the screen during the optional Phonikud pre-pass aborts it; the existing notice explains the return to estimated pointing. The two-crash in-page cap is intentionally retained: the settings message now explicitly requires reload, then self-test.
 - The eight known fused-geresh corpus residuals remain fail-closed in BlueV3 (Piper fallback or stop). Correcting shared tts-prep expansion is deferred to a separately tested change before beta; no claim of uninterrupted BlueV3 playback for those residuals. See E2E notes.
+
+## Round 5 negation policy and evidence
+
+The current policy supersedes the round-4 negation description above; see [PRO-TTS-NEGATION.md](PRO-TTS-NEGATION.md). No arbitrary א/נ/י/ת initial can insert אַל. Both bare and conjunction-prefixed negations are checked in both directions, with source pointing and edits preserved. The default path points the finite Hebrew/Aramaic negation vocabulary before G2P without requiring the optional pre-pass. SW is 1.0.249; pro remains hidden.
+
+N8 is resolved for the Name: the review-box ASR result supplied for round 5 reports **DIVINE: 8 name rows, 0 failures**. This is an external box result, not a new local real-ONNX run. Extra negation ASR items remain optional; planned human listening and release gates remain unchanged.

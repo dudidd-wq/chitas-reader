@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { analyze } from '../site/js/analyzer.js';
 import { prepareSpeechForTTS } from '../site/js/divine-tts.js';
-import { safeNegationNiqqud, isJussiveNext, NEGATION_NIQQUD } from '../site/js/pro-guard.js';
+import { safeNegationNiqqud, isJussiveNext, NEGATION_NIQQUD, gereshGuard } from '../site/js/pro-guard.js';
 import { textToIPA } from '../site/js/g2p.js';
 const lex = JSON.parse(fs.readFileSync(new URL('../site/voice/pro/voclex.json', import.meta.url)));
 const negatives = ['או אל תעשה', 'ויאמר יוסף אל תיראו', 'ויאמר אלהים אל תירא', 'ויאמר ה אל תירא', 'ויאמר המלך אל תשחיתהו', 'בני ישראל אל תעשו', 'כי אם אל תעשה', 'אל יהי', 'אל תלך', 'אל תחת', 'אל תט'];
@@ -84,4 +84,20 @@ test('R5 B2: default analyzer and G2P voice every fixed negation, including pref
   for (const raw of ['כלא','שאל','מלא']) assert.equal(analyze(raw).words[0].niq, raw);
   assert.equal(analyze('שְׁלֹא').words[0].niq,'שְׁלֹא');
   assert.equal(analyze('שלא',{edits:new Map([[0,'שְׁלֹא']])}).words[0].niq,'שְׁלֹא');
+});
+
+test('R5 minor guard/storage cleanups do not admit pointed-prefix abbreviations', async () => {
+  for (const word of ["שָׁם'", "כָּל'", "בֵּן'", "מִן'", "בָּא'", "לָהּ'"]) {
+    const trace=[]; textToIPA(word,{trace}); assert.equal(gereshGuard(trace).ok,true,word);
+  }
+  for (const word of ["וְד'", "הַד'", "וּב'", "לַד'", "בַּט'", "וְהַב'"]) {
+    const trace=[]; textToIPA(word,{trace}); assert.equal(gereshGuard(trace).ok,false,word);
+  }
+  for(const raw of ['א"ל','וא"ל']) assert.equal(analyze(raw,{lex}).words[0].niq,raw);
+  const { setCloudOptIn, cloudOptedIn } = await import('../site/js/cloud.js');
+  const saved = Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  try {
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw Error('storage denied');}});
+    assert.equal(setCloudOptIn(true),false); assert.equal(setCloudOptIn(false),false); assert.equal(cloudOptedIn(),false);
+  } finally { if(saved) Object.defineProperty(globalThis,'localStorage',saved); else delete globalThis.localStorage; }
 });

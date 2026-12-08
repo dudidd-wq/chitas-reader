@@ -13,17 +13,40 @@ const shach = idx.books.find(b => b.id === 'shacharit');
 // a paragraph a little before the end of Shacharit section 3 (the Amidah) – paging from there crosses into section 4
 const s3 = JSON.parse(fs.readFileSync(new URL('../site/data/siddur/shacharit/3.json', import.meta.url))).b.map(([t], i) => [t, i]).filter(([t]) => t === 'p');
 const NEAR_END = `shacharit-3-${s3.at(-12)[1]}`;
-const pageTo = async (p, key, want) => { // wait for a stable section; slow layouts can settle after a keypress
+const pageTo = async (p, key, want) => {
+  const sectionOf = () => p.evaluate(() => Number(location.hash.split('/').pop()));
+  const wholeSectionVisible = n => p.evaluate(n => {
+    const first = document.getElementById(`sec-${n}`), next = document.getElementById(`sec-${n + 1}`);
+    const last = next?.previousElementSibling;
+    const v = document.getElementById('vp').getBoundingClientRect();
+    const visible = e => e && [...e.getClientRects()].some(r => r.width > 1 && r.left >= v.left - 1 && r.right <= v.right + 1 && r.top >= v.top - 1 && r.bottom <= v.bottom + 1);
+    return visible(first) && visible(last);
+  }, n);
+  let direction = key;
   for (let i = 0; i < 80; i++) {
-    const section = await p.evaluate(() => Number(location.hash.split('/').pop()));
-    if (section === want) {
+    const before = await sectionOf();
+    if (before === want) {
       await p.waitForTimeout(800);
-      if (await p.evaluate(n => Number(location.hash.split('/').pop()) === n, want)) return;
+      if (await sectionOf() === want) return;
       continue;
     }
-    // If a delayed page turn overshot a short section, approach it from the other side.
-    await p.keyboard.press(section > want ? 'ArrowRight' : section < want ? 'ArrowLeft' : key);
+    // Only reverse after proving the complete short target was displayed on the
+    // overshoot page. A skipped section can no longer be hidden by paging back.
+    if ((direction === 'ArrowLeft' && before > want) || (direction === 'ArrowRight' && before < want)) {
+      assert.ok(await wholeSectionVisible(want), `overshot section ${want} without displaying it in full`);
+      console.info(`siddur paging: displayed short section ${want}; approaching from the other side`);
+      direction = direction === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+    }
+    await p.keyboard.press(direction);
     await p.waitForTimeout(700);
+    const after = await sectionOf(), delta = (after - before) * (direction === 'ArrowLeft' ? 1 : -1);
+    assert.ok(delta >= 0, `nonmonotonic page turn: ${before} -> ${after}`);
+    if (delta > 1) {
+      for (let n = Math.min(before,after)+1; n < Math.max(before,after); n++) {
+        assert.ok(await wholeSectionVisible(n), `page turn skipped section ${n}: ${before} -> ${after}`);
+        console.info(`siddur paging: short section ${n} fully visible across ${before} -> ${after}`);
+      }
+    }
   }
   assert.fail('could not reach section ' + want + ': ' + await p.evaluate(() => location.hash));
 };
