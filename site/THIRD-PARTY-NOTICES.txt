@@ -1385,6 +1385,33 @@ No code of Piper (GPL) is used: the model is run with ONNX Runtime Web and the i
 8. ../voice-samples/*.mp3 – short preview recordings of the four voice choices, synthesised by chitas-reader with the
    models above (male, deep, female: noa, CC BY 4.0, our signal processing; natural: the model of (7), CC BY-NC 4.0).
 
+======== Pro voice (site/voice/pro/, since 1.0.245 – hidden; downloaded only on request) ========
+
+9. v3.0.1-q1/*.onnx, vocab.json – BlueV3 v3.0.1 ONNX bundle by notmax123 / Max Melichov
+   (https://huggingface.co/notmax123/BlueV3-onnx, revision e9fbcd90b01e0f265c176ce00533bb14fc329944; PyTorch weights
+   https://huggingface.co/notmax123/BlueV3 revision 0320f8ced50658ee7ce703822c704852be845f69; code
+   https://github.com/maxmelichov/BlueTTS). Weights licence: MIT. Copyright (c) notmax123.
+   vocoder.onnx is derived from notmax123/blue-codec (revision aff472c6a5c9c29cdd6d63ae85cb694efafc99d4), licensed
+   under the CreativeML OpenRAIL-M licence – full text, including the use restrictions of Attachment A that apply to
+   every user, in pro/LICENSE.blue-codec.OpenRAIL-M.txt. The files are the published ONNX exports, selected and
+   packaged by chitas-reader (pack "v3.0.1-q1"; SHA-256 of every file in v3.0.1-q1/SHA256SUMS).
+   Training-data note (conservative marking): the weights are MIT, but the Hebrew training data derives indirectly
+   from MamreTTS (CC BY-NC 4.0), which was trained on SASPEECH (CC BY-NC-SA) and ILSpeech (research and education
+   only). Treat the pro voice as NC-SA: use here is non-commercial (a free app with no ads or payments), with
+   attribution, unmodified weights. No endorsement by the authors is implied.
+10. v3.0.1-q1/voices/{daniel,jonathan,yael,noa}.json – speaker embeddings exported from BlueV3 for LibriTTS-R speakers
+   (LibriTTS-R, CC BY 4.0, https://www.openslr.org/141/). Shown in the app as אליהו, שמעון (male), רחל, שרה (female).
+11. voclex.json – built by chitas-reader (tools/pro-tts/build-voclex.mjs) from the vocalised texts already in site/data
+   (same sources and licences as those texts, listed in data/sources.json): unvocalised word -> most frequent pointing,
+   with bigram / trigram context. GPL-2.0-or-later as part of chitas-reader.
+12. phonikud-vocab.json and the optional Phonikud model – Phonikud by thewh1teagle (MIT),
+   https://huggingface.co/Phonikud/phonikud-onnx (revision b806189fe1fc0085b1012b7560ffb5e8ecfd72a2,
+   phonikud-1.0.int8.onnx, sha256 113afb58d3140502aa1e7691cdc6b240b56cf97e5852fc870e1a7fb5a400dd62). The model is
+   downloaded by the reader's device directly from Hugging Face, only when chosen; it is not hosted here. Built on
+   DictaBERT (CC BY 4.0, Dicta).
+13. Cloud voice (optional, the reader's own Azure Speech key): Microsoft Azure AI Speech voices he-IL-AvriNeural and
+   he-IL-HilaNeural, under the reader's own Azure agreement. Nothing of Azure is bundled.
+
 
 ======== ONNX Runtime Web (MIT) ========
 

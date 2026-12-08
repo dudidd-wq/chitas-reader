@@ -177,7 +177,7 @@ export function completePunct(text) {
   return sentences.map(s => {
     const ws = s.split(/\s+/).filter(Boolean); if (!ws.length) return s;
     const first = skel(ws[0]);
-    if (Q_OPEN.has(first) && !(first === 'מה' && ws[1] && MA_NOT_Q.test(skel(ws[1]))) && ws.length >= 3) ws[ws.length - 1] = ws[ws.length - 1].replace(/[.׃]?$/, '?');
+    if (Q_OPEN.has(first) && !(first === 'מה' && ws[1] && MA_NOT_Q.test(skel(ws[1]))) && ws.length >= 3 && !/[?!]$/.test(ws[ws.length - 1])) ws[ws.length - 1] = ws[ws.length - 1].replace(/[.׃]?$/, '?');
     for (let i = 1; i < ws.length; i++) if (isDiscourse(ws[i]) && !/[,;:.?!]$/.test(ws[i - 1]) && boundaryOK(ws, i - 1) && i > 2) ws[i - 1] += ',';
     return ws.join(' ');
   }).join(' ');

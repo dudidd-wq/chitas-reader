@@ -41,7 +41,7 @@ export function proSettingsHtml(prefs) {
       <label class="field"><span>מפתח</span><input id="pro-cloud-key" type="password" autocomplete="off"></label>
       <p class="row"><button type="button" class="btn ghost" id="pro-cloud-save">שמירת מפתח</button> <button type="button" class="btn ghost" id="pro-cloud-del">מחק מפתח</button></p>
       <p id="pro-cloud-st" role="status"></p></details>` : ''}
-    <details class="set-more"><summary>פרטים ורישיונות</summary><small>הקול המקצועי: BlueV3 (משקלות MIT; vocoder ‏OpenRAIL-M; קולות LibriTTS-R ‏CC BY 4.0). Phonikud ‏(MIT). הכול מורד מאתר זה (Phonikud – מ-Hugging Face) ופועל בלי רשת. ההטעמה: טעמים, לקסיקון חריגים, ואז כללים; ניקוד חסר מסומן "משוער" בתצוגת הניתוח.</small></details>
+    <details class="set-more"><summary>פרטים ורישיונות</summary><small>הקול המקצועי: BlueV3 מאת notmax123 (משקלות MIT; vocoder ‏OpenRAIL-M; קולות LibriTTS-R ‏CC BY 4.0). נתוני האימון העבריים נגזרים בעקיפין מ-SASPEECH ‏(CC BY-NC-SA) ומ-ILSpeech (מחקר וחינוך) – לשימוש לא-מסחרי עם ייחוס בלבד, כמו הקול הגברי הטבעי. פרטים מלאים: THIRD-PARTY-NOTICES.txt. Phonikud ‏(MIT). הכול מורד מאתר זה (Phonikud – מ-Hugging Face) ופועל בלי רשת. ההטעמה: טעמים, לקסיקון חריגים, ואז כללים; ניקוד חסר מסומן "משוער" בתצוגת הניתוח.</small></details>
   </fieldset>`;
 }
 export async function bindProSettings(root, ctx) {

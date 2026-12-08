@@ -43,17 +43,24 @@ export async function proStatus() {
   } catch { /* storage blocked */ }
   return st;
 }
+// the ORT bundle is imported as a module from this cache: it must carry a JavaScript MIME type (strict module MIME check)
+export const mimeOf = url => { const p = String(url).split('?')[0]; return /\.m?js$/.test(p) ? 'text/javascript' : /\.wasm$/.test(p) ? 'application/wasm' : /\.json$/.test(p) ? 'application/json' : 'application/octet-stream'; };
 /** fetch -> verify size and SHA-256 while streaming -> store. Never stores a file that does not match. */
 async function fetchVerified(c, url, f, onBytes, signal) {
   const r = await fetch(url, { cache: 'no-store', signal });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const h = new Sha256(), parts = []; let n = 0;
-  const rd = r.body?.getReader();
-  if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; h.update(value); parts.push(value); n += value.length; onBytes(value.length); }
-  else { const b = new Uint8Array(await r.arrayBuffer()); h.update(b); parts.push(b); n = b.length; onBytes(n); }
-  if (n !== f.size) throw new Error(`size mismatch (${n})`);
-  if (f.sha256 && h.hex() !== f.sha256) throw new Error('checksum mismatch');
-  await c.put(url, new Response(new Blob(parts), { headers: { 'Content-Type': 'application/octet-stream' } }));
+  const h = new Sha256(); let n = 0;
+  if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); h.update(b); n = b.length; onBytes(n); if (n !== f.size || (f.sha256 && h.hex() !== f.sha256)) throw new Error('checksum mismatch'); await c.put(url, new Response(b, { headers: { 'Content-Type': mimeOf(url) } })); return; }
+  // stream: one branch is hashed, the other goes straight into the cache (no second in-memory copy of a 308 MB file);
+  // a file that does not match is deleted again, so a bad file is never left behind
+  const [toHash, toCache] = r.body.tee();
+  const put = c.put(url, new Response(toCache, { headers: { 'Content-Type': mimeOf(url) } }));
+  try {
+    const rd = toHash.getReader();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; h.update(value); n += value.length; onBytes(value.length); }
+    await put;
+  } catch (e) { put.catch(() => {}); await c.delete(url).catch(() => {}); throw e; }
+  if (n !== f.size || (f.sha256 && h.hex() !== f.sha256)) { await c.delete(url); throw new Error(n !== f.size ? `size mismatch (${n})` : 'checksum mismatch'); }
 }
 async function storageCheck(need) {
   try { const e = await navigator.storage?.estimate?.(); if (e && e.quota && e.quota - e.usage < need * 1.1) throw Object.assign(new Error('quota'), { code: 'quota' }); } catch (e) { if (e.code === 'quota') throw e; }
@@ -155,7 +162,8 @@ export async function proReady() {
 
 // ---------------- the speaker ----------------
 /** Interleaved-serial Phonikud parameters (§4.1.8): T = measured swap cost + 3 s; M >= 60 s of audio per cycle. */
-export function swapPlan({ loadMs = 6000, msPer82 = 2200, blueLoadMs = 4000, settleMs = 1500 } = {}, blockChars = 900) {
+// defaults before the first measured swap: conservative mid-range phone (G0 ARM: Phonikud load ~1.0 s; box 0.19 s per 82 tokens)
+export function swapPlan({ loadMs = 2500, msPer82 = 600, blueLoadMs = 2500, settleMs = 1500 } = {}, blockChars = 900) {
   const runMs = Math.ceil(blockChars / 80) * msPer82, costSec = (loadMs + runMs + settleMs + blueLoadMs) / 1000;
   return { T: costSec + 3, costSec, prepassSec: (loadMs + runMs) / 1000 };
 }
@@ -211,15 +219,21 @@ export class ProSpeaker extends PiperSpeaker {
     const q = this.queue[i]; if (!q) return null;
     const key = `${i}@${this.opts.rate || 1}@${this.voiceId}@${this.opts.havara || 'israeli'}@${this.gov.steps}`;
     if (!this.audio.has(key)) {
+      const st = { started: false };
       const p = (async () => {
-        await (this.swapping || Promise.resolve()); await getBlue();
+        while (this.swapping) await this.swapping.catch(() => {});
+        if (st.cancelled) throw Object.assign(new Error('replanned'), { code: 'replanned' });
+        await getBlue(); st.started = true;
         const t0 = performance.now();
-        let m = await blueCall({ type: 'synth', text: q.text, accents: q.acc, havara: this.opts.havara || 'israeli', voice: this.voiceId, steps: this.gov.steps, final: q.final !== false, cont: ',', speed: this.opts.rate || 1 });
+        const call = () => blueCall({ type: 'synth', text: q.text, accents: q.acc, havara: this.opts.havara || 'israeli', voice: this.voiceId, steps: this.gov.steps, final: q.final !== false, cont: ',', speed: this.opts.rate || 1 });
+        // a request caught by a Phonikud swap (the worker was terminated under it) is simply sent again after the swap
+        let m; for (let a = 0; ; a++) { try { m = await call(); break; } catch (e) { if (e.code !== 'terminated' || a >= 2) throw e; while (this.swapping) await this.swapping.catch(() => {}); await getBlue(); } }
         if (m.suspect) m = (await this.piperFallback(q)) || m; // runtime check failed twice: this one chunk from Piper, same gender
-        m.rtf = (performance.now() - t0) / 1000 / Math.max(0.05, m.audio.length / m.sampleRate);
+        // RTF from the worker's own synthesis time: wall time would include waiting behind look-ahead chunks in the queue
+        m.rtf = ((m.fallback ? null : m.ms) ?? (performance.now() - t0)) / 1000 / Math.max(0.05, m.audio.length / m.sampleRate);
         return m;
       })();
-      p.then(r => { p.done = true; p.sec = r.audio.length / r.sampleRate; }, () => { p.done = true; p.sec = 0; }); this.audio.set(key, p);
+      p.st = st; p.then(r => { p.done = true; p.sec = r.audio.length / r.sampleRate; }, () => { p.done = true; p.sec = 0; }); this.audio.set(key, p);
     }
     return this.audio.get(key);
   }
@@ -244,7 +258,12 @@ export class ProSpeaker extends PiperSpeaker {
     if (this.token !== token || this.state !== 'playing') return;
     const sec = m.audio.length / m.sampleRate; this.gov.observe(m.rtf, sec);
     // look-ahead by time (§4.2): >= 25 s of audio or 4 chunks buffered
-    let ahead = 0; for (let k = 1; k <= 12 && i + k < this.queue.length && (ahead < 25 || k <= 4); k++) { this.fetchChunk(i + k); ahead += estSec(this.queue[i + k].text, this.opts.rate || 1, this.secPerPh); }
+    // with Phonikud pending, buffer T + 6 s so a swap (BlueV3 out -> Phonikud -> BlueV3 in) fits without a gap (§4.1.8)
+    const want = this.opts.phonikud && !this.phOff && this.queue.some((x, k) => k > i && x.ph === 'todo') ? Math.max(25, swapPlan(this.swapStats || {}).T + 6) : 25;
+    const T = want > 25 ? swapPlan(this.swapStats || {}).T : Infinity;
+    let ahead = 0; for (let k = 1; k <= 24 && i + k < this.queue.length && (ahead < want || k <= 4); k++) {
+      if (ahead >= T && this.queue[i + k].ph === 'todo') break; // enough buffered for a swap: leave the rest for Phonikud
+      this.fetchChunk(i + k); ahead += estSec(this.queue[i + k].text, this.opts.rate || 1, this.secPerPh); }
     for (const k of this.audio.keys()) if (parseInt(k) < i - 1) this.audio.delete(k);
     const next = this.queue[i + 1];
     if (next) { const d = this.gov.decide({ paragraph: next.si !== q.si, buffered: this.bufferedSec(i), next: estSec(next.text, this.opts.rate || 1, this.secPerPh) }); if (d === 'warn') this.onNotice?.('ההקראה עלולה להיקטע במכשיר הזה – אפשר "הכן להאזנה".'); }
@@ -260,14 +279,19 @@ export class ProSpeaker extends PiperSpeaker {
    *  run Phonikud on the next block (>= 60 s of audio), swap BlueV3 back. Steps stay at the minimum (Governor serial). */
   async maybeSwap(i) {
     if (!this.opts.phonikud || this.swapping || this.phOff) return;
-    const j = this.queue.findIndex((q, k) => k > i + 1 && q.ph === 'todo' && !this.audio.has(`${k}@${this.opts.rate || 1}@${this.voiceId}@${this.opts.havara || 'israeli'}@${this.gov.steps}`));
-    if (j < 0) return;
-    const plan = swapPlan(this.swapStats || {}); const buffered = this.bufferedSec(i);
-    if (buffered < plan.T || this.queue[j - 1]?.si === this.queue[j].si && estSec(this.queue[j].src, 1) <= 2 * plan.T) return;
-    for (const p of this.audio.values()) if (!p.done) return; // only when no synthesis is in flight
-    let block = [], audio = 0; for (let k = j; k < this.queue.length && audio < 60; k++) { if (this.queue[k].ph !== 'todo') continue; block.push(k); audio += estSec(this.queue[k].text, 1, this.secPerPh); }
-    const entries = [...new Set(block.map(k => this.queue[k].entry))];
+    if (!this.queue.some((q, k) => k > i + 1 && q.ph === 'todo')) return;
+    const plan = swapPlan(this.swapStats || {});
+    if (this.bufferedSec(i) < plan.T) return;
+    const started = k => [...this.audio.entries()].some(([x, p]) => parseInt(x) === k && p.st?.started !== false);
     this.swapping = (async () => {
+      // let the synthesis already running finish (requests made from now on wait for the swap), then pick the block
+      await Promise.all([...this.audio.values()].filter(p => !p.done && p.st?.started).map(p => p.catch(() => {})));
+      const j = this.queue.findIndex((q, k) => k > this.i + 1 && q.ph === 'todo' && !started(k));
+      if (j < 0) return;
+      // a swap starts at a paragraph boundary unless the paragraph is long (> 2 T of audio)
+      if (this.queue[j - 1]?.si === this.queue[j].si && estSec(this.queue[j].src, 1) <= 2 * plan.T) return;
+      const block = []; let audio = 0; for (let k = j; k < this.queue.length && audio < 60; k++) { if (this.queue[k].ph !== 'todo') continue; block.push(k); audio += estSec(this.queue[k].text, 1, this.secPerPh); }
+      const entries = [...new Set(block.map(k => this.queue[k].entry))];
       const t0 = performance.now(); terminateBlue(); sentinelWrite('swap-load');
       await new Promise(r => setTimeout(r, 1500)); // settle: let the terminated worker's WASM heap go before the next load
       try {
@@ -275,27 +299,28 @@ export class ProSpeaker extends PiperSpeaker {
         const sents = srcs.flatMap((s, n) => chunkForPhonikud(s).map(c => ({ n, c })));
         const r = await runPhonikud(sents.map(x => x.c), { threads: Math.min(4, navigator.hardwareConcurrency || 2) });
         const byEntry = entries.map((_, n) => sents.map((x, k) => x.n === n ? r.out[k] : null).filter(x => x != null).join(''));
-        entries.forEach((e, n) => this.applyPhonikud(e, byEntry[n]));
+        entries.forEach((e, n) => this.applyPhonikud(e, byEntry[n], started));
         this.swapStats = { loadMs: r.loadMs, msPer82: r.runMs / Math.max(1, sents.length), settleMs: 1500, blueLoadMs: this.swapStats?.blueLoadMs || 4000 };
+        this.swaps = (this.swaps || 0) + 1;
       } catch { this.phOff = true; } // Phonikud failed: the rest stays on voc-lex / rules ("משוער")
-      finally { const tb = performance.now(); await getBlue().catch(() => {}); this.swapStats = { ...(this.swapStats || {}), blueLoadMs: performance.now() - tb }; this.swapping = null; this.lastSwapSec = (performance.now() - t0) / 1000; }
+      finally { const tb = performance.now(); await getBlue().catch(() => {}); this.swapStats = { ...(this.swapStats || {}), blueLoadMs: performance.now() - tb }; this.lastSwapSec = (performance.now() - t0) / 1000; }
       // exhaustion (§4.1.8 (5)): playback reached text Phonikud has not processed with the buffer < T -> counted; after 2 -> pre-pass mode
       if (this.bufferedSec(this.i) < swapPlan(this.swapStats).T && this.queue[this.i + 1]?.ph === 'todo') { this.exhausted++; if (this.exhausted >= 2) { this.phOff = true; this.onNotice?.('הניקוד המשופר לא מספיק להדביק את ההקראה – אפשר "שפר ניקוד לפני הקראה".'); } }
-    })();
+    })().finally(() => { this.swapping = null; });
   }
   /** merge Phonikud's output into the not-yet-rendered pieces of one entry (priority: edit > source > Phonikud > voc-lex) */
-  applyPhonikud(e, pointed) {
+  applyPhonikud(e, pointed, started = k => [...this.audio.keys()].some(x => parseInt(x) === k)) {
     const pieces = this.queue.map((q, k) => [q, k]).filter(([q]) => q.entry === e);
     if (!pieces.length) return;
     const src = pieces[0][0].src, wordsSrc = src.match(/\S+/g) || [], wordsPh = String(pointed).match(/\S+/g) || [];
     const ph = new Map(); if (wordsSrc.length === wordsPh.length) wordsPh.forEach((w, k) => ph.set(k, w.replace(/^[^\u05D0-\u05EA]+|[^\u05D0-\u05EA\u0591-\u05C7]+$/g, '')));
     const ana = analyze(src, { lex: this.opts.lex, phonikud: ph });
-    const rendered = pieces.some(([, k]) => k <= this.i || [...this.audio.keys()].some(x => parseInt(x) === k));
+    const rendered = pieces.some(([, k]) => k <= this.i || started(k));
     if (rendered) { for (const [q] of pieces) { q.ph = 'done'; q.phSuggest = ana; } return; } // already voiced: shown as a suggestion only
     const parts = splitChunk(ana.text, { opening: Infinity, rate: this.opts.rate || 1 });
     const first = pieces[0][1], base = pieces[0][0];
     this.queue.splice(first, pieces.length, ...parts.map((p, j) => ({ ...base, text: p.text, ana, final: p.final, kind: p.kind, gap: j === parts.length - 1 ? pieces.at(-1)[0].gap : 0, ph: 'done' })));
-    for (const k of [...this.audio.keys()]) if (parseInt(k) >= first) this.audio.delete(k);
+    for (const [k, p] of [...this.audio.entries()]) if (parseInt(k) >= first) { if (p.st) p.st.cancelled = true; this.audio.delete(k); }
   }
   skip(delta) {
     if (this.shouldRestartCurrent(delta)) { this.replay(); return; }

@@ -10,6 +10,8 @@ import { encodePhonikud, decodePhonikud, chunkForPhonikud, NIKUD_CLASSES, CHUNK_
 import { ssml, regionOK, azureHost, allowed, parseWav, azureSynth, AZURE_VOICES } from '../site/js/cloud-core.js';
 import { sanitizeFlags, refreshFlags, handleUnlock, proVisible, UNLOCK_HASH, DEFAULT_FLAGS } from '../site/js/flags.js';
 import { PRO_PACK, VOCLEX, PHONIKUD_MODEL } from '../site/js/pro-files.js';
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+const { mimeOf } = await import('../site/js/pro-voice.js');
 
 const root = new URL('..', import.meta.url).pathname;
 const mem = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; };
@@ -60,6 +62,7 @@ test('chooseCut tiers: punctuation first, then discourse, prefix, free prepositi
 });
 test('K14 completePunct: question mark for a real interrogative, comma before a discourse marker; not for מה שכתוב', () => {
   assert.match(completePunct('מדוע לא נשרף הסנה'), /\?$/);
+  assert.equal(completePunct('מדוע לא נשרף הסנה? כי ה׳ בתוכו'), 'מדוע לא נשרף הסנה? כי ה׳ בתוכו');   // never a second '?'
   assert.doesNotMatch(completePunct('מה שכתוב בתורה הוא אמת'), /\?/);
   assert.match(completePunct('הלך האיש לביתו כי רעב היה'), /לביתו, כי/);
 });
@@ -249,4 +252,8 @@ test('ProSpeaker.load: analysis + opening plan; segment indices kept; URL spoken
   assert.match(s.queue.at(-1).text, /קישור/);
   const p = swapPlan({ loadMs: 6000, msPer82: 2200, blueLoadMs: 4000, settleMs: 1500 }, 820);
   assert.equal(p.T, p.costSec + 3); assert.equal(p.costSec, (6000 + 11 * 2200 + 1500 + 4000) / 1000);
+});
+test('pack files are stored with their real MIME type (the ORT bundle is imported as a module from the cache)', () => {
+  assert.equal(mimeOf('voice/ort/ort.wasm.bundle.min.mjs?v=1'), 'text/javascript'); assert.equal(mimeOf('a.wasm?v=2'), 'application/wasm');
+  assert.equal(mimeOf('voices/noa.json'), 'application/json'); assert.equal(mimeOf('x.onnx'), 'application/octet-stream');
 });
