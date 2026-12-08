@@ -20,3 +20,7 @@ test('phonikud() runs to completion (buffer and url)', async () => {
 test('piper() runs to completion', async () => { const r = await call({ engine: 'piper', variant: 'v.onnx', reps: 1 }); assert.equal(r.ok, true, r.err); assert.ok(r.runs.length === 5); });
 test('BlueV3 branch runs to completion (stub createBlue)', async () => { const r = await call({ threads: 4, steps: 4, voice: 'daniel', soakSec: 0 }); assert.equal(r.ok, true, r.err); assert.equal(r.shortRuns.length, 3); assert.equal(typeof r.coldRtf, 'number'); });
 test('BlueV3 soak path produces drift (stub createBlue)', async () => { const r = await call({ threads: 4, steps: 4, soakSec: 50 }); assert.equal(r.ok, true, r.err); assert.ok(r.soakChunks > 40); assert.equal(typeof r.drift, 'number'); });
+test('BlueV3 swapMode skips the RTF benchmark synths and counts the cold synth audio', async () => {
+  const r = await call({ threads: 4, steps: 4, soakSec: 5, swapMode: true }); assert.equal(r.ok, true, r.err);
+  assert.equal(r.shortRuns.length, 0); assert.equal(r.longRuns.length, 0); assert.equal(r.swapMode, true); assert.equal(r.chunks.length, 5); // cold synth (1 s) + 4 soak chunks
+});

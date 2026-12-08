@@ -39,7 +39,7 @@ async function piper(variant, reps = 3) { // existing voice, unchanged core (num
   const runs = []; for (let i = 0; i < reps; i++) for (const t of HE) { const t0 = performance.now(); const r = await v.synth(t); runs.push(+((performance.now() - t0) / 1000 / (r.audio.length / v.sampleRate)).toFixed(3)); }
   return { engine: 'piper', variant, coi: self.crossOriginIsolated, runs, rtfMedian: runs.slice().sort((a, b) => a - b)[runs.length >> 1] };
 }
-onmessage = async ({ data: { threads, steps, voice: vn = 'daniel', soakSec = 0, engine, variant, reps, durSec = 60, src, model, lean, tokens, pthreads } }) => {
+onmessage = async ({ data: { threads, steps, voice: vn = 'daniel', soakSec = 0, engine, variant, reps, durSec = 60, src, model, lean, tokens, pthreads, swapMode = false } }) => {
   try {
     if (engine === 'piper') { ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href }; postMessage({ ok: true, ...(await piper(variant, reps)) }); return; }
     if (engine === 'phonikud') { ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href }; postMessage({ ok: true, ...(await phonikud(durSec, src, model, lean, tokens || 82, pthreads || 1)) }); return; }
@@ -54,12 +54,13 @@ onmessage = async ({ data: { threads, steps, voice: vn = 'daniel', soakSec = 0, 
     const t1 = performance.now(); const r0 = await blue.synth(SENT[1], { voice, steps }); const coldRtf = (performance.now() - t1) / 1000 / (r0.audio.length / SR);
     const rtfOf = async (s, k) => { const a = []; for (let i = 0; i < k; i++) { const t = performance.now(); const r = await blue.synth(s, { voice, steps, seed: i + 3 }); a.push(+((performance.now() - t) / 1000 / (r.audio.length / SR)).toFixed(3)); } return a; };
     const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
-    const shortRuns = await rtfOf(SENT[3], 3), longRuns = await rtfOf(SENT[0] + ' ' + SENT[2], 3), short = med(shortRuns), long = med(longRuns);
-    const chunks = [];
-    if (soakSec > 0) { let audio = 0, i = 0; const ts = performance.now();
+    // swapMode (plan §4.1.8 sustained swap): no RTF benchmark synths - only load, the cold synth (real per-cycle cost, its audio counted) and the soak
+    const shortRuns = swapMode ? [] : await rtfOf(SENT[3], 3), longRuns = swapMode ? [] : await rtfOf(SENT[0] + ' ' + SENT[2], 3), short = swapMode ? null : med(shortRuns), long = swapMode ? null : med(longRuns);
+    const chunks = swapMode ? [[+(r0.audio.length / SR).toFixed(2), Math.round(coldRtf * r0.audio.length / SR * 1000)]] : [];
+    if (soakSec > 0) { let audio = chunks.reduce((x, c) => x + c[0], 0), i = 0; const ts = performance.now();
       while (audio < soakSec) { const s = SENT[i % SENT.length]; const t = performance.now(); const r = await blue.synth(s, { voice, steps, seed: i }); const sec = r.audio.length / SR, ms = performance.now() - t; audio += sec; chunks.push([+sec.toFixed(2), Math.round(ms)]); i++;
         if (i % 20 === 0) postMessage({ progress: { audio: Math.round(audio), wallSec: Math.round((performance.now() - ts) / 1000) } }); } }
     let drift = null; if (chunks.length > 40) { const rtf = a => a.reduce((x, c) => x + c[1], 0) / 1000 / a.reduce((x, c) => x + c[0], 0); const n = Math.max(10, Math.floor(chunks.length / 15)); drift = +(rtf(chunks.slice(-n)) / rtf(chunks.slice(0, n))).toFixed(3); }
-    postMessage({ ok: true, threads: ort.env.wasm.numThreads, steps, voice: vn, coi: self.crossOriginIsolated, sab: typeof SharedArrayBuffer, loadMs: Math.round(loadMs), coldRtf: +coldRtf.toFixed(3), rtfShort: short, rtfLong: long, shortRuns, longRuns, soakChunks: chunks.length, drift, chunks });
+    postMessage({ ok: true, threads: ort.env.wasm.numThreads, steps, voice: vn, coi: self.crossOriginIsolated, sab: typeof SharedArrayBuffer, loadMs: Math.round(loadMs), coldRtf: +coldRtf.toFixed(3), rtfShort: short, rtfLong: long, shortRuns, longRuns, soakChunks: chunks.length, drift, swapMode, chunks });
   } catch (e) { postMessage({ ok: false, err: String(e && e.stack || e) }); }
 };

@@ -1,5 +1,6 @@
 // Usage: node summarize.mjs <outDir>  ->  <outDir>/g0-exit.json : pass/fail per automated G0 exit item (plan §7).
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { analyseSwap } from './swap-sim.mjs';
 const d = process.argv[2]; const R = Object.fromEntries(readdirSync(d).filter(f => f.endsWith('.json') && f !== 'g0-exit.json').map(f => [f.slice(0, -5), JSON.parse(readFileSync(`${d}/${f}`, 'utf8'))]));
 const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 const rng = (seed => () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296)(7);
@@ -17,11 +18,12 @@ for (const m of mems) { m.passPeak = m.peakRenderer != null && m.peakRenderer <=
 const steadyRows = blueMem.filter(m => m.steadyRenderer != null);
 out.items['2_memory'] = { rows: mems, governs: 'renderer RSS', note: 'per-configuration passPeak/passSteady; the global flags below are informational', pass_blue_peak_le_900: blueMem.length > 0 && blueMem.every(m => m.peakRenderer <= 900), pass_blue_steady_le_800: steadyRows.length > 0 && steadyRows.every(m => m.steadyRenderer <= 800) };
 out.items['2b_phonikud_alone_le_900'] = Object.entries(R).filter(([k]) => k.startsWith('phonikud_alone')).map(([k, v]) => ({ k, ok: !!v.ok, loadMs: v.loadMs, msMedian: v.msMedian, peakRenderer: v.peakRendererRssMB, pass: !!v.ok && v.peakRendererRssMB <= 900 }));
-const cc = Object.entries(R).find(([k]) => k.startsWith('concurrent_'))?.[1];
-out.items['12_swap'] = Object.entries(R).filter(([k]) => k.startsWith('swap_')).map(([k, v]) => { const parts = v.parts || [];
-  const audio = parts.reduce((x, q) => x + ((q && q.chunks) || []).reduce((y, c) => y + c[0], 0), 0), wall = parts.reduce((x, q) => x + ((q && q.wallMs) || 0), 0);
-  return { k, ok: !!v.ok, peakRenderer: v.peakRendererRssMB, cycles: parts.filter(q => q && q.engine === 'phonikud').length, phonikudBlockMs: parts.filter(q => q && q.engine === 'phonikud').map(q => q.blockMs), phonikudLoadMs: parts.filter(q => q && q.engine === 'phonikud').map(q => q.loadMs), blueLoadMs: parts.filter(q => q && !q.engine).map(q => q.loadMs), audioSec: +audio.toFixed(1), D: audio > 0 ? +(wall / 1000 / audio).toFixed(3) : null, passD: audio > 0 ? wall / 1000 / audio <= 0.85 : null }; });
-out.items['5_concurrent_le_1400'] = cc ? { governs: 'renderer RSS', peakRenderer: cc.peakRendererRssMB, peakTree: cc.peakTreePssMB, overIdle: cc.peakTreeOverIdleMB, ok: !!cc.ok, blueRtf: cc.parts?.[1] && { short: cc.parts[1].rtfShort, long: cc.parts[1].rtfLong }, pass: !!cc.ok && cc.peakRendererRssMB != null && cc.peakRendererRssMB <= 1400 && Math.max(cc.parts?.[1]?.rtfShort ?? 9, cc.parts?.[1]?.rtfLong ?? 9) <= 0.8 } : null;
+const ccs = Object.entries(R).filter(([k]) => k.startsWith('concurrent_')); // every concurrent config (int8 and ort+lean)
+// 12_swap: K9(f) serial is judged on the sustained .onnx runs (the v1 default); .ort runs are the approval-gain comparison (item 13). Peak renderer RSS across all swaps <= 1400 MB.
+out.items['12_swap'] = Object.entries(R).filter(([k]) => k.startsWith('swap_')).map(([k, v]) => { const parts = v.parts || []; const a = analyseSwap(parts);
+  return { k, ok: !!v.ok, gatesK9f: /^swap_sustained\d+_onnx$/.test(k), peakRenderer: v.peakRendererRssMB, passPeak: v.peakRendererRssMB != null && v.peakRendererRssMB <= 1400,
+    phonikudBlockMs: parts.filter(q => q && q.engine === 'phonikud').map(q => q.blockMs), phonikudLoadMs: parts.filter(q => q && q.engine === 'phonikud').map(q => q.loadMs), phonikudThreads: parts.filter(q => q && q.engine === 'phonikud').map(q => q.threads), blueLoadMs: parts.filter(q => q && !q.engine).map(q => q.loadMs), ...a }; });
+out.items['5_concurrent_le_1400'] = ccs.map(([k, cc]) => ({ k, governs: 'renderer RSS', peakRenderer: cc.peakRendererRssMB, peakTree: cc.peakTreePssMB, overIdle: cc.peakTreeOverIdleMB, ok: !!cc.ok, blueRtf: cc.parts?.[1] && { short: cc.parts[1].rtfShort, long: cc.parts[1].rtfLong }, pass: !!cc.ok && cc.peakRendererRssMB != null && cc.peakRendererRssMB <= 1400 && Math.max(cc.parts?.[1]?.rtfShort ?? 9, cc.parts?.[1]?.rtfLong ?? 9) <= 0.8 }));
 const soak = Object.entries(R).filter(([k]) => /_soak1800$/.test(k)).map(([k, v]) => ({ k, drift: v.drift, chunks: v.soakChunks, pass: v.ok && v.drift != null && v.drift <= 1.15 }));
 out.items['3_soak'] = { rows: soak, pass: soak.length > 0 && soak.every(x => x.pass) };
 const pip = c => Object.entries(R).filter(([k, v]) => v.ok && k.startsWith('piper_') && k.includes(c)).map(([, v]) => v.rtfMedian).filter(x => x != null);

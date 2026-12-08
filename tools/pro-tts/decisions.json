@@ -34,5 +34,26 @@
   "12. ",
   "13. ",
   "2ב. "
- ]
+ ],
+ "phonikud_webgpu": {
+  "value": "not in v1 (WASM .onnx/.ort lean only)",
+  "forbid": [
+   "Phonikud ב-WebGPU נבדק",
+   "q4 – §7 פריט 2ב",
+   "int8/q4\\. \\(ב\\)"
+  ]
+ },
+ "k9f_serial": {
+  "value": "judged on sustained .onnx lean runs (swap_sustained*_onnx); peak renderer RSS across swaps <= 1.4 GB; .ort = comparison",
+  "forbid": [
+   "stage:'swap'`",
+   "≤ 120 תווים"
+  ]
+ },
+ "ios_phonikud": {
+  "value": "not offered on iOS in v1",
+  "forbid": [
+   "lowMem/iOS אם ARM"
+  ]
+ }
 }
