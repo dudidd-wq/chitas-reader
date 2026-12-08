@@ -44,7 +44,7 @@ export function proVisible(flags, store, safe) {
 }
 export const lockPro = store => { try { (store ?? ls()).removeItem(UNLOCK); } catch { /* blocked */ } };
 /** Chromium (incl. Edge, Samsung Internet, Android WebView): the only engine the COI marker is written for (§8.2) */
-export const isChromium = (nav = globalThis.navigator || {}) => !!nav.userAgentData?.brands?.some?.(b => /Chromium/.test(b.brand)) || (/Chrome\/|CriOS/.test(nav.userAgent || '') && !/Firefox|FxiOS/.test(nav.userAgent || '') && !/CriOS/.test(nav.userAgent || ''));
+export const isChromium = (nav = globalThis.navigator || {}) => !!nav.userAgentData?.brands?.some?.(b => /Chromium/.test(b.brand)) || (/Chrome\//.test(nav.userAgent || '') && !/Firefox|FxiOS|CriOS/.test(nav.userAgent || ''));
 async function postCoi() { try { (await navigator.serviceWorker?.ready)?.active?.postMessage({ type: 'coi-device' }); navigator.serviceWorker?.controller?.postMessage({ type: 'coi-device' }); } catch { /* no service worker */ } }
 export async function clearCoiMarker() {
   try { if (typeof caches === 'object' && await caches.has('pro-state')) { await (await caches.open('pro-state')).delete('coi-device'); await postCoi(); return true; } } catch { /* storage blocked */ }

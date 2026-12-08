@@ -42,9 +42,9 @@ export function sentinelOpen(store = globalThis.localStorage, now = Date.now()) 
   let s = null; try { s = JSON.parse(store.getItem(SENTINEL_KEY) || 'null'); } catch { s = null; }
   if (s) {
     if (isCrash(s)) log.push({ ts: now, stage: s.stage, comp: /^phonikud/.test(s.stage) ? 'phonikud' : 'pro' });
-    store.removeItem(SENTINEL_KEY);
+    try { store.removeItem(SENTINEL_KEY); } catch { /* storage blocked */ }
   }
-  const st = crashState(log, now); store.setItem(CRASH_KEY, JSON.stringify(st.recent));
+  const st = crashState(log, now); try { store.setItem(CRASH_KEY, JSON.stringify(st.recent)); } catch { /* storage blocked */ }
   return st;
 }
 export function sentinelWrite(stage, store = globalThis.localStorage, now = Date.now(), visible = globalThis.document?.visibilityState !== 'hidden') {

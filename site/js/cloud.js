@@ -56,7 +56,11 @@ export class CloudSpeaker extends PiperSpeaker {
     let m; try { m = await this.fetchChunk(i); } catch (e) { if (this.token === token) this.fail('cloud-' + (e.code || 'failed')); return; }
     for (const k of [1, 2]) this.fetchChunk(i + k);
     if (this.token !== token || this.state !== 'playing') return;
-    if (!m.audio?.length) { this.i++; this.speakCurrent(); return; } // nothing to say: next chunk
+    if (!m.audio?.length) {
+      if (String(q.text || '').trim()) { this.fail('cloud-empty'); return; }
+      this.i++; this.speakCurrent(); return;
+    }
     this.playPcm(m, Math.round((q.gap || 0) * m.sampleRate / (this.opts.rate || 1)), token); this.chunkStarted = performance.now();
   }
+  fail(code) { super.fail(code === 'piper-play-failed' ? 'cloud-play-failed' : code); }
 }

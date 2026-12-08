@@ -2638,7 +2638,7 @@ async function ttsToggle() {
   if (engine === 'pro?') {
     try { PM = prefs.ttsEngine === 'cloud' ? await import('./cloud.js') : await import('./pro-voice.js'); } catch { PM = null; }
     if (PM && prefs.ttsEngine === 'pro') { proOk = await PM.proReady(); if (proOk.ok) lex = await PM.loadVoclex(); else PM = null; }
-    if (PM && prefs.ttsEngine === 'cloud') { const info = await PM.cloudKeyInfo().catch(() => ({})); if (!PM.cloudOptedIn() || !info.has || personalText() || savedFlags().cloud !== 'on') PM = null; }
+    if (PM && prefs.ttsEngine === 'cloud') { const info = await PM.cloudKeyInfo().catch(() => ({})); if (!PM.cloudOptedIn() || !info.has || personalText() || savedFlags().cloud !== 'on') PM = null; else { try { lex = await (await import('./pro-voice.js')).loadVoclex(); } catch { /* optional voclex */ } } }
     if (!PM) toast(prefs.ttsEngine === 'cloud' ? (personalText() ? 'טקסט אישי לא נשלח לענן – ההקראה בקול שבמכשיר.' : 'הקול בענן אינו מוגדר (הסכמה ומפתח בהגדרות) – ההקראה בקול שבמכשיר.') : `הקול המקצועי אינו מוכן (${({ 'not-installed': 'לא הורד', 'no-selftest': 'נדרשת בדיקה עצמית', slow: 'המכשיר איטי מדי', crashes: 'הושבת אחרי קריסות', '32bit': 'מכשיר 32 סיביות', unsupported: 'הדפדפן לא תומך' })[proOk?.reason] || 'לא זמין'}) – ההקראה בקול הקיים.`);
   }
   const eng = PM ? prefs.ttsEngine : engine === 'web' ? 'web' : await ttsEngine();
@@ -2775,7 +2775,10 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // 1.0.118: an installed app resumed from the background never reloads, so look for a new version on every return too
   // pro voice flags (§4.4): never blocks start-up; ?pro-unlock=<code> opens the hidden section on this device
   handleUnlock().then(ok => { if (ok) toast('הקול המקצועי נפתח במכשיר הזה: הגדרות הקראה ← קול מקצועי.'); }).catch(() => {});
-  refreshFlags().then(flags => coiStartup({ flags })).catch(() => {});
+  const hadCoiAtBoot = typeof caches === 'object'
+    ? caches.has('pro-state').then(h => (h ? caches.open('pro-state').then(c => c.match('coi-device')).then(Boolean) : false)).catch(() => false)
+    : Promise.resolve(false);
+  Promise.all([hadCoiAtBoot, refreshFlags()]).then(([had, flags]) => (had ? coiStartup({ flags }) : null)).catch(() => {});
   navigator.serviceWorker.register('sw.js').then(r => {
     checkSwUpdate(r);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSwUpdate(r); });
