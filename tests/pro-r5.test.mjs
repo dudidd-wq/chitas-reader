@@ -118,3 +118,9 @@ test('R5 M1: manually screened out-of-training-domain prose contexts retain both
   }
   t.diagnostic(JSON.stringify({negative,nonnegative,inserted:0,dropped:0}));
 });
+
+test('R5 B1: noun-family exclusions do not swallow actual plene command forms', () => {
+  for(const [next,want] of [['תשוב','אַל'],['תשובו','אַל'],['תשובי','אַל'],['תפיל','אַל'],['תפילו','אַל'],['תפילי','אַל'],['תשובה','אֶל'],['תשובתו','אֶל'],['תשובות','אֶל'],['תפילתו','אֶל'],['תפילה','אֶל'],['תפילות','אֶל']]) {
+    for(const pack of [undefined,lex]) assert.equal(analyze('אל '+next,{lex:pack}).words[0].niq,want,next);
+  }
+});
