@@ -34,7 +34,7 @@ for (const c of cfgs) {
   const pk = k => Math.max(0, ...samples.map(x => x[k]));
   const res = { ...c, ...meta, order: idx, pageCoi: coi, ...r, idle, peakTreePssMB: pk('tree'), peakRendererRssMB: pk('top'), peakTreeOverIdleMB: pk('tree') - idle.tree, peakRendererOverIdleMB: pk('top') - idle.top, steadyTreePssMB: med('tree'), steadyRendererRssMB: med('top') };
   const tag = process.env.TAG ? '_' + process.env.TAG : '';
-  const name = (c.concurrent ? 'concurrent_' + c.concurrent.map(x => x.engine || `t${x.threads}s${x.steps}`).join('+') : c.engine === 'piper' ? `piper_${c.variant.replace(/\W+/g, '_')}_${coi ? 'coi' : 'nocoi'}_r${c.round ?? idx}` : c.engine === 'phonikud' ? `phonikud_alone_${c.src || 'buffer'}` : `t${c.threads}_s${c.steps}_${c.voice || 'daniel'}${c.soakSec ? '_soak' + c.soakSec : ''}`) + tag;
+  const name = (c.concurrent ? 'concurrent_' + c.concurrent.map(x => x.engine || `t${x.threads}s${x.steps}`).join('+') : c.engine === 'piper' ? `piper_${c.variant.replace(/\W+/g, '_')}_${coi ? 'coi' : 'nocoi'}_r${c.round ?? idx}` : c.engine === 'phonikud' ? `phonikud_alone_${c.src || 'buffer'}${c.model ? '_' + c.model : ''}` : `t${c.threads}_s${c.steps}_${c.voice || 'daniel'}${c.soakSec ? '_soak' + c.soakSec : ''}`) + tag;
   writeFileSync(`${outDir}/${name}.json`, JSON.stringify(res));
   const { chunks, prog, ...short } = res; console.log(JSON.stringify(short));
   await b.close(); idx++;

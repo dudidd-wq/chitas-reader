@@ -9,9 +9,9 @@ const SENT = [
 ];
 const HE = ['בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ.', 'וְהָאָרֶץ הָיְתָה תֹהוּ וָבֹהוּ, וְחֹשֶׁךְ עַל פְּנֵי תְהוֹם, וְרוּחַ אֱלֹהִים מְרַחֶפֶת עַל פְּנֵי הַמָּיִם.',
   'וַיֹּאמֶר אֱלֹהִים יְהִי אוֹר, וַיְהִי אוֹר.', 'לֹא תַעֲשֶׂה לְךָ פֶסֶל וְכָל תְּמוּנָה.', 'שְׁמַע יִשְׂרָאֵל, ה׳ אֱלֹהֵינוּ, ה׳ אֶחָד.'];
-async function phonikud(durSec, src = 'buffer') { // memory/latency stand-in for the analyzer worker: real Phonikud int8 model, synthetic in-vocab ids (~80 tokens)
+async function phonikud(durSec, src = 'buffer', model = 'int8') { // memory/latency stand-in for the analyzer worker: real Phonikud int8 model, synthetic in-vocab ids (~80 tokens)
   ort.env.wasm.numThreads = 1;
-  const url = new URL('./phonikud/phonikud-1.0.int8.onnx', location.href).href;
+  const url = new URL(model === 'q4' ? './phonikud/phonikud-q4.onnx' : './phonikud/phonikud-1.0.int8.onnx', location.href).href;
   const t0 = performance.now();
   // src 'url': ORT fetches the model into its own buffer (no extra JS copy alive during create); 'buffer': app-side fetch
   const s = src === 'url' ? await ort.InferenceSession.create(url, { executionProviders: ['wasm'] })
@@ -25,7 +25,7 @@ async function phonikud(durSec, src = 'buffer') { // memory/latency stand-in for
     try { out = await s.run(feeds); runs.push(Math.round(performance.now() - t)); }
     finally { for (const v of Object.values(feeds)) v.dispose?.(); if (out) for (const v of Object.values(out)) v.dispose?.(); }
   }
-  await s.release(); return { engine: 'phonikud', src, loadMs, nRuns: runs.length, msMedian: runs.slice().sort((a, b) => a - b)[runs.length >> 1] };
+  await s.release(); return { engine: 'phonikud', src, model, loadMs, nRuns: runs.length, msMedian: runs.slice().sort((a, b) => a - b)[runs.length >> 1] };
 }
 async function piper(variant, reps = 3) { // existing voice, unchanged core (numThreads = 1): RTF with vs without COI (plan K12, r6 M6)
   const { createVoice } = await import('./js/piper-core.js');
@@ -35,10 +35,10 @@ async function piper(variant, reps = 3) { // existing voice, unchanged core (num
   const runs = []; for (let i = 0; i < reps; i++) for (const t of HE) { const t0 = performance.now(); const r = await v.synth(t); runs.push(+((performance.now() - t0) / 1000 / (r.audio.length / v.sampleRate)).toFixed(3)); }
   return { engine: 'piper', variant, coi: self.crossOriginIsolated, runs, rtfMedian: runs.slice().sort((a, b) => a - b)[runs.length >> 1] };
 }
-onmessage = async ({ data: { threads, steps, voice: vn = 'daniel', soakSec = 0, engine, variant, reps, durSec = 60, src } }) => {
+onmessage = async ({ data: { threads, steps, voice: vn = 'daniel', soakSec = 0, engine, variant, reps, durSec = 60, src, model } }) => {
   try {
     if (engine === 'piper') { ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href }; postMessage({ ok: true, ...(await piper(variant, reps)) }); return; }
-    if (engine === 'phonikud') { ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href }; postMessage({ ok: true, ...(await phonikud(durSec, src)) }); return; }
+    if (engine === 'phonikud') { ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href }; postMessage({ ok: true, ...(await phonikud(durSec, src, model)) }); return; }
     const iso = self.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
     ort.env.wasm.numThreads = iso ? threads : 1;
     ort.env.wasm.wasmPaths = { wasm: new URL('./voice/ort/ort-wasm-simd-threaded.wasm', location.href).href };

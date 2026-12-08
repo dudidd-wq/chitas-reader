@@ -55,6 +55,8 @@ jobs:
         with: { node-version: 22 }
       - name: verify pack
         run: cd site/voice/pro/v3.0.1-q1 && sha256sum -c SHA256SUMS
+      - name: bench smoke test (stub ORT, every worker path)
+        run: node --test tests/coi-bench-worker.test.mjs tests/blue-core.test.mjs
       - name: playwright chromium
         run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.64.1 --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: serve and bench
