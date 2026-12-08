@@ -15,19 +15,25 @@ export function normalizeIPA(t) {
 }
 /** characters we map onto symbols the model knows (verified by tests); anything else is reported, never id 0 */
 const FOLD = { 'ʃ': 'ʃ', 'ˌ': '', '\u0300': '', '\u0301': '', 'ː': '', 'x': 'χ', 'ħ': 'χ', 'ʕ': 'ʔ', 'ɑ': 'a', 'ɛ': 'e', 'ɔ': 'o', 'ɪ': 'i', 'ʊ': 'u', 'ə': 'e', 'w': 'v' };
-/** -> { ids, unknown: [chars that had to be folded or dropped] } ; lang tag wraps the text like encode_tagged */
+/** -> { ids, unknown, phonemes }. `ipa` is a string (one language) or segments [{lang, ipa}] (e.g. Hebrew with an English span);
+ *  each segment is wrapped in its own <lang> tags like encode_tagged; r -> ʁ only inside Hebrew segments. */
 export function encodeIPA(ipa, c2i, lang = 'he') {
-  const t = normalizeIPA(ipa), open = `<${lang}>`, close = `</${lang}>`, ids = [], unknown = [];
-  for (const c of open) ids.push(c2i[c]);
-  for (const ch of t) {
-    if (c2i[ch] != null) { ids.push(c2i[ch]); continue; }
-    const f = FOLD[ch];
-    if (f != null) { unknown.push(ch); for (const c of f) if (c2i[c] != null) ids.push(c2i[c]); continue; }
-    unknown.push(ch); // dropped: the analyzer guarantees this never happens for words (it announces instead)
-  }
-  for (const c of close) ids.push(c2i[c]);
+  const segs = Array.isArray(ipa) ? ipa : [{ lang, ipa }], ids = [], unknown = []; let phonemes = 0;
+  segs.forEach((sg, k) => {
+    const L = sg.lang || 'he'; let t = normalizeIPA(sg.ipa);
+    if (L !== 'he') t = t.replace(/ʁ/g, 'r');
+    if (k < segs.length - 1) t = t.replace(/\.$/, ''); // only the last segment gets the closing full stop
+    for (const c of `<${L}>`) ids.push(c2i[c]);
+    for (const ch of t) {
+      if (c2i[ch] != null) { ids.push(c2i[ch]); phonemes++; continue; }
+      const f = FOLD[ch];
+      if (f != null) { unknown.push(ch); for (const c of f) if (c2i[c] != null) { ids.push(c2i[c]); phonemes++; } continue; }
+      unknown.push(ch); // dropped: the analyzer guarantees this never happens for words (it announces instead)
+    }
+    for (const c of `</${L}>`) ids.push(c2i[c]);
+  });
   if (ids.some(i => i == null)) throw new Error('blue-vocab-tag');
-  return { ids, unknown };
+  return { ids, unknown, phonemes };
 }
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 export function randn(n, seed) { const r = rng(seed), a = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = Math.max(r(), 1e-12), v = r(), m = Math.sqrt(-2 * Math.log(u)); a[i] = m * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = m * Math.sin(2 * Math.PI * v); } return a; }
@@ -49,9 +55,11 @@ export function finish(wav, dur, gain = 1) {
   return out;
 }
 export async function createBlue(ort, { files, vocab, opts = {} }) {
-  const so = { executionProviders: opts.ep || ['wasm'], graphOptimizationLevel: 'all' };
+  const so = { executionProviders: opts.ep || ['wasm'] /* onnxruntime-node callers pass ['cpu'] */, graphOptimizationLevel: 'all' };
   const sessions = {};
-  for (const k of ['dp', 'te', 've', 'voc']) { sessions[k] = await ort.InferenceSession.create(files[k], so); files[k] = null; } // serial: lower peak memory
+  // serial, one model buffer alive at a time: files[k] may be bytes or an async loader () => Uint8Array (fetch / cache read)
+  const parts = opts.parts || ['dp', 'te', 've', 'voc']; // a pipeline worker may load only ['dp','te','ve'] or ['voc']
+  for (const k of parts) { let b = typeof files[k] === 'function' ? await files[k]() : files[k]; files[k] = null; sessions[k] = await ort.InferenceSession.create(b, so); b = null; }
   const { dp, te, ve, voc } = sessions, c2i = vocab.char_to_id;
   const T = (type, data, dims) => new ort.Tensor(type, data, dims);
   const styles = new Map();
@@ -62,11 +70,14 @@ export async function createBlue(ort, { files, vocab, opts = {} }) {
     });
     return styles.get(voice);
   }
-  const live = new Set(); // tensors created by us in this call: disposed in finally
-  const mk = (...a) => { const t = T(...a); live.add(t); return t; };
-  const own = o => { for (const v of Object.values(o)) live.add(v); return o; };
-  async function synth(ipa, { voice, steps = 8, cfg = 4, speed = 1, seed, lang = 'he', gain = 1 } = {}) {
-    const { ids, unknown } = encodeIPA(ipa, c2i, lang), n = ids.length;
+  let queue = Promise.resolve(); // synth calls are serialised: look-ahead requests never share or dispose each other's tensors
+  function synth(ipa, o = {}) { const run = queue.then(() => synth1(ipa, o)); queue = run.catch(() => {}); return run; }
+  async function synth1(ipa, o = {}) {
+    const { voice, steps = 8, cfg = 4, speed = 1, seed, lang = 'he', gain = 1 } = o;
+    const live = new Set(); // tensors created in this call: disposed in finally
+    const mk = (...a) => { const t = T(...a); live.add(t); return t; };
+    const own = o => { for (const v of Object.values(o)) live.add(v); return o; };
+    const { ids, unknown, phonemes } = encodeIPA(ipa, c2i, lang), n = ids.length;
     const { sdp, sttl } = styleTensors(voice);
     try {
       const tid = mk('int64', BigInt64Array.from(ids.map(BigInt)), [1, n]), tmask = mk('float32', new Float32Array(n).fill(1), [1, 1, n]);
@@ -74,19 +85,24 @@ export async function createBlue(ort, { files, vocab, opts = {} }) {
       dur /= Math.max(speed * (voice.speed_scale?.[lang] ?? 1), 1e-6);
       const emb = own(await te.run({ text_ids: tid, style_ttl: sttl, text_mask: tmask })).text_emb;
       const L = Math.max(1, Math.ceil(Math.floor(dur * SR) / FRAME));
-      let x = mk('float32', randn(LDIM * L, seed ?? seedOf(ipa)), [1, LDIM, L]);
+      let x = mk('float32', randn(LDIM * L, seed ?? seedOf(JSON.stringify(ipa))), [1, LDIM, L]);
       const lmask = mk('float32', new Float32Array(L).fill(1), [1, 1, L]), tot = mk('float32', Float32Array.of(steps), [1]), cs = mk('float32', Float32Array.of(cfg), [1]);
       for (let s = 0; s < steps; s++) {
         const cur = mk('float32', Float32Array.of(s), [1]);
         const r = await ve.run({ noisy_latent: x, text_emb: emb, style_ttl: sttl, latent_mask: lmask, text_mask: tmask, current_step: cur, total_step: tot, cfg_scale: cs });
-        const nx = r.denoised_latent; live.delete(x); x.dispose?.(); x = nx; live.add(x);
+        const nx = r.denoised_latent; live.delete(x); x.dispose?.(); x = nx; live.add(x); // previous Euler state freed at once
         live.delete(cur); cur.dispose?.();
       }
+      if (o.latentOnly) return { latent: x.data.slice(), L, duration: dur, phonemes, unknown, gain };
       const wv = own(await voc.run({ latent: x })).waveform;
       const audio = finish(wv.data, dur, gain);
-      return { audio, sampleRate: SR, duration: dur, phonemes: n - 9, unknown };
+      return { audio, sampleRate: SR, duration: dur, phonemes, unknown };
     } finally { for (const t of live) { try { t.dispose?.(); } catch { /* already released */ } } live.clear(); }
   }
+  /** pipeline stage 2 (vocoder worker): latent from synth(..., {latentOnly:true}) -> audio */
+  function vocode(lat) { const run = queue.then(async () => { const t = T('float32', lat.latent, [1, LDIM, lat.L]); let w;
+    try { w = await voc.run({ latent: t }); return { audio: finish(w.waveform.data, lat.duration, lat.gain), sampleRate: SR, duration: lat.duration, phonemes: lat.phonemes, unknown: lat.unknown }; }
+    finally { t.dispose?.(); if (w) for (const v of Object.values(w)) v.dispose?.(); } }); queue = run.catch(() => {}); return run; }
   async function release() { for (const t of styles.values()) { t.sdp.dispose?.(); t.sttl.dispose?.(); } styles.clear(); for (const s of Object.values(sessions)) await s.release?.(); }
-  return { synth, release, sampleRate: SR };
+  return { synth, vocode, release, sampleRate: SR };
 }

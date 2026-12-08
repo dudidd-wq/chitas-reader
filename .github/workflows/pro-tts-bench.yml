@@ -24,21 +24,18 @@ jobs:
         run: mkdir -p /tmp/ortw && cd /tmp/ortw && npm init -y >/dev/null && npm i onnxruntime-web@1.31.1 --no-audit --no-fund
       - name: cpu info
         run: lscpu | head -20; nproc; free -m
-      - name: bench matrix
+      - name: bench round 2 (levers: no-CFG vector estimator, 2-worker pipeline)
         run: |
           mkdir -p out
           P=site/voice/pro/v3.0.1-q1
-          # site bundle, single thread (exact production runtime)
-          for s in 8 6 4; do node tools/pro-tts/blue-bench.mjs --pack $P --voices $P/voices --voice daniel --threads 1 --steps $s --out out/site_t1_s$s.json; done
-          for v in yael jonathan noa; do node tools/pro-tts/blue-bench.mjs --pack $P --voices $P/voices --voice $v --threads 1 --steps 8 --out out/site_t1_s8_$v.json; done
-          for t in 2 4; do for s in 8 4; do node tools/pro-tts/blue-bench.mjs --pack $P --voices $P/voices --voice daniel --threads $t --steps $s --ort /tmp/ortw/node_modules/onnxruntime-web/dist/ --out out/npm_t${t}_s$s.json; done; done
-      - name: soak (15 min of audio, drift + RSS)
-        run: |
-          P=site/voice/pro/v3.0.1-q1
-          node tools/pro-tts/blue-bench.mjs --pack $P --voices $P/voices --voice daniel --threads 1 --steps 6 --long 900 --out out/soak_t1_s6.json
+          N=$P/vector_estimator.nocfg.onnx
+          for s in 8 6 4; do node tools/pro-tts/blue-pipe-bench.mjs --pack $P --voices $P/voices --steps $s --cfg 1 --ve $N --n 9 --out out/pipe_nocfg_s$s.json; done
+          node tools/pro-tts/blue-pipe-bench.mjs --pack $P --voices $P/voices --steps 4 --cfg 4 --n 9 --out out/pipe_cfg4_s4.json
+          mkdir -p nc && for f in duration_predictor_style.onnx text_encoder.onnx vocoder.onnx vocab.json; do ln -s ../$P/$f nc/$f; done && ln -s ../$N nc/vector_estimator.onnx
+          for s in 8 6 4; do node tools/pro-tts/blue-bench.mjs --pack nc --voices $P/voices --voice daniel --threads 1 --steps $s --out out/site_nocfg_t1_s$s.json; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: bench-${{ matrix.os }}
+          name: bench2-${{ matrix.os }}
           path: out/
           retention-days: 14

@@ -9,7 +9,7 @@ const ortMod = fs.existsSync(ORT + 'ort.wasm.min.mjs') ? ORT + 'ort.wasm.min.mjs
 const ort = await import(pathToFileURL(ortMod));
 const threads = +(A.threads || 1), steps = +(A.steps || 8);
 if (ort.env.wasm) { ort.env.wasm.numThreads = threads; if (fs.existsSync(ORT + 'ort-wasm-simd-threaded.mjs')) ort.env.wasm.wasmPaths = ORT; else ort.env.wasm.wasmBinary = fs.readFileSync(ORT + 'ort-wasm-simd-threaded.wasm'); }
-const f = n => new Uint8Array(fs.readFileSync(A.pack + '/' + n));
+const f = n => async () => new Uint8Array(fs.readFileSync(A.pack + '/' + n)); // loader: one buffer alive at a time
 let peak = 0; const tick = () => { peak = Math.max(peak, process.memoryUsage().rss); }; const iv = setInterval(tick, 50);
 const t0 = performance.now();
 const blue = await createBlue(ort, { files: { dp: f('duration_predictor_style.onnx'), te: f('text_encoder.onnx'), ve: f('vector_estimator.onnx'), voc: f('vocoder.onnx') }, vocab: JSON.parse(fs.readFileSync(A.pack + '/vocab.json', 'utf8')) });
