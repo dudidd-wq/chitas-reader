@@ -33,3 +33,20 @@ COI); 308 MB `Cache.put` from an in-memory Blob failing; RTF measured on wall ti
 look-ahead requests and `terminated` errors at swap time; look-ahead rendering the blocks Phonikud was meant to point;
 the crash sentinel counting the page's own live load as a crash; the self-test running before isolation was active;
 a second "?" from K14.
+
+### Round 4 operational notes
+
+Screen lock / `visibilitychange: hidden` cancels a Phonikud pre-pass even during initial play. The reader is notified and can continue with estimated pointing; a later play can run the pre-pass again. This bounds background memory. After two in-page worker crashes, reload the page and then run self-test; clearing the persistent crash log alone does not bypass the in-page cap.
+
+The runtime still rejects eight known fused-prefix geresh tokens from shared tts-prep: `בֵּיתחי'`, `גִּימֶל|בחי'`, `הֵאוי'`, `שֶׁ"הוֹי'`, `וְ"ד'`, `בְּי'`, `שֶׁבְּי'`, `אָלֶףוע'`. These are an explicit continuity limitation (Piper fallback if available, otherwise stop), not waived guards. The corpus test diagnoses affected sample lesson paths. Shared tts-prep corrections and real-model audio verification remain gates before beta.
+
+Round 4's offline evidence includes actual browser `#pa-read` edits in sentences 2 and 3 and negative-command corpus regressions. It does not establish absence of acoustic omissions, repeated audio, or mispronunciation in live ONNX output. `E2E-BOX-WHISPER-PENDING` remains open, including t3/t6 via ProSpeaker and `אל תעשה`; no model downloads or paid/cloud calls were made.
+
+Observed residual sample lesson paths (final round-4 corpus run; all still guarded):
+- `site/data/notes/tolt/vezot-haberacha.json`: ביתחי / גימל|בחי fused tokens.
+- `site/data/sbiur/tolt/vaera.json`: האוי / quoted הוי fused tokens.
+- `site/data/tanya/IK/29.json`: quoted וְד'.
+- `site/data/tanya/LA/53.json`: בְּי' / שֶׁבְּי' (including equivalent mark order).
+- `site/data/tolt/w/vayeshev.json`: אָלֶףוע'.
+
+Round-4 full offline corpus and actual browser playback/paste tests pass. The all-pointed negative regression covers 991 bare AL and 6,737 LO tokens; the builder holdout covers 46 and 591 respectively. These are text-path regressions, not an acoustic sign-off.

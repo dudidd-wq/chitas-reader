@@ -60,7 +60,7 @@ export async function bindProSettings(root, ctx) {
     dl.hidden = s.pack; del.hidden = !s.pack; test.hidden = !s.pack;
     if (phdl) { phdl.hidden = s.phonikud || !s.pack; phdel.hidden = !s.phonikud; if (phopt) phopt.hidden = !s.phonikud; }
     st.textContent = !s.pack ? 'הקול המקצועי אינו מותקן. ההורדה רק בלחיצה.'
-      : r.reason === 'crashes' ? 'הקול המקצועי הושבת במכשיר אחרי שתי קריסות ביממה. "בדיקה עצמית" מפעילה אותו מחדש.'
+      : r.reason === 'crashes' ? 'הקול המקצועי הושבת במכשיר אחרי שתי קריסות ביממה. יש לרענן את הדף ואז להריץ "בדיקה עצמית".'
       : !t || r.reason === 'no-selftest' ? 'מותקן. נדרשת בדיקה עצמית (כחצי דקה) לפני השימוש.'
       : t.ok ? `מותקן ועבר בדיקה (מהירות ${t.rtf.toFixed(2)}, ${t.threads} תהליכונים${t.coi ? '' : ', בלי בידוד – אפשר לרענן את הדף'}).`
       : t.reason === '32bit' ? 'המכשיר לא תומך (32 סיביות).' : `המכשיר איטי מדי לקול המקצועי (מהירות ${t.rtf?.toFixed(2)} > 0.8). ההקראה תמשיך בקול הקיים.`;

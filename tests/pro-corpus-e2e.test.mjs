@@ -30,7 +30,7 @@ function collectStrings(obj, out = []) {
   return out;
 }
 
-test('corpus (B2/B3/G1): 0 ipaGuard hits, 0 gereshGuard hits, 0 false-positive divineGuard hits across all lesson types & siddur', { skip: !hasData && 'site/data not present', timeout: 600000 }, () => {
+test('corpus (B2/B3/G1): 0 ipaGuard hits, 0 gereshGuard hits, 0 false-positive divineGuard hits across all lesson types & siddur', { skip: !hasData && 'site/data not present', timeout: 600000 }, t => {
   const stress = JSON.parse(fs.readFileSync(STRESS_PATH, 'utf8'));
   const dirs = ['hayomyom', 'mitzvot', 'mitzvot-voc', 'nach', 'nachv', 'notes', 'onkelos', 'rambam', 'ravyomi', 'sbiur', 'siddur', 'tanya', 'tehillim', 'tolt', 'torah'];
   const gemaraSample = ['gemara/bavli', 'gemara/yer', 'gemara/mishna', 'gemara/bsay']
@@ -53,8 +53,9 @@ test('corpus (B2/B3/G1): 0 ipaGuard hits, 0 gereshGuard hits, 0 false-positive d
       if (dg.guarded > 0) {
         if (ZERO_DG_DIRS.has(unit)) unexpectedDg.push({ f: path.relative(DATA_DIR, f), prep: prep.slice(0, 120) });
         // Any remaining hit in torah/tanya/rambam/sbiur/siddur/gemara must be an actual un-substituted Name token
-        else if (!/יהוה|יְהֹוָה|יְהוָה|ה['׳]|יי/.test(prep.replace(/[\u0591-\u05C7]/g, ''))) {
-          unexpectedDg.push({ f: path.relative(DATA_DIR, f), prep: prep.slice(0, 120) });
+        else for (const match of dg.matches) {
+          const body = match.body.replace(/[\u0591-\u05C7]/g, '');
+          if (!/^(?:יהוה|ייי?|ה['׳])$/.test(body)) unexpectedDg.push({ f, match });
         }
       }
       // Collect every unique token matching yod+b/h/v or geresh/quote for fast 100%-coverage G2P + guard verification
@@ -82,6 +83,7 @@ test('corpus (B2/B3/G1): 0 ipaGuard hits, 0 gereshGuard hits, 0 false-positive d
     const ipaChabad = textToIPA(tok, { data: stress, havara: 'chabad' });
     if (ipaGuard(ipaChabad)) ipaHits.push({ f: rel, tok, ipa: ipaChabad, havara: 'chabad' });
     const gg = gereshGuard(trace);
+    if (!gg.ok && KNOWN_GERESH_RESIDUAL.has(gg.word)) t.diagnostic('guarded residual: ' + JSON.stringify({ tok, rel }));
     if (!gg.ok && !KNOWN_GERESH_RESIDUAL.has(gg.word.replace(/[\u0591-\u05AF\u05BD|]/g, '')) && !KNOWN_GERESH_RESIDUAL.has(gg.word)) {
       gereshHits.push({ f: rel, tok, gg });
     }
@@ -214,17 +216,25 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
       };
       ProSpeaker.prototype.startAt = function () {};
       await openAnalyze({ prefs: { ttsRate: 1, ttsHavara: 'israeli', ttsDivineOral: 'hashem' }, toast() {} });
-      document.querySelector('#pa-in').value = 'ברוך השם שעזרני. אמר משה לעם.';
+      document.querySelector('#pa-in').value = 'ברוך השם שעזרני. אמר משה לעם. שמע דוד קול.';
       document.querySelector('#pa-go').click();
+      const oldPrompt = window.prompt;
+      window.prompt = () => 'מֹשֶׁה';
+      document.querySelector('#pa-out [data-k="4"]').click();
+      window.prompt = () => 'דָּוִד';
+      document.querySelector('#pa-out [data-k="7"]').click();
+      window.prompt = oldPrompt;
       document.querySelector('#pa-read').click();
       for (let t = 0; t < 40 && !loadedQueue; t++) await new Promise(r => setTimeout(r, 25));
       document.querySelector('dialog.pro-analyze')?.close();
       ProSpeaker.prototype.load = origLoad;
       return loadedQueue;
     });
-    assert.ok(pasteResult && pasteResult.length >= 2);
+    assert.ok(pasteResult && pasteResult.length >= 3);
     assert.doesNotMatch(pasteResult[1], /הַשֵּׁם/);
-    assert.match(pasteResult[1], /משה/);
+    assert.match(pasteResult[1], /מֹשֶׁה/);
+    assert.match(pasteResult[2], /דָּוִד/);
+    assert.doesNotMatch(pasteResult[2], /מֹשֶׁה|הַשֵּׁם/);
 
     assert.deepEqual(p.errors, []);
     await p.context().close();

@@ -879,6 +879,15 @@ test('R3 M1/M3/G4/m1/m3: in-session 2-crash cap stops even with Piper, prepass a
     assert.equal(s.fallbacks, 1);
     s.stop(true); crashBlueNow = false; workerCrashes.n = 0;
 
+    // R4 N4: a previously crashed entry is not confused with a new chunk at its old queue index.
+    s.load([{ parts: ['שלום עולם.'] }, { parts: ['דבר טוב.'] }], { rate: 1, proVoice: 'daniel', phonikud: false });
+    const crashed = s.queue[0];
+    s.crashRetried.add(crashed.entry + ':' + crashed.text);
+    s.queue.unshift({ ...s.queue[1] });
+    await s.fetchChunk(0);
+    await assert.rejects(s.fetchChunk(1), e => e.code === 'crashed');
+    s.stop(true);
+
     // 2. G4: setVoice respects SERIAL_SWAP === false
     s.load([{ parts: ['שלום'] }], { rate: 1, proVoice: 'daniel', phonikud: true });
     s.setVoice('jonathan');

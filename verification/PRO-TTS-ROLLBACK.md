@@ -27,3 +27,11 @@ Automatic protections already in the code: two crashes in 24 h (stale `*-load` s
 worker `onerror` crashes in a session) disable the pro voice (or Phonikud) on that device; every `pro-*` / `cloud-*`
 error falls back to the existing engines (`R.cloudBroken` is separate from `R.proBroken`, and `cloud-personal` does not
 disable cloud for non-personal lessons).
+
+### Round 4 operational notes
+
+Screen lock / `visibilitychange: hidden` cancels a Phonikud pre-pass even during initial play. The reader is notified and can continue with estimated pointing; a later play can run the pre-pass again. This bounds background memory. After two in-page worker crashes, reload the page and then run self-test; clearing the persistent crash log alone does not bypass the in-page cap.
+
+The runtime still rejects eight known fused-prefix geresh tokens from shared tts-prep: `בֵּיתחי'`, `גִּימֶל|בחי'`, `הֵאוי'`, `שֶׁ"הוֹי'`, `וְ"ד'`, `בְּי'`, `שֶׁבְּי'`, `אָלֶףוע'`. These are an explicit continuity limitation (Piper fallback if available, otherwise stop), not waived guards. The corpus test diagnoses affected sample lesson paths. Shared tts-prep corrections and real-model audio verification remain gates before beta.
+
+Round 4's offline evidence includes actual browser `#pa-read` edits in sentences 2 and 3 and negative-command corpus regressions. It does not establish absence of acoustic omissions, repeated audio, or mispronunciation in live ONNX output. `E2E-BOX-WHISPER-PENDING` remains open, including t3/t6 via ProSpeaker and `אל תעשה`; no model downloads or paid/cloud calls were made.

@@ -425,12 +425,12 @@ export class ProSpeaker extends PiperSpeaker {
       const p = (async () => {
         while (this.swapping) await this.swapping.catch(() => {});
         if (st.cancelled) throw err('replanned');
-        if (workerCrashes.n >= 2 || this.crashRetried.has(i)) throw err('crashed');
+        if (workerCrashes.n >= 2 || this.crashRetried.has(q.entry + ':' + q.text)) throw err('crashed');
         await getBlue(); if (st.cancelled) throw err('replanned'); st.started = true;
         const t0 = performance.now();
         const call = (text, acc = q.acc) => blueCall({ type: 'synth', text, accents: acc, havara: this.opts.havara || 'israeli', voice: this.voiceId, steps: this.gov.steps, final: q.final !== false, cont: ',', speed: this.opts.rate || 1 });
         // only a request caught by a Phonikud swap is sent again after the swap; a crash is not retried (K18)
-        const once = async (text, acc = q.acc) => { for (let a = 0; ; a++) { try { return await call(text, acc); } catch (e) { if (e.code === 'crashed') this.crashRetried.add(i); if (e.code !== 'terminated-by-swap' || a >= 2 || st.cancelled) throw e; while (this.swapping) await this.swapping.catch(() => {}); if (workerCrashes.n >= 2) throw err('crashed'); await getBlue(); } } };
+        const once = async (text, acc = q.acc) => { for (let a = 0; ; a++) { try { return await call(text, acc); } catch (e) { if (e.code === 'crashed') this.crashRetried.add(q.entry + ':' + q.text); if (e.code !== 'terminated-by-swap' || a >= 2 || st.cancelled) throw e; while (this.swapping) await this.swapping.catch(() => {}); if (workerCrashes.n >= 2) throw err('crashed'); await getBlue(); } } };
         let m = await once(q.text);
         if (m.guarded) this.guarded += m.guarded;
         if (m.unknown?.length) this.unknownIpa += m.unknown.length;

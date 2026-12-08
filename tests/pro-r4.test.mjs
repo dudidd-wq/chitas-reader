@@ -73,3 +73,12 @@ test('R4 N1: all pointed Torah/Nach/Tehillim sentences retain bare AL and LO neg
   assert.ok(al > 100 && lo > 1000);
   assert.deepEqual(errors, []);
 });
+test('R4 rebuilt lexicon is matched by its download integrity metadata', async () => {
+  const { createHash } = await import('node:crypto');
+  const { VOCLEX } = await import('../site/js/pro-files.js');
+  const bytes = fs.readFileSync(new URL('../site/voice/pro/voclex.json', import.meta.url));
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  assert.equal(VOCLEX.sha256, hash);
+  assert.equal(VOCLEX.size, bytes.length);
+  assert.ok(VOCLEX.url.endsWith('?v=' + hash.slice(0, 12)));
+});
