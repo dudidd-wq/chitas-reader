@@ -124,3 +124,14 @@ test('R5 B1: noun-family exclusions do not swallow actual plene command forms', 
     for(const pack of [undefined,lex]) assert.equal(analyze('אל '+next,{lex:pack}).words[0].niq,want,next);
   }
 });
+
+test('R5 B2/M1: complete prose-domain scan leaves zero unambiguous negations unpointed or vowelless', async t => {
+  const { scanLessons } = await import('../tools/pro-tts/scan-negation-r5.mjs');
+  const { totals, ms } = scanLessons();
+  assert.ok(totals.files >= 2500 && totals.words > 3_900_000 && totals.unpointedNegations > 30_000);
+  assert.ok(totals.byWord['שלא'] >= 2280 && totals.byWord['ואל'] >= 134);
+  assert.deepEqual(totals.unpointed, []);
+  assert.deepEqual(totals.vowelless, []);
+  assert.deepEqual(totals.forbidden, []);
+  t.diagnostic(JSON.stringify({files:totals.files,strings:totals.strings,words:totals.words,negations:totals.unpointedNegations,alReadings:totals.alReadings,unpointed:0,vowelless:0,forbidden:0,ms}));
+});
