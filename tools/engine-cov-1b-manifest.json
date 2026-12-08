@@ -11414,8 +11414,8 @@
     },
     {
       "path": "site/js/texts.js",
-      "before_sha256": "8dd7c13818d2bf4d5ed2ff0ebc3c06ba734ce93379cd5f8831aa0bed0352f282",
-      "after_sha256": "8dd7c13818d2bf4d5ed2ff0ebc3c06ba734ce93379cd5f8831aa0bed0352f282"
+      "before_sha256": "2f38ae0179ec1073b5ab9a5f53724ea573e2bec2148bd17b132e755a127e3d15",
+      "after_sha256": "2f38ae0179ec1073b5ab9a5f53724ea573e2bec2148bd17b132e755a127e3d15"
     },
     {
       "path": "site/js/tts-prep.js",
