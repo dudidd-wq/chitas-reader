@@ -136,3 +136,8 @@ test('R5 B2/M1: complete prose-domain scan leaves zero unambiguous negations unp
   assert.deepEqual(totals.forbidden, []);
   t.diagnostic(JSON.stringify({files:totals.files,strings:totals.strings,words:totals.words,negations:totals.unpointedNegations,alReadings:totals.alReadings,unpointed:0,vowelless:0,forbidden:0,ms}));
 });
+
+test('R5 B1: fitted Biblical homograph rules cannot override an explicit noun continuation', () => {
+  for(const s of ['ויאמר אל יודע ספר לאמר', 'פנה אל תמר בו ביום']) assert.equal(analyze(s,{lex}).words.find(w=>w.orig==='אל').niq,'אֶל',s);
+  for(const s of ['ויאמר אל יודע כי באה', 'אל תמר בו כי לא ישא']) assert.equal(analyze(s,{lex}).words.find(w=>w.orig==='אל').niq,'אַל',s);
+});

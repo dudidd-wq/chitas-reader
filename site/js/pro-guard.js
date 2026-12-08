@@ -157,8 +157,8 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
     if (/^(?:אחי|בני) אל [תיאנ]/.test(phrase) || /^תחת(?:$| (?:מפני|כי|ישראל|קח))/.test(phrase) || (nx === 'מות' && tokSkel(previous) === 'נתיבה')
         || /^אדני איש (?:האלהים|האלקים)/.test(phrase) || /^כי קרא(?: |$)/.test(phrase)
         || (/^(?:בני|בנתי) כי(?: |$)/.test(phrase) && (!previous || tokSkel(previous) === 'לאיש'))) return { niq: 'אַל', src: 'rules' };
-    if ((nx === 'יותר' && tokSkel(previous) === 'איש') || (nx === 'יודע' && /^(?:ויאמר|תאמר)$/.test(tokSkel(previous)))) return { niq: 'אַל', src: 'rules' };
-    if ((nx === 'ירך' && (/^ירך לבב/.test(phrase) || /לבב/.test(tokSkel(previous)))) || /^תמר בו(?: |$)/.test(phrase)) return { niq: 'אַל', src: 'rules' };
+    if ((nx === 'יותר' && tokSkel(previous) === 'איש') || (nx === 'יודע' && /^(?:ויאמר|תאמר)$/.test(tokSkel(previous)) && /^יודע (?:כי|מוסב)(?: |$)/.test(phrase))) return { niq: 'אַל', src: 'rules' };
+    if ((nx === 'ירך' && (/^ירך לבב/.test(phrase) || /לבב/.test(tokSkel(previous)))) || /^תמר בו(?:$| (?:כי|לשון)(?: |$))/.test(phrase)) return { niq: 'אַל', src: 'rules' };
     if (NON_JUSSIVE_NEXT.has(nx) || NOUN_NEXT.test(nx)) return { niq: 'אֶל', src: 'rules' };
     if ((rightForms?.length === 1 && rightForms[0] === 'אַל') || isJussiveNext(next, rightForms)) return { niq: 'אַל', src: 'rules' };
     // Biblical negative commands without an adjacent imperfect verb.
