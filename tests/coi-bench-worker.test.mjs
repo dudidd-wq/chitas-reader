@@ -7,12 +7,15 @@ class Tensor { constructor(t, d, dims) { this.type = t; this.data = d; this.dims
 const ort = { Tensor, env: { wasm: {} }, InferenceSession: { create: async () => ({ async run() { return { y: new Tensor('float32', new Float32Array(1), [1]) }; }, async release() {} }) } };
 const fetch = async () => ({ arrayBuffer: async () => new ArrayBuffer(8), json: async () => ({}) });
 const __piperCore = { createVoice: async () => ({ sampleRate: 22050, synth: async () => ({ audio: new Float32Array(22050) }) }) };
+const createBlue = async () => ({ async synth() { return { audio: new Float32Array(44100) }; }, async release() {} });
 async function call(data) {
   const msgs = []; const __box = {};
-  new Function('ort', 'createBlue', 'SR', 'fetch', 'postMessage', 'location', 'self', '__piperCore', '__box', src)(ort, null, 44100, fetch, m => msgs.push(m), { href: 'http://x/' }, { crossOriginIsolated: true }, __piperCore, __box);
+  new Function('ort', 'createBlue', 'SR', 'fetch', 'postMessage', 'location', 'self', '__piperCore', '__box', src)(ort, createBlue, 44100, fetch, m => msgs.push(m), { href: 'http://x/' }, { crossOriginIsolated: true }, __piperCore, __box);
   await __box.onmessage({ data }); return msgs.at(-1);
 }
 test('phonikud() runs to completion (buffer and url)', async () => {
   for (const src of ['buffer', 'url']) { const r = await call({ engine: 'phonikud', durSec: 0, src }); assert.equal(r.ok, true, r.err); assert.equal(typeof r.loadMs, 'number'); assert.ok(r.nRuns >= 3); }
 });
 test('piper() runs to completion', async () => { const r = await call({ engine: 'piper', variant: 'v.onnx', reps: 1 }); assert.equal(r.ok, true, r.err); assert.ok(r.runs.length === 5); });
+test('BlueV3 branch runs to completion (stub createBlue)', async () => { const r = await call({ threads: 4, steps: 4, voice: 'daniel', soakSec: 0 }); assert.equal(r.ok, true, r.err); assert.equal(r.shortRuns.length, 3); assert.equal(typeof r.coldRtf, 'number'); });
+test('BlueV3 soak path produces drift (stub createBlue)', async () => { const r = await call({ threads: 4, steps: 4, soakSec: 50 }); assert.equal(r.ok, true, r.err); assert.ok(r.soakChunks > 40); assert.equal(typeof r.drift, 'number'); });
