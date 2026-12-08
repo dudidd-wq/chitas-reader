@@ -19,6 +19,7 @@ import { applyPreviewTimbre, clampPitch, previewSource, PITCH_MIN, PITCH_MAX, PI
 import { PiperSpeaker, piperSupported, voiceStatus, installVoice, removeVoice, voiceBytes, voiceMissingBytes, modelFor, mb } from './piper.js';
 import { storageEstimate, storagePersisted, spaceWarning, spaceWarningText, voiceEvicted, persistStatusText, EVICTED_TEXT, DELETE_CONFIRM } from './voice-ux.js';
 import { VOICE_FILES } from './voice-files.js';
+import { refreshFlags, handleUnlock, proVisible, savedFlags } from './flags.js';   // pro voice (hidden flag) – the rest loads with import() only when visible
 import { applyGlosses, loadGlossary } from './gloss.js';
 import { pageGeometry } from './layout.js';
 import { fixNiqqud } from './niqqud.js';
@@ -821,7 +822,8 @@ async function bindQv(root) {
       if (note) note.innerHTML = voiceNote(g);   // fixed strings of this file only
       if (mdl) mdl.hidden = g === 'natural';
       refresh();
-      if (R.speaker instanceof PiperSpeaker) {
+      if (R.speaker?.isPro) { if (R.speaker.cloud) R.speaker.opts.voiceGender = g; }   // the pro voice is chosen in its own section
+      else if (R.speaker instanceof PiperSpeaker) {
         if ((await voiceStatus())[modelFor(g, prefs.ttsModel)]) R.speaker.setGender(g);
         else { R.speaker.stop(); R.speaker = null; toast('הקול שנבחר עדיין לא הורד – ההקראה נעצרה. להורדה: הכפתור למטה.'); }
       }
@@ -867,6 +869,7 @@ function ttsForm() {
   ${speakSizeField()}
   <h3 class="set-sub" id="tts-voice-h">קול</h3>
   ${qvForm()}
+  ${proVisible() ? '<div id="pro-slot"></div>' : ''}
   <div id="voice-warn"></div>
   <label class="field"><span>קול הדפדפן / המכשיר (מקומי בלבד)</span><select name="ttsVoice" id="voice-sel"><option value="">ברירת מחדל (עברית, מקומי)</option></select></label>
   <small id="voice-net" hidden>קול המסומן ״מקוון״ אינו פועל במכשיר: הדפדפן היה שולח את הטקסט המוקרא לשרת של ספק הקול (למשל Google, Microsoft או Apple). לכן הוא לא זמין לבחירה, וההקראה משתמשת רק בקול מותקן במכשיר.</small>
@@ -924,6 +927,8 @@ function bindForm(root, onChange) {
     const net = root.querySelector('#voice-net'); if (net) net.hidden = !vs.some(isNetworkVoice);
   });
   bindQv(root);
+  const slot = root.querySelector('#pro-slot');
+  if (slot) import('./pro-ui.js').then(m => { slot.innerHTML = m.proSettingsHtml(prefs); m.bindProSettings(slot, { prefs, setPref, toast, onEngineChange: () => { if (R.speaker) { saveSay(); R.speaker.stop(true); R.speaker = null; R.ttsShown = false; showTtsBar(false); } } }); }).catch(() => { slot.remove(); });
 }
 function voiceHelp() {
   if (!ttsSupported()) return '<p class="warn">הדפדפן הזה אינו תומך בהקראה (Web Speech API). נסו Chrome, Edge או Safari עדכניים.</p>';
@@ -2507,7 +2512,12 @@ function saveSay() {
 
 function showTtsBar(on) { $('#ttsctl').hidden = !on; $('#rb').classList.toggle('tts-on', on); if (on) R.setChrome?.(true); else R.armAutoHide?.(); }
 // Which engine reads: the local voice when chosen, supported and installed – otherwise Web Speech (fallback).
+// Never sent to the cloud (§4.4): the siddur (personal insertions), Tehillim (personal chapters with names), and anything
+// that is not a known public lesson or library text.
+function personalText() { return !!R.sid || R.unit === 'tehillim' || (!R.lib && !(R.unit in UNITS)); }
 async function ttsEngine() {
+  // the pro / cloud voice was not available: Piper if it is installed, else the device voice (no "not installed" nag)
+  if (['pro', 'cloud'].includes(prefs.ttsEngine)) return !R.piperBroken && piperSupported() && (await voiceStatus())[modelFor(prefs.ttsGender, prefs.ttsModel)] ? 'piper' : 'web';
   if (prefs.ttsEngine !== 'piper' || R.piperBroken || !piperSupported()) return 'web';
   if ((await voiceStatus())[modelFor(prefs.ttsGender, prefs.ttsModel)]) return 'piper';
   // 1.0.224: the fall-back is the browser's *local* voice only; with none, ttsToggle stops with a clear message
@@ -2619,11 +2629,19 @@ async function ttsToggle() {
   if (R.speaker) { R.speaker.toggle(); return; }
   const unit = R.unit, iso = R.iso, doc = R.doc;
   if (!doc) return; // still loading (e.g. right after a day change): nothing to read yet
-  const engine = prefs.ttsEngine === 'piper' && !R.piperBroken && piperSupported() ? 'piper?' : 'web';
+  const wantPro = ['pro', 'cloud'].includes(prefs.ttsEngine) && !R.proBroken && proVisible();
+  const engine = wantPro ? 'pro?' : ['piper', 'pro', 'cloud'].includes(prefs.ttsEngine) && !R.piperBroken && piperSupported() ? 'piper?' : 'web';
   if (engine === 'web' && !ttsSupported()) { toast('הדפדפן אינו תומך בהקראה'); return; }
   // the AudioContext must start inside the click: make it now, before anything is awaited
-  if (engine === 'piper?') try { PiperSpeaker.prototype.ctx.call({}); } catch { /* checked again on play */ }
-  const eng = engine === 'web' ? 'web' : await ttsEngine();
+  if (engine === 'piper?' || engine === 'pro?') try { PiperSpeaker.prototype.ctx.call({}); } catch { /* checked again on play */ }
+  let PM = null, lex = null, proOk = null;
+  if (engine === 'pro?') {
+    try { PM = prefs.ttsEngine === 'cloud' ? await import('./cloud.js') : await import('./pro-voice.js'); } catch { PM = null; }
+    if (PM && prefs.ttsEngine === 'pro') { proOk = await PM.proReady(); if (proOk.ok) lex = await PM.loadVoclex(); else PM = null; }
+    if (PM && prefs.ttsEngine === 'cloud') { const info = await PM.cloudKeyInfo().catch(() => ({})); if (!PM.cloudOptedIn() || !info.has || personalText() || savedFlags().cloud !== 'on') PM = null; }
+    if (!PM) toast(prefs.ttsEngine === 'cloud' ? (personalText() ? 'טקסט אישי לא נשלח לענן – ההקראה בקול שבמכשיר.' : 'הקול בענן אינו מוגדר (הסכמה ומפתח בהגדרות) – ההקראה בקול שבמכשיר.') : `הקול המקצועי אינו מוכן (${({ 'not-installed': 'לא הורד', 'no-selftest': 'נדרשת בדיקה עצמית', slow: 'המכשיר איטי מדי', crashes: 'הושבת אחרי קריסות', '32bit': 'מכשיר 32 סיביות', unsupported: 'הדפדפן לא תומך' })[proOk?.reason] || 'לא זמין'}) – ההקראה בקול הקיים.`);
+  }
+  const eng = PM ? prefs.ttsEngine : engine === 'web' ? 'web' : await ttsEngine();
   if (eng === 'web' && !ttsSupported()) { toast('הדפדפן אינו תומך בהקראה'); return; }
   if (eng === 'web') await waitForVoices();
   // 1.0.224: local voices only. No local Hebrew voice (network voices are never used): say so and stop – nothing is sent to a vendor.
@@ -2631,7 +2649,7 @@ async function ttsToggle() {
   if (R.unit !== unit || R.iso !== iso || R.doc !== doc || R.speaker) return;
   if (needsAramForms()) await ensureAramForms();
   if (R.unit !== unit || R.iso !== iso || R.doc !== doc || R.speaker) return;
-  R.speaker = new (eng === 'piper' ? PiperSpeaker : Speaker)({
+  R.speaker = new (eng === 'pro' ? PM.ProSpeaker : eng === 'cloud' ? PM.CloudSpeaker : eng === 'piper' ? PiperSpeaker : Speaker)({
     onSegment: (i, frac = 0, q) => {
       const el = R.segs[i]; if (!el) return;
       (R.heardSi ||= new Set()).add(i);
@@ -2674,6 +2692,13 @@ async function ttsToggle() {
     onError: code => {
       clearSleepTimer(true);
       R.speaker = null; R.ttsShown = false; showTtsBar(false);
+      // the pro / cloud voice failed: back to the existing engines (Piper, or the browser's local voice) – §4.4
+      if (/^(pro|cloud)-/.test(String(code))) {
+        R.proBroken = true;
+        toast(code === 'cloud-personal' ? 'טקסט אישי לא נשלח לענן – ממשיכים בקול שבמכשיר.' : `הקול המקצועי נעצר (${code}) – ממשיכים בקול הקיים.`);
+        ttsToggle();
+        return;
+      }
       // the local voice failed (not installed, out of memory, unsupported WASM…): fall back to the browser's voice
       if (String(code).startsWith('piper')) {
         R.piperBroken = true;
@@ -2686,7 +2711,7 @@ async function ttsToggle() {
       toast(TTS_ERR[code] || `ההקראה נעצרה בגלל שגיאה במנוע הדיבור (${code}). השיעור לא סומן כנלמד.`);
     },
   });
-  R.speaker.load(ttsSegments(), { rate: prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit },
+  R.speaker.load(ttsSegments(), { rate: prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit, proVoice: prefs.proVoice, lex, phonikud: !!proOk?.phonikud, personal: personalText() },
     { title: R.doc.title + ' – ' + R.doc.subtitle, album: R.lib ? 'ספרייה' : dayPlan(R.iso, { il: prefs.il }).hebDate });
   if (!R.speaker.queue.length) {
     R.speaker = null; R.ttsShown = false; showTtsBar(false);
@@ -2747,6 +2772,9 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     showSwUpdate();
   });
   // 1.0.118: an installed app resumed from the background never reloads, so look for a new version on every return too
+  // pro voice flags (§4.4): never blocks start-up; ?pro-unlock=<code> opens the hidden section on this device
+  handleUnlock().then(ok => { if (ok) toast('הקול המקצועי נפתח במכשיר הזה: הגדרות הקראה ← קול מקצועי.'); }).catch(() => {});
+  refreshFlags().catch(() => {});
   navigator.serviceWorker.register('sw.js').then(r => {
     checkSwUpdate(r);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSwUpdate(r); });

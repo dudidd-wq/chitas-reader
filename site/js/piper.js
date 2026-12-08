@@ -94,6 +94,8 @@ function synth(text, accents, rate, timbre, havara) {
 
 
 export { timbreFor };
+/** One chunk from Piper (the pro voice's per-chunk fallback, plan §4.2: same gender – ILSpeech for a man, noa for a woman). */
+export async function synthWithPiper(model, text, accents, rate, timbre, havara) { await getWorker(model); return synth(text, accents, rate, timbre, havara); }
 
 /** 16-bit mono WAV blob from float32 PCM in [-1, 1]. Used by the iOS <audio> playback path. */
 export function floatToWavBlob(samples, sampleRate) {

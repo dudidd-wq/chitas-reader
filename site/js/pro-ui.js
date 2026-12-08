@@ -1,0 +1,132 @@
+// UI of the pro voice (plan §4.4), loaded with import() only when flags.js says the pro voice is visible on this device.
+// Settings: engine choice (pro / cloud), 2+2 voices, download / delete, self-test, optional Phonikud, cloud opt-in + key,
+// storage per pack, "clear voice and cloud cache", and "analyse and read a text" (paste / .txt) with the analysis view.
+import { PRO_VOICES, proSupported, proStatus, installPro, removePro, installPhonikud, removePhonikud, runSelfTest, selfTestResult, packBytes, loadVoclex, ProSpeaker, proReady, runPhonikud } from './pro-voice.js';
+import { PHONIKUD_MODEL } from './pro-files.js';
+import { analyze, SRC, skel } from './analyzer.js';
+import { chunkForPhonikud } from './phonikud-core.js';
+import { cloudOptedIn, setCloudOptIn, setCloudKey, deleteCloudKey, cloudKeyInfo } from './cloud.js';
+import { isLowMem, isIOS, resetCrashes } from './pro-checks.js';
+import { savedFlags } from './flags.js';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const mb = n => Math.round(n / 1e6);
+const SRC_LABEL = { [SRC.EDIT]: 'עריכה שלך', [SRC.SOURCE]: 'ניקוד המקור', [SRC.PHONIKUD]: 'Phonikud (משוער)', [SRC.VOCLEX]: 'מילון (משוער)', [SRC.RULES]: 'כללים (משוער)' };
+
+/** ctx: {prefs, setPref, toast, onEngineChange} */
+export function proSettingsHtml(prefs) {
+  if (!proSupported()) return '<fieldset id="pro"><legend>קול מקצועי</legend><small>הדפדפן הזה אינו תומך בקול המקצועי.</small></fieldset>';
+  const flags = savedFlags();
+  const voices = g => PRO_VOICES.filter(v => v.gender === g).map(v => `<label><input type="radio" name="proVoice" value="${v.id}" ${prefs.proVoice === v.id ? 'checked' : ''}>${esc(v.name)} (${g === 'male' ? 'גבר' : 'אישה'})</label>`).join('');
+  return `<fieldset id="pro"><legend>קול מקצועי (בבדיקה)</legend>
+    <div class="seg-ctl" role="radiogroup" aria-label="מנוע הקראה מקצועי">
+      <label><input type="radio" name="proEngine" value="off" ${!['pro', 'cloud'].includes(prefs.ttsEngine) ? 'checked' : ''}>לא בשימוש</label>
+      <label><input type="radio" name="proEngine" value="pro" ${prefs.ttsEngine === 'pro' ? 'checked' : ''}>מקצועי במכשיר</label>
+      ${flags.cloud === 'on' ? `<label><input type="radio" name="proEngine" value="cloud" ${prefs.ttsEngine === 'cloud' ? 'checked' : ''}>ענן (מפתח Azure שלך)</label>` : ''}
+    </div>
+    <p class="qv-sub">קול:</p><div class="seg-ctl" role="radiogroup">${voices('male')}${voices('female')}</div>
+    <p id="pro-st" role="status" aria-live="polite">בודק…</p>
+    <progress id="pro-prog" max="1" value="0" hidden></progress>
+    <p class="row"><button type="button" class="btn" id="pro-dl" hidden>הורדת הקול המקצועי (${mb(packBytes())} MB)</button>
+      <button type="button" class="btn ghost" id="pro-test" hidden>בדיקה עצמית</button>
+      <button type="button" class="btn ghost" id="pro-del" hidden>מחיקת הקול המקצועי</button></p>
+    <div id="pro-ph"${isLowMem() ? ' hidden' : ''}><p class="row"><button type="button" class="btn ghost" id="pro-ph-dl">שיפור ניקוד לטקסט לא מנוקד – Phonikud (${mb(PHONIKUD_MODEL.size)} MB, מ-Hugging Face)</button>
+      <button type="button" class="btn ghost" id="pro-ph-del" hidden>מחיקת Phonikud</button></p>
+      <small>רק לטקסט בלי ניקוד. רץ במכשיר, לסירוגין עם הקול (לא בבת אחת) כדי לחסוך זיכרון.</small></div>
+    ${isLowMem() ? `<small>${isIOS() ? 'באייפון' : 'במכשיר הזה'} טקסט לא מנוקד נקרא בניקוד משוער (מילון וכללים), ומסומן כך.</small>` : ''}
+    <p class="row"><button type="button" class="btn" id="pro-analyze">נתח והקרא טקסט…</button></p>
+    ${flags.cloud === 'on' ? `<details class="set-more" id="pro-cloud"><summary>ענן – Azure (מפתח שלך, בחירה מפורשת)</summary>
+      <small>הקול בענן משתמש במשאב Azure Speech שלך (רמה חינמית F0). טקסט אישי – ספח, תהילים אישי, וכל טקסט מודבק או מקובץ – לעולם לא נשלח לענן. המפתח נשמר במכשיר, נקרא רק בתוך worker ולא מוצג שוב. המלצה: הגבל את המפתח במשאב Azure.</small>
+      <label class="check"><input type="checkbox" id="pro-cloud-optin" ${cloudOptedIn() ? 'checked' : ''}> אני מסכים/ה שטקסט שיעורים (לא אישי) יישלח ל-Azure להקראה</label>
+      <label class="field"><span>אזור (region)</span><input id="pro-cloud-region" placeholder="westeurope" autocomplete="off"></label>
+      <label class="field"><span>מפתח</span><input id="pro-cloud-key" type="password" autocomplete="off"></label>
+      <p class="row"><button type="button" class="btn ghost" id="pro-cloud-save">שמירת מפתח</button> <button type="button" class="btn ghost" id="pro-cloud-del">מחק מפתח</button></p>
+      <p id="pro-cloud-st" role="status"></p></details>` : ''}
+    <details class="set-more"><summary>פרטים ורישיונות</summary><small>הקול המקצועי: BlueV3 (משקלות MIT; vocoder ‏OpenRAIL-M; קולות LibriTTS-R ‏CC BY 4.0). Phonikud ‏(MIT). הכול מורד מאתר זה (Phonikud – מ-Hugging Face) ופועל בלי רשת. ההטעמה: טעמים, לקסיקון חריגים, ואז כללים; ניקוד חסר מסומן "משוער" בתצוגת הניתוח.</small></details>
+  </fieldset>`;
+}
+export async function bindProSettings(root, ctx) {
+  const st = root.querySelector('#pro-st'); if (!st) return;
+  const dl = root.querySelector('#pro-dl'), del = root.querySelector('#pro-del'), test = root.querySelector('#pro-test'), prog = root.querySelector('#pro-prog');
+  const phdl = root.querySelector('#pro-ph-dl'), phdel = root.querySelector('#pro-ph-del');
+  const refresh = async () => {
+    const s = await proStatus(), t = selfTestResult(), r = await proReady();
+    if (!st.isConnected) return;
+    dl.hidden = s.pack; del.hidden = !s.pack; test.hidden = !s.pack;
+    if (phdl) { phdl.hidden = s.phonikud || !s.pack; phdel.hidden = !s.phonikud; }
+    st.textContent = !s.pack ? 'הקול המקצועי אינו מותקן. ההורדה רק בלחיצה.'
+      : r.reason === 'crashes' ? 'הקול המקצועי הושבת במכשיר אחרי שתי קריסות ביממה. "בדיקה עצמית" מפעילה אותו מחדש.'
+      : !t ? 'מותקן. נדרשת בדיקה עצמית (כחצי דקה) לפני השימוש.'
+      : t.ok ? `מותקן ועבר בדיקה (מהירות ${t.rtf.toFixed(2)}, ${t.threads} תהליכונים${t.coi ? '' : ', בלי בידוד – אפשר לרענן את הדף'}).`
+      : t.reason === '32bit' ? 'המכשיר לא תומך (32 סיביות).' : `המכשיר איטי מדי לקול המקצועי (מהירות ${t.rtf?.toFixed(2)} > 0.8). ההקראה תמשיך בקול הקיים.`;
+  };
+  root.addEventListener('change', e => {
+    if (e.target.name === 'proVoice') ctx.setPref('proVoice', e.target.value);
+    if (e.target.name === 'proEngine') { const v = e.target.value; ctx.setPref('ttsEngine', v === 'off' ? 'web' : v); ctx.onEngineChange?.(); }
+  });
+  dl.addEventListener('click', async () => {
+    dl.disabled = true; prog.hidden = false;
+    try { await installPro((d, t) => { prog.value = d / t; st.textContent = `מוריד… ${mb(d)} מתוך ${mb(t)} MB`; }); await enableCOI(); st.textContent = 'הורד. מריץ בדיקה עצמית…'; await runSelfTest(m => { st.textContent = m; }); }
+    catch (e) { ctx.toast(e.code === 'quota' ? 'אין מספיק מקום במכשיר להורדה.' : `ההורדה נכשלה (${e.message}).`); }
+    finally { dl.disabled = false; prog.hidden = true; refresh(); }
+  });
+  test.addEventListener('click', async () => { test.disabled = true; resetCrashes(); try { await runSelfTest(m => { st.textContent = m; }); } catch (e) { ctx.toast('הבדיקה נכשלה: ' + e.message); } finally { test.disabled = false; refresh(); } });
+  del.addEventListener('click', async () => { if (!confirm('למחוק את הקול המקצועי מהמכשיר?')) return; await removePro(); await disableCOI(); if (['pro'].includes(ctx.prefs.ttsEngine)) ctx.setPref('ttsEngine', 'web'); refresh(); });
+  phdl?.addEventListener('click', async () => { phdl.disabled = true; prog.hidden = false; try { await installPhonikud((d, t) => { prog.value = d / t; st.textContent = `מוריד Phonikud… ${mb(d)} מתוך ${mb(t)} MB`; }); } catch (e) { ctx.toast(`ההורדה נכשלה (${e.message}).`); } finally { phdl.disabled = false; prog.hidden = true; refresh(); } });
+  phdel?.addEventListener('click', async () => { await removePhonikud(); refresh(); });
+  root.querySelector('#pro-analyze')?.addEventListener('click', () => openAnalyze(ctx));
+  const cst = root.querySelector('#pro-cloud-st');
+  if (cst) {
+    const cinfo = async () => { try { const i = await cloudKeyInfo(); cst.textContent = i.has ? `מפתח שמור (אזור ${i.region}).` : 'אין מפתח שמור.'; } catch { cst.textContent = ''; } };
+    root.querySelector('#pro-cloud-optin').addEventListener('change', e => { setCloudOptIn(e.target.checked); });
+    root.querySelector('#pro-cloud-save').addEventListener('click', async () => { const k = root.querySelector('#pro-cloud-key'), r = root.querySelector('#pro-cloud-region'); try { await setCloudKey(k.value, r.value); k.value = ''; cinfo(); } catch { ctx.toast('המפתח או האזור אינם בפורמט תקין.'); } });
+    root.querySelector('#pro-cloud-del').addEventListener('click', async () => { await deleteCloudKey(); cinfo(); });
+    cinfo();
+  }
+  refresh();
+}
+/** COI on this device only (the SW adds the headers on the next navigation) – §8.2 */
+export async function enableCOI() { try { await (await caches.open('pro-state')).put('coi-device', new Response('1')); navigator.serviceWorker?.controller?.postMessage({ type: 'coi-device' }); } catch { /* storage blocked */ } }
+export async function disableCOI() { try { await (await caches.open('pro-state')).delete('coi-device'); navigator.serviceWorker?.controller?.postMessage({ type: 'coi-device' }); } catch { /* storage blocked */ } }
+
+// ---------------- "נתח והקרא טקסט" ----------------
+function analysisHtml(ana) {
+  return ana.words.map((w, k) => `<span class="pro-w pro-${w.src}" data-k="${k}" title="${esc(SRC_LABEL[w.src] || w.src)}${w.rung ? ' · ' + w.rung : ''}" tabindex="0">${esc(w.niq)}</span>`).join(' ')
+    + (ana.notes.length ? `<p class="hint">${ana.notes.map(n => n.kind === 'emoji' ? `דילוג על סמל ${esc(n.text)}` : n.kind === 'latin' ? `"${esc(n.text)}" – יוכרז "טקסט באנגלית"` : n.kind === 'url' ? 'קישור – יוכרז "קישור"' : `תו לא מוכר ${esc(n.text)}`).join(' · ')}</p>` : '');
+}
+export async function openAnalyze(ctx) {
+  const dlg = document.createElement('dialog'); dlg.className = 'pro-analyze'; dlg.setAttribute('aria-label', 'נתח והקרא טקסט');
+  dlg.innerHTML = `<form method="dialog"><h2>נתח והקרא טקסט</h2>
+    <small>הטקסט נשאר במכשיר (אישי – לא נשלח לענן). צבע לכל מילה לפי מקור הניקוד; לחיצה על מילה – עריכה.</small>
+    <textarea id="pa-in" rows="6" dir="rtl" placeholder="הדבק כאן טקסט, או בחר קובץ ‎.txt"></textarea>
+    <p class="row"><input type="file" id="pa-file" accept=".txt,text/plain"> <button type="button" class="btn ghost" id="pa-go">נתח</button>
+      <button type="button" class="btn ghost" id="pa-ph" hidden>שפר ניקוד לפני הקראה</button> <button type="button" class="btn" id="pa-read">הקרא</button> <button class="btn ghost">סגור</button></p>
+    <div id="pa-out" dir="rtl" class="pro-view"></div><p id="pa-st" role="status"></p></form>`;
+  document.body.append(dlg); dlg.showModal(); dlg.addEventListener('close', () => { speaker?.stop(true); dlg.remove(); });
+  const $ = s => dlg.querySelector(s), lex = await loadVoclex(), edits = new Map(); let ana = null, ph = null, speaker = null;
+  const ready = await proReady(); $('#pa-ph').hidden = !ready.phonikud;
+  const run = () => { ana = analyze($('#pa-in').value.slice(0, 20000), { lex, edits, phonikud: ph }); $('#pa-out').innerHTML = analysisHtml(ana); const est = ana.words.filter(w => w.estimated).length; $('#pa-st').textContent = `${ana.words.length} מילים · ${est} בניקוד משוער`; };
+  $('#pa-file').addEventListener('change', async e => { const f = e.target.files?.[0]; if (f) { $('#pa-in').value = (await f.text()).slice(0, 20000); run(); } });
+  $('#pa-go').addEventListener('click', run);
+  $('#pa-out').addEventListener('click', e => { const k = e.target.dataset?.k; if (k == null) return; const v = prompt('ניקוד המילה (אפשר להוסיף טעם):', ana.words[k].niq); if (v && v.trim()) { edits.set(Number(k), v.trim()); run(); } });
+  $('#pa-ph').addEventListener('click', async () => {
+    const text = $('#pa-in').value.slice(0, 3000); $('#pa-st').textContent = 'משפר ניקוד (במכשיר)…'; speaker?.stop(true);
+    try {
+      if (!ana) run();
+      const r = await runPhonikud(chunkForPhonikud(text));
+      const out = r.out.join(' ').split(/\s+/).filter(w => /[\u05D0-\u05EA]/.test(w)).map(w => w.replace(/^[^\u05D0-\u05EA]+|[^\u05D0-\u05EA\u0591-\u05C7"״׳']+$/g, ''));
+      ph = new Map(); let j = 0;   // align by consonant skeleton – a word Phonikud split or merged is simply left out
+      ana.words.forEach((w, k) => { for (let t = j; t < Math.min(out.length, j + 3); t++) if (skel(out[t]) === skel(w.orig)) { ph.set(k, out[t]); j = t + 1; break; } });
+      run(); $('#pa-st').textContent += ` · Phonikud: ${ph.size} מילים (${Math.round((r.loadMs + r.runMs) / 1000)} שנ')`;
+    }
+    catch (e) { $('#pa-st').textContent = 'השיפור נכשל: ' + e.message; }
+  });
+  $('#pa-read').addEventListener('click', async () => {
+    if (!ana) run(); const r = await proReady(); if (!r.ok) { ctx.toast('הקול המקצועי אינו מוכן (הורדה ובדיקה עצמית בהגדרות).'); return; }
+    speaker?.stop(true);
+    const text = ana.words.map(w => w.niq).join(' ');
+    speaker = new ProSpeaker({ onSegment: () => {}, onState: () => {}, onEnd: () => {}, onError: c => ctx.toast('ההקראה נעצרה (' + c + ')') });
+    speaker.onNotice = m => ctx.toast(m);
+    speaker.load([{ parts: [esc(text)] }], { rate: ctx.prefs.ttsRate, havara: ctx.prefs.ttsHavara, proVoice: ctx.prefs.proVoice, lex, phonikud: false, divineName: ctx.prefs.ttsDivineOral, personal: true }, { title: 'טקסט מודבק' });
+    speaker.startAt(0);
+  });
+}
