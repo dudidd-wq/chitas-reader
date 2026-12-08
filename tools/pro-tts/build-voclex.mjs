@@ -21,6 +21,7 @@ const pointed = w => /[\u05B0-\u05BB\u05C7]|\u05D5\u05BC/.test(w);
 const canon = w => { const c = w[0], d = '\u05BC'; if (c === 'ו') return w; const has = w[1] === d || (w[1] && w[2] === d && /[\u05B0-\u05BB\u05C1\u05C2]/.test(w[1]));
   if ('בכפ'.includes(c)) return has ? w : c + d + w.slice(1); return has ? w.replace(d, '') : w; };
 const isHold = s => createHash('sha1').update(s).digest()[0] < 26; // ~10%
+const negR = new Map();
 const uni = new Map(), bi = new Map(), tri = new Map(); const hold = [];
 const inc = (m, k, form) => { let e = m.get(k); if (!e) m.set(k, e = new Map()); e.set(form, (e.get(form) || 0) + 1); };
 let words = 0;
@@ -30,6 +31,7 @@ for (const raw of strings) {
   if (ws.filter(pointed).length < 0.8 * ws.length) continue; // passage must be vocalised (not a commentary)
   if (isHold(raw)) { if (hold.length < 3000) hold.push(ws.join(' ')); continue; }
   for (let i = 0; i < ws.length; i++) { if (!pointed(ws[i])) continue; const w = ws[i] = canon(ws[i]), k = skel(w); words++;
+    if (k === 'אל' && ws[i + 1]) inc(negR, skel(ws[i + 1]), w);
     inc(uni, k, w); if (i > 0) inc(bi, skel(ws[i - 1]) + ' ' + k, w); if (i > 1) inc(tri, skel(ws[i - 2]) + ' ' + skel(ws[i - 1]) + ' ' + k, w); }
 }
 // keep only entries that pass their rung and add information over the rung below
@@ -38,7 +40,13 @@ const U = {}, B = {}, T = {};
 for (const [k, e] of uni) { const { f, c, n } = best(e); if (n >= 10 && c / n >= 0.98) U[k] = f; }
 for (const [k, e] of bi) { const { f, c, n } = best(e); const w = k.split(' ')[1]; if (n >= 8 && c / n >= 0.97 && U[w] !== f) B[k] = f; }
 for (const [k, e] of tri) { const { f, c, n } = best(e); const p = k.split(' '); if (n >= 5 && c / n >= 0.95 && (B[p[1] + ' ' + p[2]] ?? U[p[2]]) !== f) T[k] = f; }
-const out = { version: 1, source: 'site/data vocalised texts (' + DIRS.join(', ') + ')', built: 'tools/pro-tts/build-voclex.mjs', uni: U, bi: B, tri: T };
+// Preserve all observed readings: ambiguous right contexts must not erase a possible negation.
+const R = Object.fromEntries([...negR].map(([k, e]) => [k, [...e.keys()]]));
+const out = { negR: R, version: 2, source: 'site/data vocalised texts (' + DIRS.join(', ') + ')', built: 'tools/pro-tts/build-voclex.mjs', uni: U, bi: B, tri: T };
 const js = JSON.stringify(out); writeFileSync('site/voice/pro/voclex.json', js);
 writeFileSync('tools/pro-tts/voclex-holdout.json', JSON.stringify(hold));
+const sha256 = createHash('sha256').update(js).digest('hex');
+const manifest = { url: 'voice/pro/voclex.json?v=' + sha256.slice(0, 12), size: Buffer.byteLength(js), sha256 };
+const manifestPath = 'site/js/pro-files.js';
+writeFileSync(manifestPath, readFileSync(manifestPath, 'utf8').replace(/export const VOCLEX = .*?;/, 'export const VOCLEX = ' + JSON.stringify(manifest) + ';'));
 console.log(JSON.stringify({ files: files.length, words, uni: Object.keys(U).length, bi: Object.keys(B).length, tri: Object.keys(T).length, bytes: js.length, holdout: hold.length }));

@@ -55,7 +55,7 @@ self.onmessage = async ({ data: m }) => {
       if (!blue) await loading;
       const g = guarded(m), t = performance.now(), trace = [], ipa = ipaOf(g, trace), v = await voice(m.voice);
       // the IPA and geresh checks (§4.1.7 C): never voice a written Tetragrammaton or output a geresh letter as a bare consonant
-      if (ipaGuard(ipa)) throw Object.assign(new Error('divine name in IPA'), { code: 'divine-ipa' });
+      if (ipaGuard(ipa, trace)) throw Object.assign(new Error('divine name in IPA'), { code: 'divine-ipa' });
       if (!gereshGuard(trace).ok) throw Object.assign(new Error('bare geresh consonant'), { code: 'geresh-bare' });
       const o = { voice: v, steps: m.steps || 4, final: m.final !== false, cont: m.final === false ? (m.cont || ',') : '', speed: m.speed || 1 };
       let r = await blue.synth(ipa, { ...o, seed: m.seed }), chk = runtimeCheck(r.audio, SR, ipa);

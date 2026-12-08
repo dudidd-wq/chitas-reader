@@ -267,7 +267,7 @@ export function analyze(text, opts = {}) {
     // a Phonikud word that cannot be merged (other letters) falls through to voc-lex
     else if (lvl === 'none' && lexHits[k] && !isAbbr(w)) { niq = lexHits[k].niq; src = SRC.VOCLEX; rung = lexHits[k].rung; }
     else if (lvl === 'partial' && lexHits[k]) { const m2 = mergeNiqqud(w, lexHits[k].niq); if (m2) { niq = m2.word; rung = lexHits[k].rung; conflicts.push(...m2.conflicts.map(c => ({ ...c, k }))); } }
-    if (lvl === 'none' && !edit && !isLocked(w)) { const safe = safeNegationNiqqud(w, niq, src, { next: bare[k + 1], lex: lexHits[k]?.niq }); niq = safe.niq; src = safe.src; }
+    if (lvl === 'none' && !edit && !isLocked(w)) { const safe = safeNegationNiqqud(w, niq, src, { next: bare[k + 1], following: bare.slice(k + 1, k + 4).join(' '), previous: bare[k - 1], lex: lexHits[k]?.niq, rightForms: opts.lex?.negR?.[skel(bare[k + 1] || "")] }); niq = safe.niq; src = safe.src; }
     words.push({ orig: w, niq, src, rung, offset: offsets[k], estimated: src === SRC.RULES || src === SRC.VOCLEX || src === SRC.PHONIKUD });
   });
   const out = toks.slice(); wordIdx.forEach((ti, k) => { out[ti] = toks[ti].replace(bare[k], words[k].niq); });
