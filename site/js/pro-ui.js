@@ -10,6 +10,7 @@ import { isLowMem, isIOS, resetCrashes } from './pro-checks.js';
 import { savedFlags } from './flags.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mb = n => Math.round(n / 1e6);
+const AFTER_RELOAD = 'pro-selftest-after-reload';
 const SRC_LABEL = { [SRC.EDIT]: 'עריכה שלך', [SRC.SOURCE]: 'ניקוד המקור', [SRC.PHONIKUD]: 'Phonikud (משוער)', [SRC.VOCLEX]: 'מילון (משוער)', [SRC.RULES]: 'כללים (משוער)' };
 
 /** ctx: {prefs, setPref, toast, onEngineChange} */
@@ -55,17 +56,23 @@ export async function bindProSettings(root, ctx) {
     if (phdl) { phdl.hidden = s.phonikud || !s.pack; phdel.hidden = !s.phonikud; }
     st.textContent = !s.pack ? 'הקול המקצועי אינו מותקן. ההורדה רק בלחיצה.'
       : r.reason === 'crashes' ? 'הקול המקצועי הושבת במכשיר אחרי שתי קריסות ביממה. "בדיקה עצמית" מפעילה אותו מחדש.'
-      : !t ? 'מותקן. נדרשת בדיקה עצמית (כחצי דקה) לפני השימוש.'
+      : !t || r.reason === 'no-selftest' ? 'מותקן. נדרשת בדיקה עצמית (כחצי דקה) לפני השימוש.'
       : t.ok ? `מותקן ועבר בדיקה (מהירות ${t.rtf.toFixed(2)}, ${t.threads} תהליכונים${t.coi ? '' : ', בלי בידוד – אפשר לרענן את הדף'}).`
       : t.reason === '32bit' ? 'המכשיר לא תומך (32 סיביות).' : `המכשיר איטי מדי לקול המקצועי (מהירות ${t.rtf?.toFixed(2)} > 0.8). ההקראה תמשיך בקול הקיים.`;
   };
+  if (localStorage.getItem(AFTER_RELOAD)) { localStorage.removeItem(AFTER_RELOAD); test.disabled = true; st.textContent = 'מריץ בדיקה עצמית…'; runSelfTest(m => { st.textContent = m; }).catch(e => ctx.toast('הבדיקה נכשלה: ' + e.message)).finally(() => { test.disabled = false; refresh(); }); }
   root.addEventListener('change', e => {
     if (e.target.name === 'proVoice') ctx.setPref('proVoice', e.target.value);
     if (e.target.name === 'proEngine') { const v = e.target.value; ctx.setPref('ttsEngine', v === 'off' ? 'web' : v); ctx.onEngineChange?.(); }
   });
   dl.addEventListener('click', async () => {
     dl.disabled = true; prog.hidden = false;
-    try { await installPro((d, t) => { prog.value = d / t; st.textContent = `מוריד… ${mb(d)} מתוך ${mb(t)} MB`; }); await enableCOI(); st.textContent = 'הורד. מריץ בדיקה עצמית…'; await runSelfTest(m => { st.textContent = m; }); }
+    try {
+      await installPro((d, t) => { prog.value = d / t; st.textContent = `מוריד… ${mb(d)} מתוך ${mb(t)} MB`; }); await enableCOI();
+      // threads need cross-origin isolation, which starts on the next page load: reload once, then the self-test runs by itself
+      if (!globalThis.crossOriginIsolated && navigator.serviceWorker?.controller) { localStorage.setItem(AFTER_RELOAD, '1'); st.textContent = 'הורד. מרענן את הדף פעם אחת להפעלת האצה…'; setTimeout(() => location.reload(), 900); return; }
+      st.textContent = 'הורד. מריץ בדיקה עצמית…'; await runSelfTest(m => { st.textContent = m; });
+    }
     catch (e) { ctx.toast(e.code === 'quota' ? 'אין מספיק מקום במכשיר להורדה.' : `ההורדה נכשלה (${e.message}).`); }
     finally { dl.disabled = false; prog.hidden = true; refresh(); }
   });

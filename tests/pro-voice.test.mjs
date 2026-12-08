@@ -117,10 +117,13 @@ test('runtimeCheck: too short, too long, internal silence > 1.2 s; normal audio 
 });
 test('crash sentinel: a stale *-load sentinel counts, two in 24 h disable the component; old crashes expire', () => {
   assert.ok(isCrash({ stage: 'blue-load' })); assert.ok(isCrash({ stage: 'swap-load' })); assert.ok(!isCrash({ stage: 'synth', visible: false, hbAgo: 0 }));
-  const s = mem(), t0 = 1e12;
-  sentinelWrite('blue-load', s, t0, true); assert.equal(sentinelOpen(s, t0 + 1000).proDisabled, false);
-  sentinelWrite('phonikud-load', s, t0 + 2000, true); assert.equal(sentinelOpen(s, t0 + 3000).phonikudDisabled, false);
-  sentinelWrite('swap-load', s, t0 + 4000, true); const st = sentinelOpen(s, t0 + 5000);
+  const s = mem(), t0 = 1e12, page = () => ({ getItem: s.getItem, setItem: s.setItem, removeItem: s.removeItem }); // a new page load each time
+  sentinelWrite('blue-load', s, t0, true); assert.equal(sentinelOpen(page(), t0 + 1000).proDisabled, false);
+  sentinelWrite('phonikud-load', s, t0 + 2000, true); assert.equal(sentinelOpen(page(), t0 + 3000).phonikudDisabled, false);
+  // the same page asking again while its own load is running must not count a crash
+  const same = page(); sentinelOpen(same, t0 + 3500); sentinelWrite('blue-load', s, t0 + 3600, true); sentinelOpen(same, t0 + 3700); sentinelOpen(same, t0 + 3800);
+  assert.equal(JSON.parse(s.getItem(CRASH_KEY)).length, 2); s.removeItem(SENTINEL_KEY);
+  sentinelWrite('swap-load', s, t0 + 4000, true); const st = sentinelOpen(page(), t0 + 5000);
   assert.equal(st.proDisabled, true); assert.equal(st.phonikudDisabled, false); assert.equal(s.getItem(SENTINEL_KEY), null);
   assert.equal(crashState(JSON.parse(s.getItem(CRASH_KEY)), t0 + 25 * 3600e3).proDisabled, false);
 });

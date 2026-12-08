@@ -30,8 +30,13 @@ export function crashState(log = [], now = Date.now()) {
   const n = k => recent.filter(c => (c.comp || 'pro') === k).length;
   return { proDisabled: n('pro') >= 2, phonikudDisabled: n('phonikud') >= 2, recent };
 }
+// The stale sentinel is examined once per page (per store): a later call in the same page must not mistake this page's
+// own live sentinel (e.g. a load in progress) for a crash of a previous page.
+const opened = new WeakSet();
 export function sentinelOpen(store = globalThis.localStorage, now = Date.now()) {
   let log = []; try { log = JSON.parse(store.getItem(CRASH_KEY) || '[]'); } catch { log = []; }
+  if (opened.has(store)) return crashState(log, now);
+  opened.add(store);
   let s = null; try { s = JSON.parse(store.getItem(SENTINEL_KEY) || 'null'); } catch { s = null; }
   if (s) {
     const stale = { ...s, hbAgo: s.hb != null ? (s.lastSeen ?? s.hb) - s.hb : null };

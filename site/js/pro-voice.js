@@ -156,7 +156,9 @@ export async function proReady() {
   if (!proSupported()) return { ok: false, reason: 'unsupported' };
   const crash = sentinelOpen(); if (crash.proDisabled) return { ok: false, reason: 'crashes' };
   const st = await proStatus(); if (!st.pack) return { ok: false, reason: 'not-installed' };
-  const t = selfTestResult(); if (!t) return { ok: false, reason: 'no-selftest' }; if (!t.ok) return { ok: false, reason: t.reason || 'slow' };
+  const t = selfTestResult();
+  // a result measured before isolation was on (1 thread) is not the device's verdict: test again now that threads exist
+  if (!t || (!t.ok && !t.coi && globalThis.crossOriginIsolated === true)) return { ok: false, reason: 'no-selftest' }; if (!t.ok) return { ok: false, reason: t.reason || 'slow' };
   return { ok: true, phonikud: st.phonikud && !crash.phonikudDisabled && !isLowMem() };
 }
 
