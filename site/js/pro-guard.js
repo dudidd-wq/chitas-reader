@@ -118,7 +118,7 @@ export function isJussiveNext(next, rightForms) {
   if (NOUN_NEXT.test(nx) || NON_JUSSIVE_NEXT.has(nx)) return false;
   return COMMAND_NEXT.has(nx) || (rightForms?.includes('אַל') && /^[תיאנ][א-ת]+$/.test(nx)) || false;
 }
-export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, following = "", previous = "" } = {}) {
+export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, following = "", previous = "", beforePrevious = "" } = {}) {
   if (/[א-ת]["״][א-ת]/.test(orig)) return { niq, src }; // an abbreviation is not a negation skeleton
   if (/[\u05B0-\u05BC\u05C7]/.test(orig)) return { niq, src };
   const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
@@ -129,7 +129,7 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
   if (sk === 'ואל') {
     // Strip only the conjunction. Both polarities use exactly the bare-אל policy.
     const bare = s => String(s || '').replace(/^ו[\u0591-\u05C7]*/, '');
-    const result = safeNegationNiqqud('אל', bare(niq), src, {next, lex:bare(lex), rightForms, following, previous});
+    const result = safeNegationNiqqud('אל', bare(niq), src, {next, lex:bare(lex), rightForms, following, previous, beforePrevious});
     return { niq: 'וְ' + result.niq, src: result.src };
   }
   if (sk === 'האל' || /^הא[-־]ל$/.test(orig)) return { niq: orig.includes('-') ? 'הָאֵ-ל' : orig.includes('־') ? 'הָאֵ־ל' : 'הָאֵל', src: 'rules' };
@@ -140,6 +140,9 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
     const nx = tokSkel(next).replace(/[^\u05D0-\u05EA]/g, '');
     const phrase = tokSkel(String(following || next || '').replace(/־/g, ' '));
     const clean = String(niq).replace(/[\u0591-\u05AF\u05BD]/g, '');
+    if ((tokSkel(beforePrevious) === 'אזהרה' && tokSkel(previous) === 'בלשון') || (tokSkel(previous) === 'במלת' && /^אין לוקין/.test(phrase))) return { niq: 'אַל', src: 'rules' };
+    if ((tokSkel(previous) === 'פן' && /^(?:לא|ולא|אינו)$/.test(nx)) || (tokSkel(previous) === 'או' && nx === 'אינו')) return { niq: 'אַל', src: 'rules' };
+    if (tokSkel(previous) === 'אדני' && !nx) return { niq: 'אֵל', src: 'rules' };
     if (/^עולם ה/.test(phrase)) return { niq: 'אֶל', src: 'rules' };
     if (tokSkel(previous) === 'תשקוט') return { niq: 'אֵל', src: 'rules' };
     if (DIVINE_EPITHETS.has(nx)) return { niq: 'אֵל', src: 'rules' };
@@ -149,7 +152,6 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
       const reading = left || (rightForms.length === 1 ? rightForms[0] : 'אֶל');
       return { niq: reading, src: 'voclex' };
     }
-    if ((tokSkel(previous) === 'פן' && /^(?:לא|ולא|אינו)$/.test(nx)) || (tokSkel(previous) === 'או' && nx === 'אינו')) return { niq: 'אַל', src: 'rules' };
     if (nx === 'נא') return { niq: 'אַל', src: 'rules' };
     // Nonverbal prohibitions / appeals: אל אדני איש האלהים, אל בני כי, אל בנתי כי, אל כי קרא.
     if (/^(?:אחי|בני) אל [תיאנ]/.test(phrase) || /^תחת(?:$| (?:מפני|כי|ישראל|קח))/.test(phrase) || (nx === 'מות' && tokSkel(previous) === 'נתיבה')

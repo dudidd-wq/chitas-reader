@@ -8,7 +8,7 @@ import { textToIPA } from '../site/js/g2p.js';
 const lex = JSON.parse(fs.readFileSync(new URL('../site/voice/pro/voclex.json', import.meta.url)));
 const negatives = ['או אל תעשה', 'ויאמר יוסף אל תיראו', 'ויאמר אלהים אל תירא', 'ויאמר ה אל תירא', 'ויאמר המלך אל תשחיתהו', 'בני ישראל אל תעשו', 'כי אם אל תעשה', 'אל יהי', 'אל תלך', 'אל תחת', 'אל תט'];
 const nonnegative = {
-  'אֵל': ['אל נקמות', 'אל אמת', 'החי הטוב והמטיב אל אמת דיין', 'אומר אל נקמות השם', 'כי אל נאמן אתה', 'אדני אל אלוק אלקים', 'בת אל נכר', 'אל אלקים', 'אל שדי', 'אל עליון', 'אל חי'],
+  'אֵל': ['אל נקמות', 'אל אמת', 'החי הטוב והמטיב אל אמת דיין', 'אומר אל נקמות השם', 'כי אל נאמן אתה', 'אדני אל אלוק אלקים', 'בת אל נכר', 'אל אלקים', 'אל שדי', 'אל עליון', 'אל חי', 'אדני אל'],
   'אֶל': ['אל אדמו"ר', 'אל אור', 'שפנה אל תפילתו', 'אל אשר דברתי', 'אל תורתך', 'בנפש אל אור אין סוף', 'אל אחדות השם', 'אל יודע ספר', 'אל אותיות הדיבור', 'נמשכת אל אתה', 'צעק לבם אל אדנות', 'אל יותר קשה', 'אל יריאיו', 'אל אחיזת האור', 'אמר אל תלמידיו', 'שב אל תשובה', 'הגיע אל תכלית', 'פנה אל אנשיו', 'ויתפלל אל אלקיו', 'שאל אל נשיא', 'שב אל אביך']
 };
 test('R5 B1: both reviewers’ nouns/epithets and all R3 jussives, with conflicting model predictions', () => {
@@ -100,4 +100,21 @@ test('R5 minor guard/storage cleanups do not admit pointed-prefix abbreviations'
     Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw Error('storage denied');}});
     assert.equal(setCloudOptIn(true),false); assert.equal(setCloudOptIn(false),false); assert.equal(cloudOptedIn(),false);
   } finally { if(saved) Object.defineProperty(globalThis,'localStorage',saved); else delete globalThis.localStorage; }
+});
+
+test('R5 prose audit: quoted negation terminology retains its negative vowel', () => {
+  for(const s of ['אזהרה בלשון אל יכולה לחייב מלקות', 'שיבא במלת אל אין לוקין עליו', 'השמר פן אל לא']) {
+    assert.equal(analyze(s,{lex}).words.find(w=>w.orig==='אל').niq,'אַל',s);
+  }
+});
+
+test('R5 M1: manually screened out-of-training-domain prose contexts retain both polarities', t => {
+  const fixture=JSON.parse(fs.readFileSync(new URL('../tools/pro-tts/negation-prose-reviewed.json',import.meta.url)));
+  let negative=0, nonnegative=0;
+  for(const row of fixture.cases) {
+    row.negative ? negative++ : nonnegative++;
+    const w=analyze(row.text,{lex}).words[row.index];
+    assert.equal(/^(?:וְ)?אַל$/.test(w.niq),row.negative,JSON.stringify({...row,got:w.niq}));
+  }
+  t.diagnostic(JSON.stringify({negative,nonnegative,inserted:0,dropped:0}));
 });
