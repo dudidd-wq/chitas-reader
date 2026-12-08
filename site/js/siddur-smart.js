@@ -14,7 +14,8 @@ function dynamicNote(key, s) {
     const nm = s.nextMonth, leap = nm.isLeapYear ? nm.isLeapYear() : false;
     const name = nm.getMonth() === 12 && leap ? 'אדר ראשון' : HEB_MONTH[nm.getMonth()];
     const prevDay = nm.prev(), two = prevDay.getDate() === 30;
-    const days = two ? `ביום ${DOW_HE[prevDay.getDay()]} וביום ${DOW_HE[nm.getDay()]}` : `ביום ${DOW_HE[nm.getDay()]}`;
+    const on = x => x === 6 ? 'בשבת' : `ביום ${DOW_HE[x]}`;
+    const days = two ? `${on(prevDay.getDay())} ו${on(nm.getDay())}` : on(nm.getDay());
     return `היום שבת מברכים: ראש חודש ${name} ${days}.`;
   }
   if (key === 'levana/1' && s.levana) {
