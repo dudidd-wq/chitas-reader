@@ -74,13 +74,18 @@ export function gereshGuard(trace = []) {
  *  Returns {niq, src} (replaces invalid predictions on unpointed לא/לו/אל with safe defaults). */
 const SAFE_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל']) };
 const VOCLEX_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל', 'אֵל']) };
-const NON_JUSSIVE_NEXT = new Set(['משה', 'ירמיהו', 'אנשי', 'נתן', 'תוכו', 'תוכם', 'אברם', 'אחותה', 'תוך', 'תחת', 'תורה', 'תפלה', 'תפילה', 'ארץ', 'איש', 'אשה', 'אדם', 'אב', 'אביו', 'אבי', 'אם', 'אמו', 'אח', 'אחיו', 'אחי', 'אהרן', 'אברהם', 'אליהו', 'אלעזר', 'אלהים', 'אלקים', 'אלהי', 'אלקי', 'אדני', 'אדון', 'אחד', 'אחר', 'ישראל', 'יהודה', 'יוסף', 'יעקב', 'יצחק', 'יהושע', 'ירושלים', 'יד', 'ידי', 'ידו', 'יום', 'ימי', 'ימין', 'ימינו', 'נפש', 'נפשו', 'נכח', 'נער', 'נביא']);
-export function isJussiveNext(next) {
+const NON_JUSSIVE_NEXT = new Set(['משה', 'ירמיהו', 'אנשי', 'נתן', 'תוכו', 'תוכם', 'אברם', 'אחותה', 'תוך', 'תחת', 'תורה', 'תפלה', 'תפילה', 'ארץ', 'איש', 'אשה', 'אדם', 'אב', 'אביו', 'אבי', 'אם', 'אמו', 'אח', 'אחיו', 'אחי', 'אהרן', 'אברהם', 'אליהו', 'אלעזר', 'אלהים', 'אלקים', 'אלהי', 'אלקי', 'אדני', 'אדון', 'אחד', 'אחר', 'ישראל', 'יהודה', 'יוסף', 'יעקב', 'יצחק', 'יהושע', 'ירושלים', 'יד', 'ידי', 'ידו', 'יום', 'ימי', 'ימין', 'ימינו', 'נפש', 'נפשו', 'נכח', 'נער', 'נביא', 'תמר', 'ירך']);
+// Positive evidence, never an initial-letter guess. The right-context table is built
+// from training passages only; the small command list also works without that pack.
+const COMMAND_NEXT = new Set('נא תט תחת תירא תיראו תעשה תעשו תאמר תאמרו יאמר יאמרו יהי יהיה יהיו תלך תלכו תשחיתהו יעבור יעבר תהא יטשנו תשקוט תחזירהו תטיפו ישעו יפנו תרבה יזכר יתיחד תערבבו תגזל תרע תסתרי ידאג יאשם תקחו תשיתי תתלוצצו יעל יקנא תעזב תלשן תעזבה תקראנה תלכי ישמחו'.split(' '));
+const DIVINE_EPITHETS = new Set('אמת נקמות נאמן נכר שדי עליון חי רחום חנון גדול קנא אלוק אלוקים אלקים אלהים אלא אמונה'.split(' '));
+const NOUN_NEXT = /^(?:תורת|תפיל|תפלת|תלמיד|תשוב|תכלית|תוכן|תחילת|אדמור|אחדות|אור$|אותיות|אתה$|אדנות|אחיזת|יותר$|יודע$|יריאיו$|ישיבה)/;
+export function isJussiveNext(next, rightForms) {
   const nx = String(next || '').replace(/[\u0591-\u05C7]/g, '').replace(/[^\u05D0-\u05EA]/g, '');
   if (!nx) return false;
-  if (nx === 'נא' || nx === 'תט') return true;
-  if (!/^[תיאנ][\u05D0-\u05EA]{2,}$/.test(nx)) return false;
-  return !NON_JUSSIVE_NEXT.has(nx);
+  if (nx === 'נא') return true;
+  if (NOUN_NEXT.test(nx) || NON_JUSSIVE_NEXT.has(nx)) return false;
+  return COMMAND_NEXT.has(nx) || (rightForms?.includes('אַל') && /^[תיאנ][א-ת]+$/.test(nx)) || false;
 }
 export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, following = "", previous = "" } = {}) {
   if (/[\u05B0-\u05BC\u05C7]/.test(orig)) return { niq, src };
@@ -91,13 +96,22 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
   if (sk === 'אל') {
     const nx = tokSkel(next).replace(/[^\u05D0-\u05EA]/g, '');
     const phrase = tokSkel(String(following || next || '').replace(/־/g, ' '));
+    const clean = String(niq).replace(/[\u0591-\u05AF\u05BD]/g, '');
+    if (/^עולם ה/.test(phrase)) return { niq: 'אֶל', src: 'rules' };
+    if (DIVINE_EPITHETS.has(nx)) return { niq: 'אֵל', src: 'rules' };
+    // Explicit nonnegative right evidence wins even over a tempting ת-initial noun.
+    if (rightForms?.length && !rightForms.includes('אַל')) return { niq: rightForms.length === 1 && rightForms[0] !== 'אֵל' ? rightForms[0] : (src === 'voclex' && clean === 'אֶל' ? 'אֶל' : rightForms.length === 1 ? 'אֵל' : clean === 'אֵל' ? 'אֵל' : 'אֶל'), src: 'voclex' };
+    if (nx === 'נא') return { niq: 'אַל', src: 'rules' };
     // Nonverbal prohibitions / appeals: אל אדני איש האלהים, אל בני כי, אל בנתי כי, אל כי קרא.
     if (/^(?:אחי|בני) אל [תיאנ]/.test(phrase) || /^תחת(?:$| (?:מפני|כי))/.test(phrase) || (nx === 'מות' && tokSkel(previous) === 'נתיבה')
         || /^אדני איש (?:האלהים|האלקים)/.test(phrase) || /^כי קרא(?: |$)/.test(phrase)
         || (/^(?:בני|בנתי) כי(?: |$)/.test(phrase) && (!previous || tokSkel(previous) === 'לאיש'))) return { niq: 'אַל', src: 'rules' };
-    if ((rightForms?.length === 1 && rightForms[0] === 'אַל') || (isJussiveNext(next) && (nx.startsWith('ת') || rightForms?.includes('אַל') || !rightForms?.length))) return { niq: 'אַל', src: 'rules' };
+    if ((nx === 'יותר' && tokSkel(previous) === 'איש') || (nx === 'יודע' && /^(?:ויאמר|תאמר)$/.test(tokSkel(previous)))) return { niq: 'אַל', src: 'rules' };
+    if ((nx === 'ירך' && (/^ירך לבב/.test(phrase) || /לבב/.test(tokSkel(previous)))) || /^תמר בו(?: |$)/.test(phrase)) return { niq: 'אַל', src: 'rules' };
+    if (NON_JUSSIVE_NEXT.has(nx) || NOUN_NEXT.test(nx)) return { niq: 'אֶל', src: 'rules' };
+    if ((rightForms?.length === 1 && rightForms[0] === 'אַל') || isJussiveNext(next, rightForms)) return { niq: 'אַל', src: 'rules' };
     if (rightForms?.length === 1 && rightForms[0] === 'אֶל') return { niq: 'אֶל', src: 'voclex' };
-    if (NON_JUSSIVE_NEXT.has(nx)) return { niq: 'אֶל', src: 'rules' };
+    if (NON_JUSSIVE_NEXT.has(nx) || NOUN_NEXT.test(nx)) return { niq: 'אֶל', src: 'rules' };
     // Biblical negative commands without an adjacent imperfect verb.
     if (['טל', 'מטר', 'לארך'].includes(nx)) return { niq: 'אַל', src: 'rules' };
   }
@@ -106,6 +120,6 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
   if (src === 'rules' && allowed.has(clean)) return { niq, src };
   const lexClean = lex ? String(lex).replace(/[\u0591-\u05AF\u05BD]/g, '') : '';
   if (lex && VOCLEX_NEG_FORMS[sk].has(lexClean)) return { niq: lex, src: 'voclex' };
-  const def = sk === 'לא' ? 'לֹא' : sk === 'לו' ? 'לוֹ' : (isJussiveNext(next) ? 'אַל' : 'אֶל');
+  const def = sk === 'לא' ? 'לֹא' : sk === 'לו' ? 'לוֹ' : 'אֶל';
   return { niq: def, src: 'rules' };
 }
