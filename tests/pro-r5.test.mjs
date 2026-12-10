@@ -134,6 +134,7 @@ test('R5 B2/M1: complete prose-domain scan leaves zero unambiguous negations unp
   assert.deepEqual(totals.unpointed, []);
   assert.deepEqual(totals.vowelless, []);
   assert.deepEqual(totals.forbidden, []);
+  assert.deepEqual(totals.alReadings, {'אֶל':1077,'אֵל':96,'אַל':216,'וְאַל':63,'וְאֶל':90,'וְאֵל':1});
   t.diagnostic(JSON.stringify({files:totals.files,strings:totals.strings,words:totals.words,negations:totals.unpointedNegations,alReadings:totals.alReadings,unpointed:0,vowelless:0,forbidden:0,ms}));
 });
 
