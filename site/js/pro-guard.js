@@ -213,18 +213,18 @@ export function safeNegationNiqqud(orig, niq, src, opts = {}) {
     // Biblical negative commands without an adjacent imperfect verb.
     if (['טל', 'מטר', 'לארך'].includes(nx)) return { niq: 'אַל', src: 'rules' };
   }
+  const allowVoclexAl = cleanForm => {
+    if (sk !== 'אל' || isVav || cleanForm !== 'אַל' || !next) return true;
+    const nx = tokSkel(next).replace(/[^\u05D0-\u05EA]/g, '');
+    return !!(rightForms?.includes('אַל') || verbSet?.has(nx) || COMMAND_NEXT.has(nx));
+  };
   const clean = String(niq).replace(/[\u0591-\u05AF\u05BD]/g, '');
   if (src === 'voclex' && VOCLEX_NEG_FORMS[sk].has(clean)) {
-    if (sk === 'אל' && !isVav && clean === 'אַל' && next) {
-      const nx = tokSkel(next).replace(/[^\u05D0-\u05EA]/g, '');
-      if (rightForms?.includes('אַל') || verbSet?.has(nx) || COMMAND_NEXT.has(nx)) return { niq, src };
-      return { niq: 'אֶל', src: 'rules' };
-    }
-    return { niq, src };
+    return allowVoclexAl(clean) ? { niq, src } : { niq: 'אֶל', src: 'rules' };
   }
   if (src === 'rules' && allowed.has(clean)) return { niq, src };
   const lexClean = lex ? String(lex).replace(/[\u0591-\u05AF\u05BD]/g, '') : '';
-  if (lex && VOCLEX_NEG_FORMS[sk].has(lexClean)) return { niq: lex, src: 'voclex' };
+  if (lex && VOCLEX_NEG_FORMS[sk].has(lexClean) && allowVoclexAl(lexClean)) return { niq: lex, src: 'voclex' };
   const def = sk === 'לא' ? 'לֹא' : sk === 'לו' ? 'לוֹ' : 'אֶל';
   return { niq: def, src: 'rules' };
 }
