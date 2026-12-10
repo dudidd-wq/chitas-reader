@@ -151,6 +151,7 @@ export function safeNegationNiqqud(orig, niq, src, { next, lex, rightForms, foll
       const reading = left || (rightForms.length === 1 ? rightForms[0] : 'אֶל');
       return { niq: reading, src: 'voclex' };
     }
+    if (/^נא רפא(?: |$)/.test(phrase)) return { niq: 'אֵל', src: 'rules' };
     if (nx === 'נא') return { niq: 'אַל', src: 'rules' };
     // Nonverbal prohibitions / appeals: אל אדני איש האלהים, אל בני כי, אל בנתי כי, אל כי קרא.
     if (/^(?:אחי|בני) אל [תיאנ]/.test(phrase) || /^תחת(?:$| (?:מפני|כי|ישראל|קח))/.test(phrase) || (nx === 'מות' && tokSkel(previous) === 'נתיבה')
