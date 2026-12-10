@@ -22,6 +22,7 @@ const canon = w => { const c = w[0], d = '\u05BC'; if (c === 'ו') return w; con
   if ('בכפ'.includes(c)) return has ? w : c + d + w.slice(1); return has ? w.replace(d, '') : w; };
 const isHold = s => createHash('sha1').update(s).digest()[0] < 26; // ~10%
 const negR = new Map(), negRV = new Map();
+const afterStrongNeg = new Set(), afterLoVerb = new Set(), vavConv = new Set(), nounCtx = new Set();
 const uni = new Map(), bi = new Map(), tri = new Map(); const hold = [];
 const inc = (m, k, form) => { let e = m.get(k); if (!e) m.set(k, e = new Map()); e.set(form, (e.get(form) || 0) + 1); };
 let words = 0;
@@ -33,6 +34,13 @@ for (const raw of strings) {
   for (let i = 0; i < ws.length; i++) { if (!pointed(ws[i])) continue; const w = ws[i] = canon(ws[i]), k = skel(w); words++;
     if (k === 'אל' && ws[i + 1]) inc(negR, skel(ws[i + 1]), w);
     if (k === 'ואל' && ws[i + 1]) inc(negRV, skel(ws[i + 1]), w.replace(/^ו[\u05B0-\u05C7]*/, ''));
+    if (/^ו\u05B7[תי][א-ת]{2,}/.test(w)) vavConv.add(k.slice(1));
+    if (i > 0 && /^[תי][א-ת]{2,}$/.test(k)) {
+      const prev = ws[i - 1];
+      if (/^(?:וְ)?אַל$|^פֶּן$|^וּפֶן$|^בַּל$|^לְבַל$/.test(prev)) afterStrongNeg.add(k);
+      if (/^לֹא$|^וְלֹא$/.test(prev) && !/(?:\u05B8ה|\u05BC?וֹ|\u05B4ים|וֹת)$/.test(w)) afterLoVerb.add(k);
+      if (/^כָּל$|^שֶׁל$|^בֶּן$|^בַּת$|^מֶלֶךְ$|^אֶל$|^וְאֶל$/.test(prev)) nounCtx.add(k);
+    }
     inc(uni, k, w); if (i > 0) inc(bi, skel(ws[i - 1]) + ' ' + k, w); if (i > 1) inc(tri, skel(ws[i - 2]) + ' ' + skel(ws[i - 1]) + ' ' + k, w); }
 }
 // keep only entries that pass their rung and add information over the rung below
@@ -44,7 +52,20 @@ for (const [k, e] of tri) { const { f, c, n } = best(e); const p = k.split(' ');
 // Preserve all observed readings: ambiguous right contexts must not erase a possible negation.
 const R = Object.fromEntries([...negR].map(([k, e]) => [k, [...e.keys()]]));
 const RV = Object.fromEntries([...negRV].map(([k, e]) => [k, [...e.keys()]]));
-const out = { negR: R, negRV: RV, version: 3, source: 'site/data vocalised texts (' + DIRS.join(', ') + ')', built: 'tools/pro-tts/build-voclex.mjs', uni: U, bi: B, tri: T };
+const verbSet = new Set([...afterStrongNeg, ...afterLoVerb, ...vavConv]);
+for (const k of [...verbSet]) {
+  if (!afterStrongNeg.has(k) && !afterLoVerb.has(k)) {
+    const u = U[k];
+    if (u && /(?:\u05B8ה|וֹ|וֹת)$/.test(u.replace(/[\u0591-\u05AF\u05BD\u05BC\u05C1\u05C2]/g, ''))) verbSet.delete(k);
+    if (R[k] && !R[k].includes('אַל')) verbSet.delete(k);
+  }
+}
+for (const k of ['תחת', 'תמר', 'יודע', 'בני']) verbSet.delete(k);
+const nounSet = new Set([...nounCtx].filter(k => !verbSet.has(k)));
+for (const [k, u] of Object.entries(U)) {
+  if (/^[תי][א-ת]{2,}$/.test(k) && !verbSet.has(k) && /(?:\u05B8ה|וֹ|וֹת)$/.test(u.replace(/[\u0591-\u05AF\u05BD\u05BC\u05C1\u05C2]/g, ''))) nounSet.add(k);
+}
+const out = { negR: R, negRV: RV, verbTY: [...verbSet].sort().join(' '), nounTY: [...nounSet].sort().join(' '), version: 3, source: 'site/data vocalised texts (' + DIRS.join(', ') + ')', built: 'tools/pro-tts/build-voclex.mjs', uni: U, bi: B, tri: T };
 const js = JSON.stringify(out); writeFileSync('site/voice/pro/voclex.json', js);
 writeFileSync('tools/pro-tts/voclex-holdout.json', JSON.stringify(hold));
 const sha256 = createHash('sha256').update(js).digest('hex');
