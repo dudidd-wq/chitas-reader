@@ -243,6 +243,13 @@ export function scriptPass(text) {
 // Divine-Name substitutes written by the policy (divine-tts / tts-prep): never re-vocalised by voc-lex or Phonikud
 // (an unpointed השם could otherwise become הַשָּׁם "there"). Fixed reading, source 'edit' (immutable), no Phonikud.
 const LOCKED = { 'השם': 'הַשֵּׁם', 'אלוקים': 'אֱלוֹקִים', 'אלקים': 'אֱלֹקִים', 'אלוקינו': 'אֱלוֹקֵינוּ', 'אלקינו': 'אֱלֹקֵינוּ', 'אדשם': 'אֲדשֵׁם' };
+const lexSetCache = new WeakMap();
+const lexSets = lex => {
+  if (!lex) return null;
+  let c = lexSetCache.get(lex);
+  if (!c) lexSetCache.set(lex, c = { verbs: lex.verbTY ? new Set(lex.verbTY.split(' ')) : null, nouns: lex.nounTY ? new Set(lex.nounTY.split(' ')) : null });
+  return c;
+};
 export const isLocked = w => niqqudLevel(w) === 'none' && Object.hasOwn(LOCKED, skel(w)) && skel(w) === stripNiqqud(w).replace(/["״׳']/g, '');
 export function analyze(text, opts = {}) {
   const sp = scriptPass(text);
@@ -267,7 +274,30 @@ export function analyze(text, opts = {}) {
     // a Phonikud word that cannot be merged (other letters) falls through to voc-lex
     else if (lvl === 'none' && lexHits[k] && !isAbbr(w)) { niq = lexHits[k].niq; src = SRC.VOCLEX; rung = lexHits[k].rung; }
     else if (lvl === 'partial' && lexHits[k]) { const m2 = mergeNiqqud(w, lexHits[k].niq); if (m2) { niq = m2.word; rung = lexHits[k].rung; conflicts.push(...m2.conflicts.map(c => ({ ...c, k }))); } }
-    if (lvl === 'none' && !edit && !isLocked(w)) { const safe = safeNegationNiqqud(w, niq, src, { next: bare[k + 1], following: bare.slice(k + 1, k + 4).join(' '), previous: bare[k - 1], beforePrevious: bare[k - 2], lex: lexHits[k]?.niq, rightForms: (skel(w) === "ואל" ? opts.lex?.negRV?.[skel(bare[k + 1] || "")] : null) ?? opts.lex?.negR?.[skel(bare[k + 1] || "")] }); niq = safe.niq; src = safe.src; }
+    if (lvl === 'none' && !edit && !isLocked(w)) {
+      const nxSk = skel(bare[k + 1] || '');
+      const prevTok = k > 0 ? toks[wordIdx[k - 1]] : '';
+      const between = k > 0 ? toks.slice(wordIdx[k - 1] + 1, wordIdx[k]).join('') : '';
+      const curTok = toks[wordIdx[k]] || '';
+      const clauseStart = k === 0 || /[.,;:?!׃—–"״]$/.test(prevTok) || /[.,;:?!׃—–"״]/.test(between) || /^["״]/.test(curTok);
+      const sets = lexSets(opts.lex);
+      const safe = safeNegationNiqqud(w, niq, src, {
+        next: bare[k + 1],
+        following: bare.slice(k + 1, k + 4).join(' '),
+        previous: bare[k - 1],
+        beforePrevious: bare[k - 2],
+        lex: lexHits[k]?.niq,
+        rightForms: (skel(w) === 'ואל' ? opts.lex?.negRV?.[nxSk] : null) ?? opts.lex?.negR?.[nxSk],
+        nextLex: lexHits[k + 1]?.niq || opts.lex?.uni?.[nxSk],
+        next2: bare[k + 2],
+        clauseStart,
+        prevWindow: bare.slice(Math.max(0, k - 3), k).join(' '),
+        verbSet: sets?.verbs,
+        nounSet: sets?.nouns,
+        uniMap: opts.lex?.uni,
+      });
+      niq = safe.niq; src = safe.src;
+    }
     words.push({ orig: w, niq, src, rung, offset: offsets[k], estimated: src === SRC.RULES || src === SRC.VOCLEX || src === SRC.PHONIKUD });
   });
   const out = toks.slice(); wordIdx.forEach((ti, k) => { out[ti] = toks[ti].replace(bare[k], words[k].niq); });
