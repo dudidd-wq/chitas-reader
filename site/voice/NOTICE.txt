@@ -72,7 +72,9 @@ No code of Piper (GPL) is used: the model is run with ONNX Runtime Web and the i
    most frequent pointing, with bigram / trigram context. All underlying corpora permit a derived lexicon for this
    non-commercial app (torah/nach/tehillim CC BY-SA 4.0 / CC BY / public domain; siddur CC0 / CC BY; mitzvot-voc Dicta
    non-commercial output permission, verification/DICTA-PERMISSION.md), subject to CC BY-SA 4.0 and non-commercial terms;
-   builder/code GPL-2.0-or-later as part of chitas-reader.
+   builder/code GPL-2.0-or-later as part of chitas-reader. Known limitation: disambiguation of unpointed "אל"
+   (אֶל / אֵל / אַל) is out of scope (verification/PRO-TTS-NEGATION.md); unpointed "אל" receives lexicon/Phonikud output
+   without hand-written disambiguation rules, while pointed text and user edits are preserved.
 12. phonikud-vocab.json and the optional Phonikud model – Phonikud by thewh1teagle (MIT),
    https://huggingface.co/Phonikud/phonikud-onnx (revision b806189fe1fc0085b1012b7560ffb5e8ecfd72a2,
    phonikud-1.0.int8.onnx, sha256 113afb58d3140502aa1e7691cdc6b240b56cf97e5852fc870e1a7fb5a400dd62). The model is
