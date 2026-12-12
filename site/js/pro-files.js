@@ -47,7 +47,7 @@ export const PRO_PACK = {
  }
 };
 /** voc-lex: lazy, only for unvocalised text (plan §4.1.3) */
-export const VOCLEX = {"url":"voice/pro/voclex.json?v=95abf0b1b7bb","size":456404,"sha256":"95abf0b1b7bbe93d01a7f827e0e144ecab886faaa25527dde378c2ee59bec9b4"};
+export const VOCLEX = {"url":"voice/pro/voclex.json?v=19b8b5da6e43","size":400458,"sha256":"19b8b5da6e4333bfa66f87d2cdd407f2de454e141c4334c47dd3b5922b67f969"};
 /** Phonikud character vocabulary (from the model's tokenizer.json, MIT) */
 export const PHONIKUD_VOCAB = {"url":"voice/pro/phonikud-vocab.json?v=7ff8e614a734","size":8204,"sha256":"7ff8e614a734f6a22115cc89fe33d45e611c789f1d4bc6a5851963b5294cee11"};
 /** Phonikud int8 (.onnx, MIT, Phonikud/phonikud-onnx pinned to a commit) – optional, from Hugging Face (plan §4.1.8 (א)) */

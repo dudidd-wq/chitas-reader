@@ -70,8 +70,9 @@ export function gereshGuard(trace = []) {
   }
   return { ok: true };
 }
-/** §4.1.7 C: unpointed לא / לו / אל only via a safe rule or lexicon (never an arbitrary Phonikud vowel).
- *  Returns {niq, src} (replaces invalid predictions on unpointed לא/לו/אל with safe defaults). */
+/** §4.1.7 C: unpointed לא / לו / אל only via a safe vowel guard or lexicon (never an arbitrary Phonikud vowel).
+ *  Unpointed אל disambiguation (אֶל / אֵל / אַל) is out of scope (verification/PRO-TTS-NEGATION.md): no hand rules.
+ *  Pointed negation/preposition/epithet forms (source or edit) are always preserved and never flipped. */
 const SAFE_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל']) };
 const VOCLEX_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל', 'אֵל']) };
 // Finite, unambiguous negation vocabulary. Do not strip arbitrary prefixes:
@@ -105,126 +106,35 @@ function fixedNegation(sk) {
   }
   return null;
 }
-// Mechanically derived from vocalised site/data (torah, nach, tehillim, siddur, mitzvot-voc):
-// ת/י-initial proper names and nouns following אֶל/בֶּן/בַּת/מֶלֶךְ without verb attestations, plus core Biblical names/nouns.
-const DERIVED_NAMES_TY = 'יתרו תרח יער תהום תנור תיבה תיבת תקרת תמונת תחום תחתית ישיבתו יתדותיו יואב יואח יואחז יואל יואש יובב יוגלי יהוא יהואחז יהואש יהודה יהודית יהוידע יהויכין יהויקים יהונתן יהושע יהושפט יהונתן יהורם יוחנן יוכבד יומו יונתן יוספיה יועד יוצדק יורם יושבי יותם יזרעאל יחזיאל יחזקאל יחזקיהו יחזרה יחיאל יטבתה יכניה יסוד יפה יפיע יצהר יקנעם יראיו ירבעל ירבעם ירמות יריחו ירימות ירכתי ירמיה ירמיהו ירוח ירושל ירושלים ירושלם ישבי יששכר ישעיה ישעיהו ישוע ישועתי ישמעאל יתר יתומים תבץ תגלת תחנוני תחנוניו תחנת תחנתו תימן תלמי תלמוד תמיד תפוח תפלת תקוע תרגומו תרהקה תרשיש'.split(' ');
-const NON_JUSSIVE_NEXT = new Set(['משה', 'ירמיהו', 'אנשי', 'נתן', 'תוכו', 'תוכם', 'אברם', 'אחותה', 'תוך', 'תחת', 'תורה', 'תפלה', 'תפילה', 'ארץ', 'איש', 'אשה', 'אדם', 'אב', 'אביו', 'אבי', 'אם', 'אמו', 'אח', 'אחיו', 'אחי', 'אהרן', 'אברהם', 'אליהו', 'אלעזר', 'אלהים', 'אלקים', 'אלהי', 'אלקי', 'אדני', 'אדון', 'אחד', 'אחר', 'ישראל', 'יהודה', 'יוסף', 'יעקב', 'יצחק', 'יהושע', 'ירושלים', 'ירושלם', 'יחזקאל', 'תרשיש', 'יודעי', 'תנוחתך', 'ינשוף', 'יד', 'ידי', 'ידו', 'יום', 'ימי', 'ימין', 'ימינו', 'נפש', 'נפשו', 'נכח', 'נער', 'נביא', 'תמר', 'ירך', ...DERIVED_NAMES_TY]);
-// Positive evidence, or an unlisted 3+ letter ת/י-initial imperfect verb after noun/epithet/morphology/context exclusions.
-const COMMAND_NEXT = new Set('נא תט תירא תיראו תעשה תעשו תאמר תאמרו יאמר יאמרו יהי יהיה יהיו תלך תלכו תשחיתהו יעבור יעבר תהא יטשנו תשקוט תחזירהו תטיפו ישעו יפנו תרבה יזכר יתיחד תערבבו תגזל תרע תסתרי ידאג יאשם תקחו תשיתי תתלוצצו יעל יקנא תעזב תלשן תעזבה תקראנה תלכי ישמחו תשבעו ימות יהגו תעמוד תדכא תבחר תשכחי יפטר תפחד ייצא תשית תשלך תפרעני תמכרנה תצער יעלה יצטער תשתה תגלח תוציאו ייפגעו ישתעבדו יחשוב יברכהו תעשם יבקשו תקרא תפנה תבוז תחרוש תגע תהרהר תסיר יכשלו יחוש תדרוש יהרג ייהרג ימסרו תבעל תתחכם ינהג ידור תנדו יטמא יפנה תסוכי תעיד תמכר תחשוב יטעך תשוב תשובו תשובי תפיל תפילו תפילי'.split(' '));
-const DIVINE_EPITHETS = new Set('אמת נקמות נאמן נכר שדי עליון חי רחום חנון גדול קנא אלוק אלוקים אלקים אלהים אלא אמונה'.split(' '));
-const NOUN_NEXT = /^(?:ירושל|ישרא|יהוד|תורת|תפיל(?:ה$|ין$|ות|ת)|תפלת|תלמיד|תשוב(?:ה$|ות|ת)|תכלית|תוכן|תחילת|אדמור|אחדות|אור$|אותיות|אתה$|אדנות|אחיזת|יותר$|יודע$|יריאיו$|ישיבה|תחום|תחומי)/;
-const PREP_PREV = new Set('הלך הולך הולכת הולכים תלכו תלך ילך לכת ללכת בא באה באים יבוא תבוא להביא מביא שב שבים ניגש נגש ניגשים נגשים מתקרב קרב התקרב פנה פונה פונים יפנה תפנה לפנות נכנס נכנסים להכנס להיכנס הגיע מגיע מגיעה מגיעים הגיעו עולה יורד שוקע שוקעת נופל נופלת נופלים נפל צונח חודר נמשך נמשכת הופנה מופנה מופנים נשלח שלח שולח משלח הובא מובא הוכנס מעביר העביר העברת דיבר מדבר ידבר קורא צעק זעק התפלל ויתפלל מתפלל רמז מתייחס מתכוון מוסב הביט מביט מסתכל הסתכל תולה קושר קושרים קשר מחבר חיבר מצרף נשען סומך מתווסף נוסף קרוב קרובה קרובים שייך שייכת שייכים דומה יחס עיניו עיניהם'.split(' '));
-const stripMeta = s => String(s || '').replace(/[\u0591-\u05AF\u05BD\u05BC\u05C1\u05C2]/g, '');
-/** True when a pointed voclex form clearly matches a noun/name pattern rather than a 2nd/3rd-person imperfect verb. */
-function isNonVerbPointed(niq, nx, verbSet) {
-  if (!niq) return false;
-  const s = stripMeta(niq);
-  if (/\u05B8ה$/.test(s) || /וֹ$/.test(s) || /ו\u05B9$/.test(s)) return true;
-  if (/^[תי].{3,}(?:וֹת|ו\u05B9ת)$/.test(s) && !verbSet?.has(nx)) return true;
-  if (/^[תי]\u05B7[^\u05B0-\u05BB\u05C7]*ו\u05BC[א-ת]$/.test(s)) return true;
-  if (/^[תי]\u05B7[^\u05B0-\u05BB\u05C7]*\u05B0ת\u05B4ית$/.test(s)) return true;
-  if (/^[תי]\u05B0/.test(s) && !verbSet?.has(nx) && /(?:וֹם|וּן|וֹן|וּת|ִית|עַ|הוּ|לַת|לִּין)$/.test(s)) return true;
-  if (/^יוֹ/.test(s) && !verbSet?.has(nx) && !/(?:ִיא|ִיעַ|ִיף|ִיךְ|ִיחַ|ִין|וֹת|ֶה|וּ|ֵד)$/.test(s)) return true;
-  return false;
-}
-/** Morphological and right-window evidence that nx is an inflected/construct noun rather than an imperfect verb. */
-function isNounMorphology(nx, nx2, uniMap, verbSet) {
-  if (/^[תי].*(?:ותיו|ותיה|ותיהם|ותיכם|ותינו|ותיך|ותם|ותן|תיו|תינו|יהם)$/.test(nx)) return true;
-  if (nx.length >= 6 && /^[תי].{2,}[ילוא]תו$/.test(nx) && !verbSet?.has(nx) && !/^[תי][א-ת]{1,2}יתו$/.test(nx)) return true;
-  if (uniMap && !verbSet?.has(nx) && nx.length >= 4) {
-    const stemHe = nx.replace(/ת(?:ו|ם|ן|ך|ה|נו|י)?$/, 'ה');
-    if (stemHe !== nx && uniMap[stemHe] && /\u05B8ה$/.test(stripMeta(uniMap[stemHe]))) return true;
-  }
-  return /^[תי].{2,}(?:ית|ות|ת)$/.test(nx) && nx.length >= 5 && /^ה[א-ת]{2,}$/.test(nx2 || '') && !verbSet?.has(nx);
-}
-export function isJussiveNext(next, rightForms, opts = {}) {
-  const nx = String(next || '').replace(/[\u0591-\u05C7]/g, '').replace(/[^\u05D0-\u05EA]/g, '');
-  if (!nx) return false;
-  if (nx === 'נא') return true;
-  if (NOUN_NEXT.test(nx) || NON_JUSSIVE_NEXT.has(nx)) return false;
-  if (COMMAND_NEXT.has(nx)) return true;
-  if (rightForms?.includes('אַל') && /^[תיאנ][א-ת]+$/.test(nx)) return true;
-  if (!rightForms?.length && /^[תי][א-ת]{2,}$/.test(nx)) {
-    if (opts.nounSet?.has(nx)) return false;
-    if (isNonVerbPointed(opts.nextLex, nx, opts.verbSet)) return false;
-    if (isNounMorphology(nx, opts.nx2, opts.uniMap, opts.verbSet)) return false;
-    if (opts.isPrepCtx && !opts.verbSet?.has(nx)) return false;
-    return true;
-  }
-  return false;
-}
 export function safeNegationNiqqud(orig, niq, src, opts = {}) {
-  const { next, lex, rightForms, following = "", previous = "", beforePrevious = "", nextLex, next2, clauseStart = false, prevWindow = "", verbSet, nounSet, uniMap, isVav = false } = opts;
+  const { next, lex } = opts;
   if (/[א-ת]["״][א-ת]/.test(orig)) return { niq, src }; // an abbreviation is not a negation skeleton
-  if (/[\u05B0-\u05BC\u05C7]/.test(orig)) return { niq, src };
+  if (/[\u05B0-\u05BC\u05C7]/.test(orig)) {
+    // Already-pointed אל/ואל (e.g. source or edit אַל / אֶל / אֵל) is never flipped.
+    if (/^(?:ו[\u0591-\u05C7]*)?א[\u05B0-\u05BC\u05C7]/.test(String(orig))) {
+      return { niq: orig, src: src === 'edit' ? 'edit' : 'source' };
+    }
+    return { niq, src };
+  }
   const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
   if (src === 'edit') return { niq, src };
   if (sk === 'לאין' && /^(?:סוף|ערוך)$/.test(tokSkel(next))) return { niq: 'לְאֵין', src: 'rules' };
   const fixed = fixedNegation(sk);
   if (fixed) return { niq: fixed, src: 'rules' };
+  if (sk === 'האל' || /^הא[-־]ל$/.test(orig)) return { niq: 'הָאֵל', src: 'rules' }; // spelling separator must not make G2P spell ל as לָמֶד
   if (sk === 'ואל') {
-    // Strip only the conjunction. Both polarities use the bare-אל policy, preserving isVav for left-context rules.
     const bare = s => String(s || '').replace(/^ו[\u0591-\u05C7]*/, '');
-    const result = safeNegationNiqqud('אל', bare(niq), src, { ...opts, lex: bare(lex), isVav: true });
+    const result = safeNegationNiqqud('אל', bare(niq), src, { lex: bare(lex) });
     return { niq: 'וְ' + result.niq, src: result.src };
   }
-  if (sk === 'האל' || /^הא[-־]ל$/.test(orig)) return { niq: 'הָאֵל', src: 'rules' }; // spelling separator must not make G2P spell ל as לָמֶד
   const allowed = SAFE_NEG_FORMS[sk];
   if (!allowed) return { niq, src };
-  // Recognized negative commands take precedence over left-context or model predictions.
-  if (sk === 'אל') {
-    const nx = tokSkel(next).replace(/[^\u05D0-\u05EA]/g, '');
-    const nx2 = tokSkel(next2).replace(/[^\u05D0-\u05EA]/g, '');
-    const phrase = tokSkel(String(following || next || '').replace(/־/g, ' ').replace(/[.,;:?!׃]/g, ''));
-    const clean = String(niq).replace(/[\u0591-\u05AF\u05BD]/g, '');
-    const prevSk = tokSkel(previous).replace(/[^\u05D0-\u05EA]/g, '');
-    const bpSk = tokSkel(beforePrevious).replace(/[^\u05D0-\u05EA]/g, '');
-    if ((bpSk === 'אזהרה' && prevSk === 'בלשון') || prevSk === 'בלשון' || (prevSk === 'במלת' && /^אין לוקין/.test(phrase))) return { niq: 'אַל', src: 'rules' };
-    if ((prevSk === 'פן' && /^(?:לא|ולא|אינו)$/.test(nx)) || ((bpSk === 'פן' && prevSk === 'ו' && nx === 'אינו')) || (isVav && bpSk === 'השמר' && prevSk === 'פן') || (prevSk === 'או' && nx === 'אינו')) return { niq: 'אַל', src: 'rules' };
-    if (prevSk === 'אדני' && !nx) return { niq: 'אֵל', src: 'rules' };
-    if (/^עולם ה/.test(phrase)) return { niq: 'אֶל', src: 'rules' };
-    if (prevSk === 'תשקוט') return { niq: 'אֵל', src: 'rules' };
-    if (DIVINE_EPITHETS.has(nx)) return { niq: 'אֵל', src: 'rules' };
-    // Strong left-context prohibition cues and idioms override a weak nonnegative negR entry (e.g. לעולם אל יפתח).
-    if (/^לו ל[א-ת]+/.test(phrase)) return { niq: 'אַל', src: 'rules' };
-    if (nx === 'תחת' && /^תירא/.test(prevSk)) return { niq: 'אַל', src: 'rules' };
-    if (!clauseStart && /^ו?לעולם$/.test(prevSk) && /^[תי][א-ת]{2,}$/.test(nx) && !NON_JUSSIVE_NEXT.has(nx) && !NOUN_NEXT.test(nx) && !isNonVerbPointed(nextLex, nx, verbSet) && !isNounMorphology(nx, nx2, uniMap, verbSet)) return { niq: 'אַל', src: 'rules' };
-    if (/^בניי? כי לו?א(?: |$)/.test(phrase)) return { niq: 'אַל', src: 'rules' };
-    if (/^תמר בו(?: |$)/.test(phrase) && !/^תמר בו ביום(?: |$)/.test(phrase) && !PREP_PREV.has(prevSk)) return { niq: 'אַל', src: 'rules' };
-    // Explicit nonnegative right evidence wins when no prohibition cue applies.
-    if (rightForms?.length && !rightForms.includes('אַל')) {
-      const left = src === 'voclex' && ['אֶל', 'אֵל'].includes(clean) ? clean : null;
-      const reading = left || (rightForms.length === 1 ? rightForms[0] : 'אֶל');
-      return { niq: reading, src: 'voclex' };
-    }
-    if (/^נא רפא(?: |$)/.test(phrase)) return { niq: 'אֵל', src: 'rules' };
-    if (nx === 'נא') return { niq: 'אַל', src: 'rules' };
-    // Nonverbal prohibitions / appeals: אל אדני איש האלהים, אל בני כי, אל בנתי כי, אל כי קרא.
-    if (/^(?:אחי|בני) אל [תיאנ]/.test(phrase) || /^תחת(?:$| (?:מפני|כי|ישראל|קח))/.test(phrase) || (nx === 'מות' && prevSk === 'נתיבה')
-        || /^אדני איש (?:האלהים|האלקים)/.test(phrase) || /^כי קרא(?: |$)/.test(phrase)
-        || (/^(?:בני|בנתי) כי(?: |$)/.test(phrase) && (!previous || prevSk === 'לאיש'))) return { niq: 'אַל', src: 'rules' };
-    if ((nx === 'יותר' && prevSk === 'איש') || (nx === 'יודע' && /^(?:ויאמר|תאמר)$/.test(prevSk) && /^יודע (?:כי|מוסב)(?: |$)/.test(phrase))) return { niq: 'אַל', src: 'rules' };
-    if ((nx === 'ירך' && (/^ירך לבב/.test(phrase) || /לבב/.test(prevSk))) || /^תמר בו(?:$| (?:כי|לשון)(?: |$))/.test(phrase)) return { niq: 'אַל', src: 'rules' };
-    if (NON_JUSSIVE_NEXT.has(nx) || NOUN_NEXT.test(nx)) return { niq: 'אֶל', src: 'rules' };
-    const isFromTo = !isVav && !clauseStart && prevSk.startsWith('מ') && prevSk.length >= 4 && nx.length >= 3 && (prevSk.slice(1).startsWith(nx.slice(0, 3)) || nx.startsWith(prevSk.slice(1, 4)));
-    const prevWords = tokSkel(prevWindow).split(/\s+/).filter(Boolean);
-    const isPrepCtx = !isVav && !clauseStart && (isFromTo || PREP_PREV.has(prevSk) || prevWords.some(pw => /^(?:קושר|קושרים|נשא|נושא|הביט|מביט)$/.test(pw)));
-    if ((rightForms?.length === 1 && rightForms[0] === 'אַל') || isJussiveNext(next, rightForms, { nextLex, nx2, uniMap, verbSet, nounSet, isPrepCtx })) return { niq: 'אַל', src: 'rules' };
-    // Biblical negative commands without an adjacent imperfect verb.
-    if (['טל', 'מטר', 'לארך'].includes(nx)) return { niq: 'אַל', src: 'rules' };
-  }
-  const allowVoclexAl = cleanForm => {
-    if (sk !== 'אל' || isVav || cleanForm !== 'אַל' || !next) return true;
-    const nx = tokSkel(next).replace(/[^\u05D0-\u05EA]/g, '');
-    return !!(rightForms?.includes('אַל') || verbSet?.has(nx) || COMMAND_NEXT.has(nx));
-  };
   const clean = String(niq).replace(/[\u0591-\u05AF\u05BD]/g, '');
-  if (src === 'voclex' && VOCLEX_NEG_FORMS[sk].has(clean)) {
-    return allowVoclexAl(clean) ? { niq, src } : { niq: 'אֶל', src: 'rules' };
-  }
+  if (src === 'voclex' && VOCLEX_NEG_FORMS[sk].has(clean)) return { niq, src };
   if (src === 'rules' && allowed.has(clean)) return { niq, src };
+  if (src === 'phonikud' && allowed.has(clean)) return { niq, src };
   const lexClean = lex ? String(lex).replace(/[\u0591-\u05AF\u05BD]/g, '') : '';
-  if (lex && VOCLEX_NEG_FORMS[sk].has(lexClean) && allowVoclexAl(lexClean)) return { niq: lex, src: 'voclex' };
+  if (lex && VOCLEX_NEG_FORMS[sk].has(lexClean)) return { niq: lex, src: 'voclex' };
   const def = sk === 'לא' ? 'לֹא' : sk === 'לו' ? 'לוֹ' : 'אֶל';
   return { niq: def, src: 'rules' };
 }

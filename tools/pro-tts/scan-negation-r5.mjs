@@ -1,6 +1,6 @@
-// Reproducible prose-domain audit. These directories do NOT train voclex/negR.
-// Outputs all ambiguous אל decisions for human review; automatic assertions are
-// bounded to explicit noun/epithet rules and known unambiguous negation vocabulary.
+// Reproducible prose-domain audit for unambiguous negation vocabulary (NEGATION_NIQQUD).
+// These directories do NOT train voclex. Outputs אל/ואל counts for transparency; automatic
+// assertions cover unpointed/vowelless unambiguous negations (unpointed אל disambiguation is out of scope).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ const dirs = ['tanya','hayomyom','rambam','sbiur','mitzvot','notes','ravyomi','t
 // These skeletons can be non-negations (prison/full/asked/the deity/etc.).
 const ambiguous = new Set(['כלא','מלא','בלאו','כאין','האל','שאל','באל','מאל','לאל','כאל','דאל','כשאל','אינהו','שבל','ובל','דבל','הבל','והבל','הבלי','והבלי','בבל','בבלי','כבל','כבלי','כלית','מלאו','ומלאו','מלוא','ומלוא','ממבלי','וכלא','כלוא','ומלא','שאינהו']);
 export function scanLessons() {
-  const totals = {files:0, strings:0, words:0, unpointedNegations:0, byWord:{}, alReadings:{}, unpointed:[], vowelless:[], forbidden:[], ambiguous:{}};
+  const totals = {files:0, strings:0, words:0, unpointedNegations:0, byWord:{}, alReadings:{}, unpointed:[], vowelless:[], ambiguous:{}};
   const decisions = [];
   function scan(raw,file,unit) {
     if(typeof raw !== 'string') { if(raw && typeof raw === 'object') Object.values(raw).forEach(v=>scan(v,file,unit)); return; }
@@ -34,8 +34,6 @@ export function scanLessons() {
       if (sk === 'אל' || sk === 'ואל') {
         totals.alReadings[w.niq]=(totals.alReadings[w.niq]||0)+1;
         decisions.push(row);
-        const nx = skel(a.words[k+1]?.orig || '');
-        if (/אַל/.test(w.niq) && /^(?:אמת|נקמות|נאמן|נכר|שדי|עליון|חי|אלוק|אור|אחדות|אדמור|תורת|תפיל|תפלת|תלמיד|תשוב|תכלית)/.test(nx)) totals.forbidden.push(row);
       }
     });
   }
@@ -48,5 +46,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const result=scanLessons();
   if(process.argv[2]) fs.writeFileSync(process.argv[2],JSON.stringify(result,null,2));
   console.log(JSON.stringify({...result,decisions:undefined},null,2));
-  if(result.totals.unpointed.length || result.totals.vowelless.length || result.totals.forbidden.length) process.exitCode=1;
+  if(result.totals.unpointed.length || result.totals.vowelless.length) process.exitCode=1;
 }
