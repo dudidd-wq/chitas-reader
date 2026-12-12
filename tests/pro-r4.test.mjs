@@ -5,21 +5,36 @@ import { analyze } from '../site/js/analyzer.js';
 import { safeNegationNiqqud, divineGuard, ipaGuard, gereshGuard } from '../site/js/pro-guard.js';
 import { textToIPA } from '../site/js/g2p.js';
 const lex = JSON.parse(fs.readFileSync(new URL('../site/voice/pro/voclex.json', import.meta.url)));
-test('R4 N1: right-context negation beats shipped bi/tri and Phonikud predictions', () => {
-  for (const s of ['או אל תעשה', 'ויאמר יוסף אל תיראו', 'ויאמר אלהים אל תירא', 'ויאמר ה אל תירא', 'ויאמר המלך אל תשחיתהו', 'בני ישראל אל תעשו', 'כי אם אל תעשה', 'אל יהי', 'אל תלך', 'אל תחת', 'אל תט']) {
-    const a = analyze(s, { lex });
-    const k = a.words.findIndex(w => w.orig === 'אל');
-    assert.equal(a.words[k].niq, 'אַל', s);
-    assert.equal(a.words[k].estimated, true);
-    assert.equal(analyze(s, { lex, phonikud: new Map([[k, 'אֶל']]) }).words[k].niq, 'אַל', s);
+// Unpointed אל/ואל disambiguation tests (former R4 N1 right-context אל rules and stripped אַל holdout/Tanakh checks)
+// were removed in round 9 when unpointed אל disambiguation was declared out of scope; see verification/PRO-TTS-NEGATION.md.
+test('R9: pointed אַל/אֶל/אֵל and edits are preserved; unpointed אל gets lexicon/Phonikud output with no hand heuristic', () => {
+  for (const [input, want] of [
+    ['אַל תִּירָא', 'אַל'],
+    ['אֶל מֹשֶׁה', 'אֶל'],
+    ['אֵל נָא', 'אֵל'],
+    ['וְאַל תִּשְׁכַּח', 'וְאַל'],
+    ['וְאֶל הָאָרֶץ', 'וְאֶל'],
+    ['וְאֵל חַנּוּן', 'וְאֵל'],
+  ]) {
+    const k = 0;
+    const flip = want.includes('אַ') ? 'אֶל' : 'אַל';
+    assert.equal(analyze(input, { lex, phonikud: new Map([[k, flip]]) }).words[k].niq, want, input);
+    assert.equal(safeNegationNiqqud(want, flip, 'phonikud', { next: 'תירא' }).niq, want, input);
   }
-  for (const next of ['ירמיהו', 'אנשי', 'נתן', 'תוכו', 'תוכם', 'אברם', 'אחותה', 'משה']) {
-    assert.equal(analyze('אל ' + next, { lex }).words[0].niq, 'אֶל', next);
+  assert.equal(analyze('אל תירא', { edits: new Map([[0, 'אַל']]), lex }).words[0].niq, 'אַל');
+  assert.equal(analyze('אל משה', { edits: new Map([[0, 'אֵל']]), lex }).words[0].niq, 'אֵל');
+
+  // Unpointed אל goes through no hand-written אל heuristic (no context/right-word/ת-י rule).
+  for (const s of ['אל תירא', 'אל יפתח', 'אל משה', 'אל נא', 'אל אמת']) {
+    const w = analyze(s).words[0];
+    assert.equal(w.niq, 'אֶל', s);
+    assert.equal(w.src, 'rules', s);
   }
-  assert.equal(safeNegationNiqqud('אל', 'אֶל', 'voclex', { next: 'תחת' }).niq, 'אַל');
-  for (const s of ['אל תט', 'אל תחת']) assert.equal(analyze(s).words[0].niq, 'אַל', s);
-  assert.equal(analyze('מן התהו אל עולם התיקון', { lex }).words[2].niq, 'אֶל');
-  assert.equal(safeNegationNiqqud('אַל', 'אַל', 'source', { next: 'משה' }).niq, 'אַל');
+  assert.equal(safeNegationNiqqud('אל', 'אל', 'rules', { next: 'תירא', rightForms: ['אַל'] }).niq, 'אֶל');
+  assert.equal(analyze('אל תירא', { phonikud: new Map([[0, 'אַל']]) }).words[0].niq, 'אַל');
+  assert.equal(analyze('אל תעשה', { phonikud: new Map([[0, 'אֶל']]) }).words[0].niq, 'אֶל');
+  const lexEl = { uni: { מי: 'מִי' }, bi: { 'מי אל': 'אֵל' }, tri: {} };
+  assert.equal(analyze('מי אל', { lex: lexEl }).words[1].niq, 'אֵל');
 });
 test('R4 N2/N3: pointed-prefix abbreviations fail; closing quotes pass; prefixed Names fail IPA defence', () => {
   for (const word of ["וְד'", "הַד'", "וּב'", "לַד'", "בַּט'", "וְהַב'"]) {
@@ -40,39 +55,40 @@ test('R4 N6: guard reports each actual matched Name, including mixed safe and un
   assert.deepEqual(g.matches.map(m => m.body), ['יהוה', "ה'"]);
   assert.equal(g.guarded, 2);
 });
-test('R4 N1 holdout: stripped pointed passages never turn אַל into אֶל/אֵל or lose לֹא', t => {
+test('R4 N1 holdout: stripped pointed passages never lose לֹא', t => {
+  // Unpointed אל/אַל disambiguation is out of scope per verification/PRO-TTS-NEGATION.md; keep לֹא holdout check.
   const hold = JSON.parse(fs.readFileSync(new URL('../tools/pro-tts/voclex-holdout.json', import.meta.url)));
-  let neg = 0, no = 0; const failures = [];
+  let no = 0; const failures = [];
   for (const s of hold) {
     const gold = s.split(/\s+/); const a = analyze(s.replace(/[\u0591-\u05C7]/g, ''), { lex });
     gold.forEach((w, i) => {
-      if (w === 'אַל' || w === 'לֹא') {
-        w === 'אַל' ? neg++ : no++;
+      if (w === 'לֹא') {
+        no++;
         if (a.words[i]?.niq !== w) failures.push({ w, next: gold[i + 1], got: a.words[i]?.niq, s });
       }
     });
   }
-  t.diagnostic(`held-out negative tokens: AL=${neg}, LO=${no}`);
-  assert.ok(neg > 20 && no > 100, `${neg}/${no}`);
+  t.diagnostic(`held-out negative tokens: LO=${no}`);
+  assert.ok(no > 100, `${no}`);
   assert.deepEqual(failures, []);
 });
-test('R4 N1: all pointed Torah/Nach/Tehillim sentences retain bare AL and LO negations after stripping', t => {
-  let al = 0, lo = 0; const errors = [];
+test('R4 N1: all pointed Torah/Nach/Tehillim sentences retain bare LO negations after stripping', t => {
+  let lo = 0; const errors = [];
   function scan(v, file) {
     if (typeof v !== 'string') { if (v && typeof v === 'object') Object.values(v).forEach(x => scan(x, file)); return; }
     const words = v.replace(/־/g, ' ').replace(/<[^>]*>/g, ' ').replace(/[\u0591-\u05AF\u05BD]/g, '').match(/[א-ת][א-ת\u05B0-\u05C7]*/g) || [];
-    if (!words.some(w => w === 'אַל' || w === 'לֹא')) return;
+    if (!words.some(w => w === 'לֹא')) return;
     const a = analyze(words.join(' ').replace(/[\u0591-\u05C7]/g, ''), { lex });
     words.forEach((w, i) => {
-      if (w !== 'אַל' && w !== 'לֹא') return;
-      w === 'אַל' ? al++ : lo++;
+      if (w !== 'לֹא') return;
+      lo++;
       if (a.words[i]?.niq !== w) errors.push({ file, context: words.slice(Math.max(0,i-2),i+3).join(' '), got: a.words[i]?.niq });
     });
   }
   function walk(dir) { for (const e of fs.readdirSync(dir, {withFileTypes:true})) { const f = new URL(e.name + (e.isDirectory() ? '/' : ''), dir); if(e.isDirectory()) walk(f); else if(e.name.endsWith('.json')) scan(JSON.parse(fs.readFileSync(f)), f.pathname); } }
   for (const d of ['torah','nach','tehillim']) walk(new URL('../site/data/' + d + '/', import.meta.url));
-  t.diagnostic(`all pointed corpus negative tokens: AL=${al}, LO=${lo}`);
-  assert.ok(al > 100 && lo > 1000);
+  t.diagnostic(`all pointed corpus negative tokens: LO=${lo}`);
+  assert.ok(lo > 1000);
   assert.deepEqual(errors, []);
 });
 test('R4 rebuilt lexicon is matched by its download integrity metadata', async () => {

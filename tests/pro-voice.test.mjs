@@ -788,7 +788,7 @@ test('R3 B3: divineGuard enforces right boundaries, context exclusions for ה׳,
   }
 });
 
-test('R3 G1/G2/M2/G3: textToIPA->gereshGuard catches וְד׳, analyze(lex) keeps K14 ?, safeNegationNiqqud preserves voclex אֵל & jussive אַל', () => {
+test('R3 G1/G2/M2/G3: textToIPA->gereshGuard catches וְד׳, analyze(lex) keeps K14 ?, safeNegationNiqqud preserves voclex אֵל & uses no אל heuristic', () => {
   const tr1 = [];
   textToIPA("וְד'", { trace: tr1 });
   assert.equal(gereshGuard(tr1).ok, false);
@@ -808,13 +808,13 @@ test('R3 G1/G2/M2/G3: textToIPA->gereshGuard catches וְד׳, analyze(lex) keep
   const aqPointed = analyze('מַדּוּעַ לֹא נִשְׂרַף הַסְּנֶה', { lex: lexQ });
   assert.equal(aqPointed.text.endsWith('?'), false, aqPointed.text);
 
-  // safeNegationNiqqud: voclex אֵל preserved; jussive context defaults to אַל, non-jussive to אֶל
+  // safeNegationNiqqud: voclex אֵל and Phonikud אֶל/אַל preserved; unpointed אל uses no hand heuristic (PRO-TTS-NEGATION.md)
   const lexEl = { uni: { מי: 'מִי' }, bi: { 'מי אל': 'אֵל' }, tri: {} };
   assert.equal(analyze('מי אל', { lex: lexEl }).words[1].niq, 'אֵל');
-  assert.equal(analyze('אל תירא', { phonikud: new Map([[0, 'אֵל']]) }).words[0].niq, 'אַל');
-  assert.equal(analyze('אל תעשה', { phonikud: new Map([[0, 'אֶל']]) }).words[0].niq, 'אַל');
+  assert.equal(analyze('אל תירא', { phonikud: new Map([[0, 'אַל']]) }).words[0].niq, 'אַל');
+  assert.equal(analyze('אל תעשה', { phonikud: new Map([[0, 'אֶל']]) }).words[0].niq, 'אֶל');
   assert.equal(analyze('אל משה', { phonikud: new Map([[0, 'אֵל']]) }).words[0].niq, 'אֶל');
-  assert.equal(analyze('אל תירא').words[0].niq, 'אַל');
+  assert.equal(analyze('אל תירא').words[0].niq, 'אֶל');
   assert.equal(analyze('אל משה').words[0].niq, 'אֶל');
 });
 
