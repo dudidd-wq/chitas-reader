@@ -31,6 +31,13 @@ test('R9: pointed אַל/אֶל/אֵל and edits are preserved; unpointed אל g
     assert.equal(w.src, 'rules', s);
   }
   assert.equal(safeNegationNiqqud('אל', 'אל', 'rules', { next: 'תירא', rightForms: ['אַל'] }).niq, 'אֶל');
+  // R9 m1: Phonikud may set unpointed אל only; unpointed לו/לא ignore a Phonikud reading (rule or lexicon only, plan 4.1.7).
+  for (const [sk, ph, want] of [['לו', 'לוּ', 'לוֹ'], ['לא', 'לָא', 'לֹא']]) {
+    assert.equal(safeNegationNiqqud(sk, ph, 'phonikud', {}).niq, want, sk);
+    assert.equal(analyze(sk, { lex, phonikud: new Map([[0, ph]]) }).words[0].niq, want, sk);
+  }
+  // R9 n1: a pointed non-אל word is not touched by the pointed אל short-circuit.
+  assert.equal(safeNegationNiqqud('אָדָם', 'אדם', 'rules', {}).niq, 'אדם');
   assert.equal(analyze('אל תירא', { phonikud: new Map([[0, 'אַל']]) }).words[0].niq, 'אַל');
   assert.equal(analyze('אל תעשה', { phonikud: new Map([[0, 'אֶל']]) }).words[0].niq, 'אֶל');
   const lexEl = { uni: { מי: 'מִי' }, bi: { 'מי אל': 'אֵל' }, tri: {} };

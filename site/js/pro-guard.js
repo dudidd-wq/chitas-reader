@@ -111,7 +111,8 @@ export function safeNegationNiqqud(orig, niq, src, opts = {}) {
   if (/[א-ת]["״][א-ת]/.test(orig)) return { niq, src }; // an abbreviation is not a negation skeleton
   if (/[\u05B0-\u05BC\u05C7]/.test(orig)) {
     // Already-pointed אל/ואל (e.g. source or edit אַל / אֶל / אֵל) is never flipped.
-    if (/^(?:ו[\u0591-\u05C7]*)?א[\u05B0-\u05BC\u05C7]/.test(String(orig))) {
+    const osk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
+    if ((osk === 'אל' || osk === 'ואל') && /^(?:ו[\u0591-\u05C7]*)?א[\u05B0-\u05BC\u05C7]/.test(String(orig))) {
       return { niq: orig, src: src === 'edit' ? 'edit' : 'source' };
     }
     return { niq, src };
@@ -132,7 +133,7 @@ export function safeNegationNiqqud(orig, niq, src, opts = {}) {
   const clean = String(niq).replace(/[\u0591-\u05AF\u05BD]/g, '');
   if (src === 'voclex' && VOCLEX_NEG_FORMS[sk].has(clean)) return { niq, src };
   if (src === 'rules' && allowed.has(clean)) return { niq, src };
-  if (src === 'phonikud' && allowed.has(clean)) return { niq, src };
+  if (src === 'phonikud' && sk === 'אל' && allowed.has(clean)) return { niq, src };
   const lexClean = lex ? String(lex).replace(/[\u0591-\u05AF\u05BD]/g, '') : '';
   if (lex && VOCLEX_NEG_FORMS[sk].has(lexClean)) return { niq: lex, src: 'voclex' };
   const def = sk === 'לא' ? 'לֹא' : sk === 'לו' ? 'לוֹ' : 'אֶל';
