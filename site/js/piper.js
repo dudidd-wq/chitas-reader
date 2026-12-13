@@ -9,6 +9,7 @@ import { followPauseChunks } from './tts-live-hl.js';
 import { VOICE_FILES } from './voice-files.js';
 import { timbreFor, f0Stats } from './voice-pitch.js';
 import { markVoiceInstalled, markVoiceRemovedByUser } from './voice-ux.js';
+import { guardSpeech } from './pro-guard.js';
 
 export const VOICE_CACHE = 'voice-v1';
 const COMMON = ['ort', 'wasm', 'stress'];
@@ -87,15 +88,16 @@ function getWorker(variant) {
   worker.postMessage({ type: 'init', variant });
   return ready;
 }
-function synth(text, accents, rate, timbre, havara) {
+function synth(text, accents, rate, timbre, havara, guardNames = false) {
   const id = ++seq;
-  return new Promise((res, rej) => { pending.set(id, { res, rej }); worker.postMessage({ type: 'synth', id, text, accents, rate, timbre, havara }); });
+  if (guardNames) ({ text, accents } = guardSpeech(text, accents));
+  return new Promise((res, rej) => { pending.set(id, { res, rej }); worker.postMessage({ type: 'synth', id, text, accents, rate, timbre, havara, guardNames }); });
 }
 
 
 export { timbreFor };
 /** One chunk from Piper (the pro voice's per-chunk fallback, plan §4.2: same gender – ILSpeech for a man, noa for a woman). */
-export async function synthWithPiper(model, text, accents, rate, timbre, havara) { await getWorker(model); return synth(text, accents, rate, timbre, havara); }
+export async function synthWithPiper(model, text, accents, rate, timbre, havara) { await getWorker(model); return synth(text, accents, rate, timbre, havara, true); }
 
 /** 16-bit mono WAV blob from float32 PCM in [-1, 1]. Used by the iOS <audio> playback path. */
 export function floatToWavBlob(samples, sampleRate) {
@@ -144,7 +146,7 @@ export class PiperSpeaker extends Speaker {
       // the voice needs the vowels: niqqud is always kept for it (the "stress" setting concerns the browser's engine)
       s.parts.forEach((html, pi) => {
         const primary = !!s.primaryParts?.[pi];
-        const prepared = prepareSpeechForTTS(html, { stress: true, divineName: s.divineNames?.[pi] ?? opts.divineName, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], primaryStress: primary, unit: opts.unit });
+        const prepared = prepareSpeechForTTS(html, { stress: true, divineName: s.divineNames?.[pi] ?? opts.divineName, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], primaryStress: primary, unit: opts.unit, guardNames: this.isPro || opts.guardNames });
         // 1.0.101: pauseChunks for every source (comma 0.18 s, sentence 0.38 s). Gemara already used this.
         // t362u: follow sub-utterances are slices of this already-prepared text (concat unchanged; mid-slice gap is 0).
         for (const { c, gap, hl } of followPauseChunks([...pauseChunks(prepared)], s.hls?.[pi])) chunks.push(primary
@@ -178,7 +180,7 @@ export class PiperSpeaker extends Speaker {
   fetchChunk(i) {
     const q = this.queue[i]; if (!q) return null;
     const g = timbreFor(this.opts.voiceGender, this.opts.pitch), key = i + '@' + (this.opts.rate || 1) + '@' + (this.opts.voiceGender || 'male') + '@' + (this.opts.havara || 'israeli') + '@' + (this.opts.pitch || 0);
-    if (!this.audio.has(key)) { const p = synth(q.text, q.acc, this.opts.rate || 1, g, this.opts.havara || 'israeli'); p.catch(() => {}); this.audio.set(key, p); }
+    if (!this.audio.has(key)) { const p = synth(q.text, q.acc, this.opts.rate || 1, g, this.opts.havara || 'israeli', this.opts.guardNames); p.catch(() => {}); this.audio.set(key, p); }
     return this.audio.get(key);
   }
   async speakCurrent() {

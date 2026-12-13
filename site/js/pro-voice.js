@@ -15,6 +15,7 @@ export const PRO_CACHE = 'voice-pro-v1';
  *  as a pre-pass before BlueV3 loads. Kept unit-tested via opts.serialSwap for a future .ort model. */
 export const SERIAL_SWAP = false;
 export const PREPASS_MAX_CHARS = 3000;
+const unsafePronunciation = code => code === 'divine-ipa' || code === 'geresh-bare';
 /** 2 male + 2 female (plan §4.4), unique Hebrew display names (never "נועה" – Piper's noa). Choice from G0:
  *  T-ACOUSTIC pilot at 4 steps (daniel 35/40, jonathan 33, noa 32, yael 29) and CER (noa 0.052, yael 0.064). */
 export const PRO_VOICES = [
@@ -472,7 +473,10 @@ export class ProSpeaker extends PiperSpeaker {
       const r = await synthWithPiper(model, q.text, q.acc, this.opts.rate || 1, null, this.opts.havara || 'israeli');
       this.fallbacks++; if (!same) this.onNotice?.('קטע זה בקול אחר.');
       return { ...r, fallback: 'piper' };
-    } catch { return null; }
+    } catch (e) {
+      if (unsafePronunciation(e.code)) throw e;
+      return null;
+    }
   }
   /** seconds of audio ready after queue index i – only chunks of the current settings (rate, voice, havara, steps) */
   bufferedSec(i) { const suf = this.keyFor(0).slice(1); let s = 0; for (const [k, p] of this.audio) if (parseInt(k) > i && k.endsWith(suf) && p.done) s += p.sec; return s; }
@@ -486,7 +490,19 @@ export class ProSpeaker extends PiperSpeaker {
     if (i <= this.played) { this.i = this.played + 1; this.speakCurrent(); return; }
     this.onSegment?.(q.si, q.frac, q);
     let m;
-    try { m = await this.fetchChunk(i); } catch (e) { if (this.token === token) { if (e.code === 'replanned' && this.state === 'playing') { this.speakCurrent(); return; } if (e.code === 'crashed' && workerCrashes.n >= 2) { this.fail('pro-crashed'); return; } if (await this.skipFailed(q, token)) return; this.fail('pro-' + (e.code || 'synth-failed')); } return; }
+    try {
+      m = await this.fetchChunk(i);
+    } catch (e) {
+      if (this.token !== token) return;
+      if (e.code === 'replanned' && this.state === 'playing') { this.speakCurrent(); return; }
+      let code = e.code || 'synth-failed';
+      if (!unsafePronunciation(code) && !(code === 'crashed' && workerCrashes.n >= 2)) {
+        try { if (await this.skipFailed(q, token)) return; }
+        catch (fallbackError) { code = fallbackError.code || code; }
+      }
+      if (this.token === token) this.fail('pro-' + code);
+      return;
+    }
     if (this.token !== token || this.state !== 'playing') return;
     const sec = m.audio.length / m.sampleRate; this.gov.observe(m.rtf, sec);
     // the step decision comes before the look-ahead, so the chunks requested next carry the steps they will play at

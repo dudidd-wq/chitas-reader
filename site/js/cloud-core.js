@@ -22,7 +22,9 @@ const esc = s => String(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;',
  *  calibration – see PRO-TTS-IMPLEMENTATION.md "Deferred". */
 export function ssml(text, { gender = 'male', rate = 1 } = {}) {
   const v = AZURE_VOICES[gender === 'female' ? 'female' : 'male'], pct = Math.round((rate - 1) * 100);
-  return `<speak version="1.0" xml:lang="he-IL"><voice name="${v}"><prosody rate="${pct >= 0 ? '+' : ''}${pct}%">${esc(text)}</prosody></voice></speak>`;
+  const guarded = divineGuard(text).text;
+  if (guarded.length > MAX_REQUEST_CHARS) throw Object.assign(new Error('request too long'), { code: 'too-long' });
+  return `<speak version="1.0" xml:lang="he-IL"><voice name="${v}"><prosody rate="${pct >= 0 ? '+' : ''}${pct}%">${esc(guarded)}</prosody></voice></speak>`;
 }
 /** 16-bit PCM RIFF -> {audio: Float32Array, sampleRate} */
 export function parseWav(buf) {
@@ -41,7 +43,6 @@ export async function azureSynth({ text, personal, gender, rate, key, region }, 
   if (personal) throw Object.assign(new Error('personal text is never sent to the cloud'), { code: 'personal' });
   if (!key) throw Object.assign(new Error('no key'), { code: 'no-key' });
   if (String(text).length > MAX_REQUEST_CHARS) throw Object.assign(new Error('request too long'), { code: 'too-long' });
-  text = divineGuard(text).text;
   const url = azureHost(region); if (!allowed(url)) throw Object.assign(new Error('host not allowed'), { code: 'host' });
   const r = await fetchFn(url, { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'riff-24khz-16bit-mono-pcm' }, body: ssml(text, { gender, rate }), credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (r.status === 401 || r.status === 403) throw Object.assign(new Error('key rejected'), { code: 'auth' });

@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { CUT_KINDS, SRC, niqqudLevel, mergeNiqqud, materVariants, projectMatres, vocLexLookup, isNegation, isDivine, isNasmach, boundaryOK, approvedPrefix, chooseCut, completePunct, scriptPass, analyze, splitChunk, estSec, stripNiqqud, phonikudInput, alignPhonikud, needsPhonikud, carryPrimary, isLocked, skel } from '../site/js/analyzer.js';
 import { runtimeCheck, isCrash, crashState, sentinelOpen, sentinelWrite, SENTINEL_KEY, CRASH_KEY, Governor, isLowMem, isIOS } from '../site/js/pro-checks.js';
-import { divineGuard, ipaGuard, gereshGuard, safeNegationNiqqud } from '../site/js/pro-guard.js';
+import { divineGuard, SAFE_NAME, ipaGuard, gereshGuard, safeNegationNiqqud } from '../site/js/pro-guard.js';
 import { Sha256 } from '../site/js/pro-sha256.js';
 import { encodePhonikud, decodePhonikud, chunkForPhonikud, NIKUD_CLASSES, CHUNK_TOKENS } from '../site/js/phonikud-core.js';
 import { encodeIPA } from '../site/js/blue-core.js';
@@ -17,6 +17,7 @@ import { ssml, regionOK, azureHost, allowed, parseWav, azureSynth, AZURE_VOICES,
 import { reserveCloudUsage } from '../site/js/cloud-worker.js';
 import { capPieces, CloudSpeaker } from '../site/js/cloud.js';
 import { PiperSpeaker } from '../site/js/piper.js';
+import { createVoice } from '../site/js/piper-core.js';
 import { sanitizeFlags, refreshFlags, handleUnlock, proVisible, safeMode, savedFlags, coiStartup, clearCoiMarker, proPhonikudPrepass, setProPhonikudPrepass, isChromium, UNLOCK_HASH, DEFAULT_FLAGS } from '../site/js/flags.js';
 import { PRO_PACK, VOCLEX, PHONIKUD_MODEL } from '../site/js/pro-files.js';
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
@@ -207,6 +208,52 @@ test('cloud host allowlist: only <region>.tts.speech.microsoft.com', () => {
   assert.ok(!allowed('https://eastus.tts.speech.microsoft.com.evil.com/'));
 });
 const wav = n => { const b = Buffer.alloc(44 + 2 * n); b.write('RIFF', 0); b.writeUInt32LE(36 + 2 * n, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(24000, 24); b.writeUInt32LE(48000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(2 * n, 40); for (let i = 0; i < n; i++) b.writeInt16LE(i % 2 ? 16384 : -16384, 44 + 2 * i); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+test('R10 B1: punctuation sweep at the guarded Piper phonemizer and mocked Azure request', async t => {
+  const config = JSON.parse(fs.readFileSync(new URL('../site/voice/he_IL-ilspeech-male-medium.onnx.json', import.meta.url)));
+  let inferences = 0, requests = 0;
+  const piper = await createVoice({
+    env: { wasm: {} }, Tensor: class {},
+    InferenceSession: { create: async () => ({
+      inputNames: [], outputNames: ['output'],
+      async run() { inferences++; return { output: { data: Float32Array.of(0.5) } }; },
+    }) },
+  }, { config });
+  const punctuation = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i))
+    .filter(ch => !/[A-Za-z0-9]/.test(ch));
+  punctuation.push(...'־׀׃׆׳״‐‑–—…‘’“”«»‹›', ' ', '\n', '\r\n', '\t', '\u00A0', '\u200B', '\u200C', '\u200D', '\u200F', '\u2060', '\uFEFF', '\u0596');
+  const spellings = ['יהוה', 'יְהֹוָה', 'יֱהֹוִה', 'יַהְוֶה', 'יְהֹ֖וָה', 'יה\u200Dוה', 'ה\'', 'ה׳', 'יי', 'ייי', 'יְיָ', 'יְ֖יָ'];
+  const prefixes = ['', 'וְ', 'בְּ', 'לַ', 'מִ', 'שֶׁ', 'כְּ', 'הַ', 'ו', 'ב', 'ל', 'מ', 'ש', 'כ', 'ה'];
+  const rawName = /יהוה/;
+  const stripMarks = s => s.replace(/[\p{M}\p{Cf}]/gu, '');
+  const reading = /aʃ(?:ˈ)?em/;
+  const pcm = wav(1);
+  for (const name of spellings) for (const prefix of prefixes) for (const mark of punctuation) {
+    const left = mark === '\u0596' ? 'שָׁם ' : 'שָׁם';
+    for (const text of [`${left}${mark}${prefix}${name} טוֹב`, `שָׁם ${prefix}${name}${mark} טוֹב`]) {
+      const context = JSON.stringify(text);
+      const guarded = divineGuard(text);
+      assert.equal(guarded.guarded, 1, context);
+      assert.ok(guarded.text.includes(prefix + SAFE_NAME), context);
+      assert.doesNotMatch(stripMarks(guarded.text), rawName, context);
+      const audio = await piper.synth(text, { guardNames: true, accents: { primary: text } });
+      assert.match(audio.ipa, reading, context);
+      assert.doesNotMatch(audio.ipa, rawName, context);
+      assert.equal(ipaGuard(audio.ipa), false, context);
+      await azureSynth({ text, key: 'K', region: 'eastus' }, async (_url, init) => {
+        requests++;
+        assert.ok(init.body.includes(prefix + SAFE_NAME), context);
+        assert.doesNotMatch(stripMarks(init.body), rawName, context);
+        return { ok: true, arrayBuffer: async () => pcm };
+      });
+    }
+  }
+  assert.equal(inferences, spellings.length * prefixes.length * punctuation.length * 2);
+  assert.equal(requests, inferences);
+  await assert.rejects(piper.synth('וְד׳', { guardNames: true }), { code: 'geresh-bare' });
+  await assert.rejects(piper.synth('', { guardNames: true, ipa: 'jehovˈa' }), { code: 'divine-ipa' });
+  assert.equal(inferences, requests, 'rejected IPA must not reach inference');
+  t.diagnostic(`${requests} punctuation cases per synthesis path`);
+});
 test('azureSynth (mocked fetch): headers, body, WAV parse; personal text refused before any request; errors mapped', async () => {
   const calls = []; const ok = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, arrayBuffer: async () => wav(10) }; };
   const r = await azureSynth({ text: 'שָׁלוֹם', gender: 'male', rate: 1, key: 'K', region: 'westeurope' }, ok);
@@ -829,7 +876,7 @@ test('R3 M1/M3/G4/m1/m3: in-session 2-crash cap stops even with Piper, prepass a
     createBufferSource() { return { buffer: null, onended: null, connect() {}, start() { setTimeout(() => this.onended?.(), 5); }, stop() {} }; }
   }
   let phSentences = null, phTerminated = 0, blueInits = 0, crashBlueNow = false;
-  const sentBodies = [];
+  const sentBodies = [], piperRequests = [];
   class FakeWorker {
     constructor(url) { this.url = String(url); this.onmessage = null; this.onerror = null; created.push(this.url); }
     postMessage(m) {
@@ -845,7 +892,10 @@ test('R3 M1/M3/G4/m1/m3: in-session 2-crash cap stops even with Piper, prepass a
           }
         } else if (this.url.includes('piper-worker')) {
           if (m.type === 'init') this.onmessage?.({ data: { type: 'ready', ms: 5 } });
-          else if (m.type === 'synth') this.onmessage?.({ data: { type: 'audio', id: m.id, audio: audioTone(4410), sampleRate: 22050, ipa: 'x', ms: 5 } });
+          else if (m.type === 'synth') {
+            piperRequests.push(m);
+            this.onmessage?.({ data: { type: 'audio', id: m.id, audio: audioTone(4410), sampleRate: 22050, ipa: 'x', ms: 5 } });
+          }
         } else {
           if (m.type === 'init') { blueInits++; this.onmessage?.({ data: { type: 'ready', ms: 5, threads: 1, coi: false } }); }
           else if (m.type === 'synth') {
@@ -871,12 +921,18 @@ test('R3 M1/M3/G4/m1/m3: in-session 2-crash cap stops even with Piper, prepass a
     const errs = [];
     const s = new ProSpeaker({ onSegment() {}, onState() {}, onEnd() {}, onError: c => errs.push(c) });
     s.load([{ parts: ['שלום עולם.'] }, { parts: ['דבר טוב.'] }, { parts: ['עוד משפט.'] }], { rate: 1, proVoice: 'daniel', phonikud: false });
+    // Bypass preparation to exercise the final Piper fallback input, as in the review reproduction.
+    s.queue[0].text = 'שם:יְהֹוָה';
+    s.queue[0].acc = { primary: 'שם:יְהֹוָה' };
     s.play();
     await waitUntil(() => errs.length >= 1);
     assert.equal(workerCrashes.n, 2);
     assert.equal(blueInits, 2, 'must not spawn a 3rd BlueV3 worker after 2 crashes');
     assert.deepEqual(errs, ['pro-crashed']);
     assert.equal(s.fallbacks, 1);
+    assert.equal(piperRequests[0].text, 'שם:' + SAFE_NAME);
+    assert.equal(piperRequests[0].accents, null);
+    assert.equal(piperRequests[0].guardNames, true);
     s.stop(true); crashBlueNow = false; workerCrashes.n = 0;
 
     // R4 N4: a previously crashed entry is not confused with a new chunk at its old queue index.

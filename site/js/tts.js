@@ -73,7 +73,7 @@ export class Speaker {
     segments.forEach((s, si) => {
       const chunks = [];
       s.parts.forEach((html, pi) => {
-        const prepared = prepareSpeechForTTS(html, { stress: opts.stress, divineName: s.divineNames?.[pi] ?? opts.divineName, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], unit: opts.unit });
+        const prepared = prepareSpeechForTTS(html, { stress: opts.stress, divineName: s.divineNames?.[pi] ?? opts.divineName, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], unit: opts.unit, guardNames: opts.guardNames });
         // 1.0.101: same comma/period pauses as the local voice; the gap is a delay after the utterance (tests may set __ttsPauseScale = 0)
         // t362u: follow sub-utterances are slices of this already-prepared text (concat unchanged; mid-slice gap is 0).
         for (const x of followPauseChunks([...pauseChunks(prepared)], s.hls?.[pi])) chunks.push(x);

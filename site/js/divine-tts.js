@@ -1,6 +1,7 @@
 // Routing of the two TTS settings for the divine name, plus letter-stand-ins (ידוד, יקוק).
 // Display is never changed here. The Tetragrammaton / יי / ה׳ rules stay in tts-prep.js (frozen by ENGINE-COV-1B).
 import { skeleton, prepareForTTS } from './tts-prep.js';
+import { divineGuard } from './pro-guard.js';
 
 export const DIVINE_NAME_MODES = ['hashem', 'adonai'];
 /** Daily/library units whose main text is scripture or prayer (verses, Tehillim, siddur, Shnayim Mikra). */
@@ -60,5 +61,6 @@ export function applyDivineStandins(html) {
 
 /** Speech preparation that also normalises ידוד / יקוק. Display must not use this. */
 export function prepareSpeechForTTS(html, opt) {
-  return prepareForTTS(applyDivineStandins(html), opt);
+  const text = prepareForTTS(applyDivineStandins(html), opt);
+  return opt?.guardNames ? divineGuard(text).text : text;
 }

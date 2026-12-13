@@ -191,13 +191,13 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
         w.postMessage({ ...msg, id });
       });
       await call({ type: 'init', threads: 1 });
-      const t3 = await call({ type: 'synth', text: 'שְׁמַע יְהֹוָה', voice: 'daniel', steps: 4 });
-      const t6 = await call({ type: 'synth', text: "בָּרוּךְ ה'", voice: 'daniel', steps: 4 });
+      const t3 = await call({ type: 'synth', text: 'שְׁמַע:יְהֹוָה, אֶת־יְהֹוָה', voice: 'daniel', steps: 4 });
+      const t6 = await call({ type: 'synth', text: "בָּרוּךְ [ה']", voice: 'daniel', steps: 4 });
       const b2 = await call({ type: 'synth', text: 'יְבָרֶכְךָ מַלְכוּת יָוָן', voice: 'daniel', steps: 4 });
       w.terminate();
       return { t3, t6, b2 };
     });
-    assert.equal(guardE2E.t3.guarded, 1);
+    assert.equal(guardE2E.t3.guarded, 2);
     assert.match(guardE2E.t3.ipa, /haʃˈem/);
     assert.doesNotMatch(guardE2E.t3.ipa, /jehov/);
     assert.equal(guardE2E.t6.guarded, 1);

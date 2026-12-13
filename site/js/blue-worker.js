@@ -10,7 +10,7 @@ import { textToIPA } from './g2p.js';
 import { PRO_PACK } from './pro-files.js';
 import { VOICE_FILES } from './voice-files.js';
 import { runtimeCheck } from './pro-checks.js';
-import { divineGuard, ipaGuard, gereshGuard } from './pro-guard.js';
+import { guardSpeech, assertSafeIPA } from './pro-guard.js';
 
 const CACHE = 'voice-pro-v1', base = new URL('../', self.location.href);
 let blue = null, loading = null, stress = null, threads = 1; const voices = new Map();
@@ -40,7 +40,7 @@ async function voice(name) {
 }
 // Divine-Name guard (§4.1.7 C) before G2P: a Name that reached the worker written is read as הַשֵּׁם, never as written.
 // Inline stress tags (accents.primary) belong to the unguarded text: they are dropped when the guard changed it.
-function guarded(m) { const g = divineGuard(m.text); return g.guarded ? { ...m, text: g.text, accents: m.accents?.primary ? null : m.accents, guarded: g.guarded } : m; }
+function guarded(m) { return { ...m, ...guardSpeech(m.text, m.accents) }; }
 const ipaOf = (m, trace) => textToIPA(m.text, { data: stress || {}, accents: m.accents || null, havara: m.havara || 'israeli', trace });
 self.onmessage = async ({ data: m }) => {
   if (m.type === 'init') {
@@ -55,8 +55,7 @@ self.onmessage = async ({ data: m }) => {
       if (!blue) await loading;
       const g = guarded(m), t = performance.now(), trace = [], ipa = ipaOf(g, trace), v = await voice(m.voice);
       // the IPA and geresh checks (§4.1.7 C): never voice a written Tetragrammaton or output a geresh letter as a bare consonant
-      if (ipaGuard(ipa, trace)) throw Object.assign(new Error('divine name in IPA'), { code: 'divine-ipa' });
-      if (!gereshGuard(trace).ok) throw Object.assign(new Error('bare geresh consonant'), { code: 'geresh-bare' });
+      assertSafeIPA(ipa, trace);
       const o = { voice: v, steps: m.steps || 4, final: m.final !== false, cont: m.final === false ? (m.cont || ',') : '', speed: m.speed || 1 };
       let r = await blue.synth(ipa, { ...o, seed: m.seed }), chk = runtimeCheck(r.audio, SR, ipa);
       // coarse runtime check (§4.2): internal silence / extreme length -> render once more with another seed

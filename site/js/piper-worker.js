@@ -32,8 +32,8 @@ self.onmessage = async ({ data: m }) => {
   if (m.type === 'synth') {
     try {
       if (!voice) await loading;
-      const t = performance.now(), r = await voice.synth(m.text, { accents: m.accents, rate: m.rate, timbre: m.timbre || null, havara: m.havara || 'israeli' });
+      const t = performance.now(), r = await voice.synth(m.text, { accents: m.accents, rate: m.rate, timbre: m.timbre || null, havara: m.havara || 'israeli', guardNames: m.guardNames });
       self.postMessage({ type: 'audio', id: m.id, audio: r.audio, sampleRate: voice.sampleRate, ipa: r.ipa, ms: Math.round(performance.now() - t) }, [r.audio.buffer]);
-    } catch (e) { self.postMessage({ type: 'error', id: m.id, code: 'synth-failed', message: String(e?.message || e) }); }
+    } catch (e) { self.postMessage({ type: 'error', id: m.id, code: e.code || 'synth-failed', message: String(e?.message || e) }); }
   }
 };

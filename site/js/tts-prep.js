@@ -716,7 +716,7 @@ export function prepareForTTS(html, opt = {}) {
     .replace(/\u05C3/g, '.')            // sof pasuq
     .replace(/\u05BE/g, ' ')            // maqaf -> word break
     .replace(/([\u05D0-\u05EA\u0591-\u05C7'"׳״])-(?=[\u05D0-\u05EA])/g, '$1 ') // a hyphen used as maqaf (אֶת-ה׳)
-    .replace(/[\u200E\u200F\u202A-\u202E]/g, '')  // direction marks (e.g. after יְיָ׳ in the Rambam)
+    .replace(/[\u200E\u200F\u202A-\u202E]/g, o.guardNames ? '$&' : '')  // preserve boundaries for the pro Name guard
     .replace(/[\u05F3]/g, "'").replace(/[\u05F4]/g, '"')
     .replace(/([\u0591-\u05C7])\1+/g, '$1'); // duplicated marks in source
   // Private local-voice option: retain ONLY compiled primary tags, never use this for raw Tanakh or Web Speech.

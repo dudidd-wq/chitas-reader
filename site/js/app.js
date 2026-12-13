@@ -2692,6 +2692,10 @@ async function ttsToggle() {
     onError: code => {
       clearSleepTimer(true);
       R.speaker = null; R.ttsShown = false; showTtsBar(false);
+      if (/^(pro|piper)-(divine-ipa|geresh-bare)$/.test(code)) {
+        toast('ההקראה נעצרה בגלל הגייה לא בטוחה. השיעור לא סומן כנלמד.');
+        return;
+      }
       // the pro / cloud voice failed: back to the existing engines (Piper, or the browser's local voice) – §4.4
       // (a cloud error never disables the on-device pro voice, and vice versa)
       if (/^(pro|cloud)-/.test(String(code))) {
@@ -2712,7 +2716,7 @@ async function ttsToggle() {
       toast(TTS_ERR[code] || `ההקראה נעצרה בגלל שגיאה במנוע הדיבור (${code}). השיעור לא סומן כנלמד.`);
     },
   });
-  R.speaker.load(ttsSegments(), { rate: prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit, proVoice: proVoicePref(), lex, phonikud: !!proOk?.phonikud, phonikudPrepass: !!proOk?.phonikud && proPhonikudPrepass(), personal: personalText() },
+  R.speaker.load(ttsSegments(), { rate: prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit, proVoice: proVoicePref(), lex, phonikud: !!proOk?.phonikud, phonikudPrepass: !!proOk?.phonikud && proPhonikudPrepass(), personal: personalText(), guardNames: ['pro', 'cloud'].includes(prefs.ttsEngine) },
     { title: R.doc.title + ' – ' + R.doc.subtitle, album: R.lib ? 'ספרייה' : dayPlan(R.iso, { il: prefs.il }).hebDate });
   if (!R.speaker.queue.length) {
     R.speaker = null; R.ttsShown = false; showTtsBar(false);

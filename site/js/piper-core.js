@@ -3,6 +3,7 @@
 // code from Piper (GPL) is used – only the model file and its published config (phoneme id map, scales).
 import { textToIPA, ipaToIds, accentStressMap } from './g2p.js';
 import { maleTimbre } from './voice-pitch.js';
+import { guardSpeech, assertSafeIPA } from './pro-guard.js';
 
 /** 1.0.225 (A2): less random synthesis than the stock Piper config values (0.667 / 0.8), which both shipped voices
  *  list under inference. Those stock values are ignored; length_scale still comes from the voice config. */
@@ -23,8 +24,12 @@ export async function createVoice(ort, { wasm, model, config, stress }) {
      *  male timbre (voice-pitch.js); opt.havara (1.0.91): 'israeli' (default) | 'chabad' – g2p.js HAVAROT. With formant < 1 the model speaks 1/formant faster, so the tempo stays the same.
      *  Returns {audio: Float32Array, ipa, ids}. */
     async synth(text, opt = {}) {
-      const accents = opt.accents instanceof Map || opt.accents?.primary ? opt.accents : opt.accents ? accentStressMap(opt.accents) : null;
-      const ipa = opt.ipa || textToIPA(text, { data: stress, accents, noShvaNa: opt.noShvaNa, havara: opt.havara });
+      const input = opt.guardNames ? guardSpeech(text, opt.accents) : { text, accents: opt.accents };
+      const acc = input.accents;
+      const accents = acc instanceof Map || acc?.primary ? acc : acc ? accentStressMap(acc) : null;
+      const trace = opt.guardNames ? [] : undefined;
+      const ipa = opt.ipa || textToIPA(input.text, { data: stress, accents, trace, noShvaNa: opt.noShvaNa, havara: opt.havara });
+      if (trace) assertSafeIPA(ipa, trace);
       const ids = ipaToIds(ipa, idMap, pad);
       if (ids.length <= 3) return { audio: new Float32Array(0), ipa, ids };
       const tim = opt.timbre && (opt.timbre.semitones || (opt.timbre.formant && opt.timbre.formant !== 1)) ? opt.timbre : null;
