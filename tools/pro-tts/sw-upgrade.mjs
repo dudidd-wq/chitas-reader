@@ -30,25 +30,24 @@ function findChrome() {
   return undefined;
 }
 
-function buildOldSite() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chitas-sw-old-'));
+function buildOldSite(tmp) {
   const argIdx = process.argv.indexOf('--old');
-  if (argIdx > 0 && process.argv[argIdx + 1]) {
-    fs.cpSync(path.resolve(process.argv[argIdx + 1]), tmp, { recursive: true });
-    return tmp;
+  if (argIdx > 0) {
+    if (!process.argv[argIdx + 1]) throw new Error('--old needs a site directory');
+    const dir = path.resolve(process.argv[argIdx + 1]);
+    return { dir, baseline: dir };
   }
-  fs.cpSync(NEW_SITE, tmp, { recursive: true });
-  // Try git main:site/sw.js first; otherwise strip the COI helpers from sw.js to simulate the pre-pro SW.
-  let oldSw = null;
-  try { oldSw = execFileSync('git', ['show', 'main:site/sw.js'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { /* no main branch */ }
-  if (!oldSw) {
-    oldSw = fs.readFileSync(path.join(NEW_SITE, 'sw.js'), 'utf8')
-      .replace(/const VERSION = '[^']+'/, "const VERSION = '1.0.244'")
-      .replace(/function respond\(e, p\) \{[\s\S]*?\n\}/, 'function respond(e, p) {\n  e.respondWith(p);\n}')
-      .replace(/self\.addEventListener\('message', e => \{ if \(e\.data && e\.data\.type === 'coi-device'\)[\s\S]*?\}\);/, '');
+  const git = args => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  for (const ref of ['refs/heads/main', 'refs/remotes/origin/main']) {
+    let commit;
+    try { commit = git(['rev-parse', '--verify', ref + '^{commit}']); }
+    catch { continue; }
+    const archive = path.join(tmp, 'baseline.tar');
+    git(['archive', '--format=tar', '--output=' + archive, commit, 'site']);
+    execFileSync('tar', ['-xf', archive, '-C', tmp]);
+    return { dir: path.join(tmp, 'site'), baseline: ref + '@' + commit };
   }
-  fs.writeFileSync(path.join(tmp, 'sw.js'), oldSw);
-  return tmp;
+  throw new Error('No main or origin/main baseline. Pass --old with a baseline site directory.');
 }
 
 function startServer(initialDir) {
@@ -70,29 +69,30 @@ function startServer(initialDir) {
 
 const median = xs => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
-async function measureStartTimes(browser, url, n = 10) {
-  const times = [];
-  for (let i = 0; i < n; i++) {
-    const ctx = await browser.newContext();
+async function measureStartTime(browser, url) {
+  const ctx = await browser.newContext();
+  try {
     const p = await ctx.newPage();
     await p.addInitScript(() => localStorage.setItem('chitas-reader.v1', JSON.stringify({ prefs: { il: true, locationChosen: true } })));
     const t0 = performance.now();
     await p.goto(url, { waitUntil: 'load' });
     await p.waitForFunction(() => document.body && document.body.innerText.trim().length > 20, null, { timeout: 15000 });
-    times.push(+(performance.now() - t0).toFixed(2));
+    return +(performance.now() - t0).toFixed(2);
+  } finally {
     await ctx.close();
   }
-  return times;
 }
 
 const exe = findChrome();
 if (!exe) { console.error('Chrome/Chromium not found (set CHROME=/usr/bin/google-chrome)'); process.exit(2); }
 
-const oldDir = buildOldSite();
-const srv = await startServer(oldDir);
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chitas-sw-old-'));
+let srv, browser;
 
 try {
+  const { dir: oldDir, baseline } = buildOldSite(tmp);
+  srv = await startServer(oldDir);
+  browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
   const newVer = fs.readFileSync(path.join(NEW_SITE, 'sw.js'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
   const ctx = await browser.newContext();
   const p = await ctx.newPage();
@@ -154,17 +154,21 @@ try {
   assert.ok(await p.evaluate(() => document.body.innerText.trim().length > 20), 'offline page renders');
   await ctx.close();
 
-  // 5. K12 start time median of 10 (old vs new <= +5%)
-  srv.setDir(oldDir);
-  const oldTimes = await measureStartTimes(browser, srv.url, 10);
-  srv.setDir(NEW_SITE);
-  const newTimes = await measureStartTimes(browser, srv.url, 10);
+  // 5. K12. Warm each site, then alternate pair order and use a clean browser context for every sample.
+  const times = { old: [], new: [] }, dirs = { old: oldDir, new: NEW_SITE };
+  for (let i = -2; i < 10; i++) {
+    for (const variant of i % 2 === 0 ? ['old', 'new'] : ['new', 'old']) {
+      srv.setDir(dirs[variant]);
+      const ms = await measureStartTime(browser, srv.url);
+      if (i >= 0) times[variant].push(ms);
+    }
+  }
+  const { old: oldTimes, new: newTimes } = times;
   const oldMed = median(oldTimes), newMed = median(newTimes), ratio = newMed / Math.max(1, oldMed);
+  console.log(JSON.stringify({ ok: ratio <= 1.05, baseline, newVer, oldMed, newMed, ratio: +ratio.toFixed(3), oldTimes, newTimes }));
   assert.ok(ratio <= 1.05, `K12 start-time regression: old=${oldMed}ms new=${newMed}ms ratio=${ratio.toFixed(3)}`);
-
-  console.log(JSON.stringify({ ok: true, newVer, oldMed, newMed, ratio: +ratio.toFixed(3), oldTimes, newTimes }));
 } finally {
-  await browser.close();
-  srv.close();
-  fs.rmSync(oldDir, { recursive: true, force: true });
+  await browser?.close();
+  srv?.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
