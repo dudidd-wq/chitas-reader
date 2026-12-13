@@ -945,6 +945,18 @@ test('R3 M1/M3/G4/m1/m3: in-session 2-crash cap stops even with Piper, prepass a
     assert.equal(piperRequests[0].guardNames, true);
     s.stop(true); crashBlueNow = false; workerCrashes.n = 0;
 
+    for (const code of ['divine-ipa', 'geresh-bare']) {
+      s.load([{ parts: ['שם:יְהֹוָה'] }], { rate: 1, proVoice: 'daniel' });
+      s.i = 0;
+      s.state = 'playing';
+      s.fetchChunk = async () => { throw Object.assign(new Error(code), { code }); };
+      await s.speakCurrent();
+      assert.equal(errs.at(-1), 'pro-' + code);
+      assert.equal(s.state, 'stopped');
+      assert.equal(piperRequests.length, 1, 'a pronunciation rejection must not reach Piper');
+    }
+    delete s.fetchChunk;
+
     // R4 N4: a previously crashed entry is not confused with a new chunk at its old queue index.
     s.load([{ parts: ['שלום עולם.'] }, { parts: ['דבר טוב.'] }], { rate: 1, proVoice: 'daniel', phonikud: false });
     const crashed = s.queue[0];
