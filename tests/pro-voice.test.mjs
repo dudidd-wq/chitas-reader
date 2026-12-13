@@ -841,6 +841,8 @@ test('R10 B1: punctuation keeps verse numbers and the attested non-Name spelling
   }
   assert.equal(divineGuard("(שם:ה')").text, '(שם:' + SAFE_NAME + ')');
   assert.equal(divineGuard("(בראשית כָּף:יְהֹוָה)").text, '(בראשית כָּף:' + SAFE_NAME + ')');
+  assert.equal(divineGuard("יום. ה׳ מָלַךְ").text, 'יום. ' + SAFE_NAME + ' מָלַךְ');
+  assert.equal(divineGuard("ה׳! נִיסָן").text, SAFE_NAME + '! נִיסָן');
 });
 
 test('R3 G1/G2/M2/G3: textToIPA->gereshGuard catches וְד׳, analyze(lex) keeps K14 ?, safeNegationNiqqud preserves voclex אֵל & uses no אל heuristic', () => {

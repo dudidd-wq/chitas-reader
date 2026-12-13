@@ -1,5 +1,5 @@
-// Divine-Name runtime guard (plan §4.1.7 C, defence in depth): the last check in the synthesis workers (BlueV3 and the
-// cloud worker) before G2P. The reading policy (divine-tts / tts-prep) normally replaces every Name before any text
+// Divine-Name runtime guard (plan §4.1.7 C): a final check for BlueV3, Piper fallback and cloud synthesis.
+// The reading policy (divine-tts / tts-prep) normally replaces every Name before any text
 // reaches a voice; a Name that still arrives written (a new caller, a tool, a bug) is never voiced as written:
 //   the Tetragrammaton in any pointing (יהוה, יְהֹוָה, יֱהֹוִה…), the abbreviations ה' / ה׳ / יי / ייי / יְיָ
 //   -> הַשֵּׁם (the safe reading for every context). Returns {text, guarded: count}.
@@ -14,13 +14,18 @@ const LEFT = '(?<![א-ת]' + MARKS + ')';
 const RIGHT = '(?![א-ת]|' + MARK + ')';
 const PREFIX = '(?:(?:ו' + MARKS + ')?ד[\\u05B0\\u05B7\\u05BC]+["״“]?|(?:[ובלכמהש]' + MARKS + '["״“]?){0,3})';
 const JOIN = '[\\p{Cf}]*';
-const TETRA = new RegExp(LEFT + '(' + PREFIX + ')((?:י' + MARKS + JOIN + 'ה' + MARKS + JOIN + 'ו' + MARKS + JOIN + 'ה' + MARKS + '))' + RIGHT, 'gu');
+const TETRA_BODY = [...'יהוה'].map(letter => letter + MARKS).join(JOIN);
+const TETRA = new RegExp(LEFT + '(' + PREFIX + ')(' + TETRA_BODY + ')' + RIGHT, 'gu');
 const ABBR_HE = new RegExp(LEFT + '(' + PREFIX + ')(ה' + MARKS + JOIN + "['׳]" + MARKS + ')' + RIGHT, 'gu');
 const ACCENTS = '\\u0591-\\u05AF\\u05BD\\u05C4\\u05C5';
 const YY_PREFIX = '(?:(?:ו' + MARKS + ')?[בלכמהש]' + MARKS + '|ו' + MARKS + ')?';
 const ABBR_YY = new RegExp(LEFT + '(' + YY_PREFIX + ')(י[' + ACCENTS + '\\u05B0\\u05BC]*י[' + ACCENTS + '\\u05B7\\u05B8]*(?:י' + MARKS + ')?)' + RIGHT, 'gu');
 const NON_NAME_PREV = /^(?:[ובלכמהש])?(?:פרק|פרקים|סימן|סימנים|סעיף|סעיפים|הלכה|הלכות|יום|ימי|אות|אותיות|שנת|משנה|משניות|דף|עמוד|מאמר|פסוק|פרשה|פרשת|קטע|מזמור|שאלה|תשובה|כלל|מדור)$/;
 const MONTH_OR_YEAR_NEXT = /^(?:ב?(?:תשרי|חשון|חשוון|מרחשון|מרחשוון|כסלו|כסליו|טבת|שבט|אדר|ניסן|אייר|איר|סיון|סיוון|תמוז|אב|אלול)|ת[קרשת][\u05D0-\u05EA]{0,2}["״][\u05D0-\u05EA])$/;
+const WORD = '(?:[א-ת]' + MARKS + ')+';
+const CONTEXT_SPACE = '[\\s\\p{Cf}([{"״“\'׳]*';
+const PREV_WORD = new RegExp('(' + WORD + ')' + CONTEXT_SPACE + '$', 'u');
+const NEXT_WORD = new RegExp('^' + CONTEXT_SPACE + '(' + WORD + '(?:["״]' + WORD + ')?)', 'u');
 const tokSkel = s => String(s || '').replace(/[\u0591-\u05C7]/g, '').replace(/[״]/g, '"').replace(/[׳]/g, "'");
 const SPOKEN_LETTERS = new Set(Object.values(LETTER_NAME).map(tokSkel));
 function isVerseNumber(before, after) {
@@ -50,8 +55,8 @@ export function divineGuard(text) {
       if (!prefix) {
         const before = str.slice(0, offset), after = str.slice(offset + m.length);
         if (isVerseNumber(before, after) || /(?:^|[^א-ת])הוי"$/.test(tokSkel(before.slice(-16)))) return m;
-        const prevTok = before.match(/([א-ת][א-ת\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]*)[^א-ת]*$/)?.[1];
-        const nextTok = after.match(/^[^א-ת]*([א-ת][א-ת\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7"״]*)/)?.[1]?.replace(/["״]+$/, '');
+        const prevTok = before.slice(-120).match(PREV_WORD)?.[1];
+        const nextTok = after.slice(0, 120).match(NEXT_WORD)?.[1];
         if (NON_NAME_PREV.test(tokSkel(prevTok)) || MONTH_OR_YEAR_NEXT.test(tokSkel(nextTok))) return m;
       }
       return sub(m, prefix, body);
