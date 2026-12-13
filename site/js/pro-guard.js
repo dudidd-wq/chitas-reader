@@ -5,6 +5,8 @@
 //   -> הַשֵּׁם (the safe reading for every context). Returns {text, guarded: count}.
 // The IPA is checked as well (ipaGuard): a voiced Tetragrammaton (jehov…, jahv…, jəhov…) fails the chunk.
 // Pure module, no DOM.
+import { isCitation, LETTER_NAME } from './tts-prep.js';
+
 // Hebrew consonant clusters define the boundaries. Maqaf, paseq, sof pasuq and quotes are punctuation.
 const MARK = '[\\u0591-\\u05BD\\u05BF\\u05C1\\u05C2\\u05C4\\u05C5\\u05C7]';
 const MARKS = MARK + '*';
@@ -20,6 +22,15 @@ const ABBR_YY = new RegExp(LEFT + '(' + YY_PREFIX + ')(י[' + ACCENTS + '\\u05B0
 const NON_NAME_PREV = /^(?:[ובלכמהש])?(?:פרק|פרקים|סימן|סימנים|סעיף|סעיפים|הלכה|הלכות|יום|ימי|אות|אותיות|שנת|משנה|משניות|דף|עמוד|מאמר|פסוק|פרשה|פרשת|קטע|מזמור|שאלה|תשובה|כלל|מדור)$/;
 const MONTH_OR_YEAR_NEXT = /^(?:ב?(?:תשרי|חשון|חשוון|מרחשון|מרחשוון|כסלו|כסליו|טבת|שבט|אדר|ניסן|אייר|איר|סיון|סיוון|תמוז|אב|אלול)|ת[קרשת][\u05D0-\u05EA]{0,2}["״][\u05D0-\u05EA])$/;
 const tokSkel = s => String(s || '').replace(/[\u0591-\u05C7]/g, '').replace(/[״]/g, '"').replace(/[׳]/g, "'");
+const SPOKEN_LETTERS = new Set(Object.values(LETTER_NAME).map(tokSkel));
+function isVerseNumber(before, after) {
+  if (!/^\s*[)\]]/.test(after)) return false;
+  const ref = /[(\[]([^()[\]]{1,84}):\s*$/.exec(before.slice(-90))?.[1];
+  if (!ref || !isCitation(ref)) return false;
+  const words = tokSkel(ref).trim().split(/\s+/);
+  const chapterEnd = words.at(-1);
+  return words.length > 1 && (SPOKEN_LETTERS.has(chapterEnd) || /^(?:\d{1,3}|[א-ת]'?|[א-ת]{1,3}"[א-ת])$/.test(chapterEnd));
+}
 export const SAFE_NAME = 'הַשֵּׁם';
 export function divineGuard(text) {
   const original = String(text), matches = [];
@@ -29,12 +40,18 @@ export function divineGuard(text) {
   };
   const t = original.replace(/[\uFB1D-\uFB4F]/g, ch => ch.normalize('NFKD'))
     .replace(TETRA, sub)
-    .replace(ABBR_YY, sub)
+    .replace(ABBR_YY, (m, prefix, body, offset, str) => {
+      // The unpointed quote of Genesis 24:60 uses the imperative הֲיִי.
+      if (m === 'היי' && /^\s+לאלפי\s+רבבה(?![א-ת])/.test(str.slice(offset + m.length))) return m;
+      return sub(m, prefix, body);
+    })
     .replace(ABBR_HE, (m, prefix, body, offset, str) => {
       // Bare ה' / ה׳ after citation/unit words or before a Hebrew month/year is a numeral/day/letter, not the Name.
       if (!prefix) {
-        const prevTok = str.slice(0, offset).match(/([א-ת][א-ת\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]*)[^א-ת]*$/)?.[1];
-        const nextTok = str.slice(offset + m.length).match(/^[^א-ת]*([א-ת][א-ת\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7"״]*)/)?.[1]?.replace(/["״]+$/, '');
+        const before = str.slice(0, offset), after = str.slice(offset + m.length);
+        if (isVerseNumber(before, after) || /(?:^|[^א-ת])הוי"$/.test(tokSkel(before.slice(-16)))) return m;
+        const prevTok = before.match(/([א-ת][א-ת\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]*)[^א-ת]*$/)?.[1];
+        const nextTok = after.match(/^[^א-ת]*([א-ת][א-ת\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7"״]*)/)?.[1]?.replace(/["״]+$/, '');
         if (NON_NAME_PREV.test(tokSkel(prevTok)) || MONTH_OR_YEAR_NEXT.test(tokSkel(nextTok))) return m;
       }
       return sub(m, prefix, body);

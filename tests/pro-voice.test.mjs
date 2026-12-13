@@ -835,6 +835,14 @@ test('R3 B3: divineGuard enforces right boundaries, context exclusions for ה׳,
   }
 });
 
+test('R10 B1: punctuation keeps verse numbers and the attested non-Name spellings intact', () => {
+  for (const text of ["(ירמיהו כָּף גִּימֶל:ה')", "(צפניה בֵּית:ה׳)", "[שמות כ״ד:ה׳]", "עד אשר 'הוי\"ה', שהוא למעלה", 'היי לאלפי רבבה: בראשית כד, ס.']) {
+    assert.equal(divineGuard(text).text, text);
+  }
+  assert.equal(divineGuard("(שם:ה')").text, '(שם:' + SAFE_NAME + ')');
+  assert.equal(divineGuard("(בראשית כָּף:יְהֹוָה)").text, '(בראשית כָּף:' + SAFE_NAME + ')');
+});
+
 test('R3 G1/G2/M2/G3: textToIPA->gereshGuard catches וְד׳, analyze(lex) keeps K14 ?, safeNegationNiqqud preserves voclex אֵל & uses no אל heuristic', () => {
   const tr1 = [];
   textToIPA("וְד'", { trace: tr1 });
