@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { analyze } from '../site/js/analyzer.js';
-import { NEGATION_NIQQUD, gereshGuard } from '../site/js/pro-guard.js';
+import { NEGATION_NIQQUD, gereshGuard, safeNegationNiqqud } from '../site/js/pro-guard.js';
 import { textToIPA } from '../site/js/g2p.js';
 const lex = JSON.parse(fs.readFileSync(new URL('../site/voice/pro/voclex.json', import.meta.url)));
 
@@ -26,6 +26,32 @@ test('R5 B2: default analyzer and G2P voice every fixed negation, including pref
   for (const raw of ['כלא','שאל','מלא']) assert.equal(analyze(raw).words[0].niq, raw);
   assert.equal(analyze('שְׁלֹא').words[0].niq,'שְׁלֹא');
   assert.equal(analyze('שלא',{edits:new Map([[0,'שְׁלֹא']])}).words[0].niq,'שְׁלֹא');
+  assert.equal(analyze('ומבלי').words[0].niq, 'וּמִבְּלִי');
+});
+
+test('R10 B2: Hebrew אֵין and affirmative Aramaic אִין reach G2P with distinct vowels', () => {
+  const phrase = 'אין הָכִי נָמֵי';
+  for (const pack of [undefined, lex]) {
+    for (const prediction of [undefined, 'אִ֖ין', 'אֵין']) {
+      const a = analyze(phrase, { lex: pack, phonikud: [prediction] });
+      assert.equal(a.words[0].niq.replace(/\u0596/g, ''), 'אִין');
+      assert.match(textToIPA(a.text), /^ʔˈin /);
+      if (prediction === 'אִ֖ין') assert.equal(a.words[0].src, 'phonikud');
+    }
+    for (const phrase of ['אין אדם יכול', 'אין הוא יודע', 'אין. הָכִי נָמֵי']) {
+      const a = analyze(phrase, { lex: pack });
+      assert.equal(a.words[0].niq, 'אֵין');
+      assert.match(textToIPA(a.text), /^ʔˈejn\b/);
+    }
+    assert.equal(analyze('אִין דְּבַר', { lex: pack, phonikud: ['אֵין'] }).words[0].niq, 'אִין');
+    assert.equal(analyze(phrase, { lex: pack, edits: new Map([[0, 'אֵין']]) }).words[0].niq, 'אֵין');
+    assert.equal(analyze('ואין נָמֵי', { lex: pack, phonikud: ['וְאִין'] }).words[0].niq, 'וְאִין');
+    assert.equal(analyze('אין מִיבָּעֵי', { lex: pack }).words[0].niq, 'אין');
+    assert.equal(analyze('אין אָמַר', { lex: pack, phonikud: ['אִין'] }).words[0].niq, 'אִין');
+  }
+  assert.deepEqual(safeNegationNiqqud('אִ֖ין', 'אֵין', 'phonikud'), { niq: 'אִ֖ין', src: 'source' });
+  assert.deepEqual(safeNegationNiqqud('אין', 'אֵין', 'source'), { niq: 'אֵין', src: 'source' });
+  assert.equal(safeNegationNiqqud('א\u0596\u05B7ל', 'אֶל', 'phonikud').niq, 'א\u0596\u05B7ל');
 });
 
 test('R5 minor guard/storage cleanups do not admit pointed-prefix abbreviations', async () => {

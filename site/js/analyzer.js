@@ -253,6 +253,7 @@ export function analyze(text, opts = {}) {
   const bare = wordIdx.map(i => toks[i].replace(/^[^\u05D0-\u05EA]+|[^\u05D0-\u05EA\u0591-\u05C7"״׳']+$/g, ''));
   const offsets = wordIdx.map((ti, k) => wordOffsets[k] + toks[ti].indexOf(bare[k]));
   const lexHits = vocLexLookup(bare.map(stripNiqqud), opts.lex);
+  const clauseEnds = i => /[.!?׃:;,]["״”')\]]*$/.test(toks[wordIdx[i]] || '');
   const words = []; const conflicts = [];
   bare.forEach((w, k) => {
     const lvl = niqqudLevel(w); let niq = w, src = lvl === 'none' ? SRC.RULES : SRC.SOURCE, rung;
@@ -268,8 +269,13 @@ export function analyze(text, opts = {}) {
     else if (lvl === 'none' && lexHits[k] && !isAbbr(w)) { niq = lexHits[k].niq; src = SRC.VOCLEX; rung = lexHits[k].rung; }
     else if (lvl === 'partial' && lexHits[k]) { const m2 = mergeNiqqud(w, lexHits[k].niq); if (m2) { niq = m2.word; rung = lexHits[k].rung; conflicts.push(...m2.conflicts.map(c => ({ ...c, k }))); } }
     if (lvl === 'none' && !edit && !isLocked(w)) {
-      const safe = safeNegationNiqqud(w, niq, src, { next: bare[k + 1], lex: lexHits[k]?.niq });
+      const safe = safeNegationNiqqud(w, niq, src, {
+        next: bare[k + 1], lex: lexHits[k]?.niq, lexRung: rung,
+        aramaicContext: !clauseEnds(k),
+        afterNext: clauseEnds(k + 1) ? undefined : bare[k + 2],
+      });
       niq = safe.niq; src = safe.src;
+      if (src !== SRC.VOCLEX) rung = undefined;
     }
     words.push({ orig: w, niq, src, rung, offset: offsets[k], estimated: src === SRC.RULES || src === SRC.VOCLEX || src === SRC.PHONIKUD });
   });

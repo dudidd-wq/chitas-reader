@@ -92,6 +92,9 @@ export function assertSafeIPA(ipa, trace) {
  *  Pointed negation/preposition/epithet forms (source or edit) are always preserved and never flipped. */
 const SAFE_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל']) };
 const VOCLEX_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל', 'אֵל']) };
+const EIN = /^(?:ו?(?:כש|[שדבכלמה])?)אין$/;
+// Distinctive local markers, including forms in aram-speech.js. Shared Hebrew words such as הוא are ambiguous.
+const ARAM_NEXT = new Set(['הכי', 'היכי', 'נמי', 'מיבעי', 'מבעי', 'איכא', 'ליכא']);
 // Finite, unambiguous negation vocabulary. Do not strip arbitrary prefixes:
 // כלא (prison), שאל (asked), מלא (full), לאה (Leah/tired), etc. are homographs.
 export const NEGATION_NIQQUD = Object.freeze({
@@ -112,7 +115,7 @@ function fixedNegation(sk) {
   // A conjunction on an already identified word is safe; do not recurse into arbitrary letters.
   if (sk.startsWith('ו') && Object.hasOwn(NEGATION_NIQQUD, sk.slice(1))) {
     const base = NEGATION_NIQQUD[sk.slice(1)];
-    return /^[במפּ]/.test(base) ? 'וּ' + base.replace('ּ','') : 'וְ' + base;
+    return /^[במפּ]/.test(base) ? 'וּ' + base.replace(/^([א-ת][\u0591-\u05BB]*)\u05BC/, '$1') : 'וְ' + base;
   }
   // Relative/temporal clauses on inflected אין retain the negation.
   const m = /^(כש|ש|ד)(אינ[א-ת]+|אין|לית|ליתא|ליתיה)$/.exec(sk);
@@ -124,18 +127,27 @@ function fixedNegation(sk) {
   return null;
 }
 export function safeNegationNiqqud(orig, niq, src, opts = {}) {
-  const { next, lex } = opts;
+  const { next, afterNext, lex, lexRung, aramaicContext = true } = opts;
   if (/[א-ת]["״][א-ת]/.test(orig)) return { niq, src }; // an abbreviation is not a negation skeleton
+  const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
+  if (src === 'edit' || src === 'source') return { niq, src };
   if (/[\u05B0-\u05BC\u05C7]/.test(orig)) {
     // Already-pointed אל/ואל (e.g. source or edit אַל / אֶל / אֵל) is never flipped.
-    const osk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
-    if ((osk === 'אל' || osk === 'ואל') && /^(?:ו[\u0591-\u05C7]*)?א[\u05B0-\u05BC\u05C7]/.test(String(orig))) {
-      return { niq: orig, src: src === 'edit' ? 'edit' : 'source' };
+    if (EIN.test(sk) || ((sk === 'אל' || sk === 'ואל') && /^(?:ו[\u0591-\u05C7]*)?א[\u0591-\u05C7]*[\u05B0-\u05BC\u05C7]/.test(orig))) {
+      return { niq: orig, src: 'source' };
     }
     return { niq, src };
   }
-  const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
-  if (src === 'edit') return { niq, src };
+  if (EIN.test(sk)) {
+    if (/א[\u0591-\u05C7]*\u05B4/.test(niq)) return { niq, src };
+    const following = aramaicContext ? tokSkel(next) : '';
+    // The pointed Bavli (e.g. Yevamot 79b) attests this entire affirmative expression.
+    if (sk === 'אין' && following === 'הכי' && tokSkel(afterNext) === 'נמי') return { niq: 'אִין', src: 'rules' };
+    if (ARAM_NEXT.has(following)) {
+      // A context-free Hebrew lexicon reading supplies no evidence for this Aramaic use.
+      return src === 'voclex' && lexRung === 'uni' ? { niq: orig, src: 'rules' } : { niq, src };
+    }
+  }
   if (sk === 'לאין' && /^(?:סוף|ערוך)$/.test(tokSkel(next))) return { niq: 'לְאֵין', src: 'rules' };
   const fixed = fixedNegation(sk);
   if (fixed) return { niq: fixed, src: 'rules' };
