@@ -16,7 +16,6 @@ export function capPieces(text, max = MAX_REQUEST_CHARS) {
   return out;
 }
 function capAzurePiece(text, opts) {
-  if (hasUnresolvedEin(text)) return [text];
   try { prepareAzureRequest(text, opts); }
   catch (e) {
     if (e.code === 'too-long') {

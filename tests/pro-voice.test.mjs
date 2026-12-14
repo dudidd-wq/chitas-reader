@@ -215,6 +215,7 @@ test('R11 Azure marks every Hebrew word, guarding Names, vowel contrasts and occ
   assert.match(stress, /ph="ˈkumi">קוּמִי<\/phoneme> <phoneme alphabet="ipa" ph="kuˈmi">קוּמִי/);
   assert.doesNotMatch(stress, /\u05AB/);
   assert.doesNotMatch(body.replace(/\p{M}/gu, ''), /יהוה/);
+  assert.match(ssml('היה'), />היה<\/prosody>/); // preserve an ordinary word when G2P has no vowel
 });
 test('cloud host allowlist: only <region>.tts.speech.microsoft.com', () => {
   assert.ok(regionOK('westeurope')); assert.ok(!regionOK('evil.com/x')); assert.ok(!regionOK(''));
@@ -835,6 +836,7 @@ test('cloud caps & guards: capPieces <= 3000, addUsage cap 450000 throws cap, az
   await assert.rejects(azureSynth({ text: 'א'.repeat(3001), key: 'K', region: 'eastus' }, async () => { throw new Error('must not fetch'); }), e => e.code === 'too-long');
   const dense = 'הוּא '.repeat(85).trim();
   await assert.rejects(azureSynth({ text: dense, key: 'K', region: 'eastus' }, async () => assert.fail('oversize SSML must not fetch')), { code: 'too-long' });
+  await assert.rejects(azureSynth({ text: 'אין מִיבָּעֵי', key: 'K', region: 'eastus' }, async () => assert.fail('undecided אין must not fetch')), { code: 'ein-unresolved' });
   const speaker = new CloudSpeaker({});
   speaker.load([{ parts: [dense] }], { rate: 1 });
   assert.equal(speaker.queue.map(q => q.text).join(' ').replace(/[.?!]$/g, ''), dense);
@@ -938,6 +940,7 @@ test('R10/R11 B1: punctuation keeps verse numbers and the attested non-Name spel
   }
   assert.match(prepareSpeechForTTS('ד״ה וירד ה׳ תרמ״ג'), /וירד הַשֵּׁם/);
   assert.equal(divineGuard("(שם:ה')").text, '(שם:' + SAFE_NAME + ')');
+  assert.equal(divineGuard("שָׁם'וְה' טוֹב").text, "שָׁם'וְ" + SAFE_NAME + ' טוֹב');
   assert.equal(divineGuard("(בראשית כָּף:יְהֹוָה)").text, '(בראשית כָּף:' + SAFE_NAME + ')');
   assert.equal(divineGuard("יום. ה׳ מָלַךְ").text, 'יום. ' + SAFE_NAME + ' מָלַךְ');
   assert.equal(divineGuard("ה׳! נִיסָן").text, SAFE_NAME + '! נִיסָן');

@@ -508,8 +508,10 @@ function ordinaryGeresh(before, after, abbr, prefix) {
   const nextWord = /^[\s([{"']*([א-ת]+(?:"[א-ת]+)?)/.exec(next)?.[1] || '';
   // A closing geresh on the written euphemism הוי״ה is punctuation.
   if (/(?:^|[^א-ת])הוי"$/.test(prev)) return true;
-  // An opening quote followed by a Hebrew word and its matching closing quote.
-  if (prefix && /['‘]$/.test(before) && /['’]$/.test(abbr) && /^(?:[.,;:!?)\]]|\s|$)/.test(after)) return true;
+  // A pointed word like 'מִלְּבַד' ending in a closing quote. A quote attached to the
+  // previous word is a boundary, and an explicit Hebrew geresh still marks an abbreviation.
+  if (abbr[0] === 'ד' && /[א-ת]\p{M}*[א-ת]\p{M}*[\u05B1-\u05BB\u05C7]\p{M}*$/u.test(prefix)
+    && /(?:^|[\s([{])['‘]$/.test(before) && /['’]$/.test(abbr) && /^(?:[.,;:!?)\]]|\s|$)/.test(after)) return true;
   if (/^(?:\s*|:\s*(?:\d{1,3}|[א-ת]'?|[א-ת]{1,3}"[א-ת])\s*)[)\]]/.test(next)) {
     const ref = /[(\[]([^()[\]]{1,84})\s*$/.exec(prev)?.[1]?.trimEnd();
     if (ref && isCitation(ref)) {

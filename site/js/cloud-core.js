@@ -1,6 +1,6 @@
 // Cloud voice core (plan §4.3): Azure Speech, bring-your-own-key only (the reader's own free F0 resource). Pure functions
 // used by cloud-worker.js and the tests. No key is ever read by the page: it is stored and used inside the worker.
-import { assertSafeIPA, sanitizeSpeech } from './pro-guard.js';
+import { assertSafeIPA, hasUnresolvedEin, sanitizeSpeech } from './pro-guard.js';
 import { accentStressMap, textToIPA } from './g2p.js';
 
 export const AZURE_VOICES = { male: 'he-IL-AvriNeural', female: 'he-IL-HilaNeural' };
@@ -34,21 +34,25 @@ function phonemeMarkup(text, accents) {
     const ipa = textToIPA(normalized.replace(/\u05AB/g, ''), { accents: word.includes('\u05AB') ? { primary: normalized } : stress });
     assertSafeIPA(ipa);
     // Map ILSpeech's phones and nucleus-based stress to Azure's he-IL phone set and syllable stress.
-    const phones = ipa.replace(/ɡ/g, 'g').replace(/χ/g, 'x').replace(/ts/g, 't͡s').replace(/\s+/g, '.')
+    const phones = ipa.replace(/ɡ/g, 'g').replace(/χ/g, 'x').replace(/w/g, 'v').replace(/ts/g, 't͡s').replace(/\s+/g, '.')
       .replace(AZURE_ONSET, 'ˈ$1$2');
-    if (!AZURE_PHONES.test(phones)) throw Object.assign(new Error('unsupported Hebrew phoneme'), { code: 'phoneme' });
-    markup += esc(input.slice(last, index)) + '<phoneme alphabet="ipa" ph="' + esc(phones) + '">'
-      + esc(word.replace(/\u05AB/g, '')) + '</phoneme>';
+    const written = esc(word.replace(/\u05AB/g, ''));
+    markup += esc(input.slice(last, index));
+    // A vowel-less G2P result for an ordinary unpointed word cannot supply a pronunciation override.
+    markup += /[aeiou]/.test(phones) && AZURE_PHONES.test(phones)
+      ? '<phoneme alphabet="ipa" ph="' + esc(phones) + '">' + written + '</phoneme>'
+      : written;
     last = index + word.length;
   }
   return markup + esc(input.slice(last));
 }
 
-/** §4.3 requires pronunciation markup for all Hebrew words until there is an F0-tested allowlist. */
+/** §4.3 adds a pronunciation override wherever local analysis supplies usable IPA. */
 export function prepareAzureRequest(text, { gender = 'male', rate = 1, accents } = {}) {
   if (String(text).length > MAX_REQUEST_CHARS) throw tooLong();
   const guarded = sanitizeSpeech(text).text;
   if (guarded.length > MAX_REQUEST_CHARS) throw tooLong();
+  if (hasUnresolvedEin(guarded)) throw Object.assign(new Error('undecided pronunciation of אין'), { code: 'ein-unresolved' });
   const voice = AZURE_VOICES[gender === 'female' ? 'female' : 'male'], pct = Math.round((rate - 1) * 100);
   const body = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="he-IL"><voice name="${voice}"><prosody rate="${pct >= 0 ? '+' : ''}${pct}%">${phonemeMarkup(guarded, accents)}</prosody></voice></speak>`;
   if (body.length > MAX_REQUEST_CHARS) throw tooLong();
