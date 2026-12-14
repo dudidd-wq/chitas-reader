@@ -75,7 +75,7 @@ test('corpus (B2/B3/G1): 0 ipaGuard hits, 0 gereshGuard hits, 0 false-positive d
   for (const f of gemaraSample) scanFile(f, 'gemara');
 
   // Exact residual tts-prep fused-prefix tokens (neither masked by broad patterns nor false positives on closing quotes like בְּלִבִּי'")
-  const KNOWN_GERESH_RESIDUAL = new Set(["בֵּיתחי'", "גִּימֶל|בחי'", "הֵאוי'", 'שֶׁ"הוֹי\'', 'וְ"ד\'', "בְּי'", "שֶׁבְּי'", "אָלֶףוע'"]);
+  const KNOWN_GERESH_RESIDUAL = new Set(["בֵּיתחי'", "גִּימֶל|בחי'", "הֵאוי'", 'שֶׁ"הוֹי\'', "בְּי'", "שֶׁבְּי'", "אָלֶףוע'"]);
   for (const [tok, rel] of seenTokens) {
     const trace = [];
     const ipa = textToIPA(tok, { data: stress, trace });
@@ -180,6 +180,7 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
 
     // 2. Direct real blue-worker check for t3/t6 Divine-Name guards & B2 negative words
     const guardE2E = await p.evaluate(async () => {
+      const { ProSpeaker } = await import('./js/pro-voice.js');
       const w = new Worker('./js/blue-worker.js', { type: 'module' });
       const call = msg => new Promise((res, rej) => {
         const id = msg.id || Math.random();
@@ -194,8 +195,16 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
       const t3 = await call({ type: 'synth', text: 'שְׁמַע:יְהֹוָה, אֶת־יְהֹוָה', voice: 'daniel', steps: 4 });
       const t6 = await call({ type: 'synth', text: "בָּרוּךְ [ה']", voice: 'daniel', steps: 4 });
       const b2 = await call({ type: 'synth', text: 'יְבָרֶכְךָ מַלְכוּת יָוָן', voice: 'daniel', steps: 4 });
+      const lesson = await fetch('./data/tanya/IK/29.json').then(r => r.json());
+      const say = lesson.say.find(s => s.includes('וְ״ד׳'));
+      if (!say) throw new Error('Missing the fused numeral in Tanya IK 29');
+      const speaker = new ProSpeaker({});
+      speaker.load([{ parts: [say], primaryParts: [true] }], { unit: 'tanya', proVoice: 'daniel', rate: 1 });
+      const numeral = speaker.queue.find(q => /וארבע מאות עלמין/.test(q.text.replace(/\p{M}/gu, '')));
+      if (!numeral) throw new Error('Tanya IK 29 queued without the expanded numeral');
+      const tanya = await call({ type: 'synth', text: numeral.text, accents: numeral.acc, voice: 'daniel', steps: 4 });
       w.terminate();
-      return { t3, t6, b2 };
+      return { t3, t6, b2, tanya };
     });
     assert.equal(guardE2E.t3.guarded, 2);
     assert.match(guardE2E.t3.ipa, /haʃˈem/);
@@ -203,6 +212,8 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
     assert.equal(guardE2E.t6.guarded, 1);
     assert.match(guardE2E.t6.ipa, /haʃˈem/);
     assert.equal(guardE2E.b2.guarded, 0);
+    assert.match(guardE2E.tanya.ipa, /ʔaʁbˈa meʔˈot/);
+    assert.equal(guardE2E.tanya.guarded, 0);
 
     // 3. Paste edits, file replacement and late vocalisation through the real dialog and playback queue.
     const pasteResult = await p.evaluate(async () => {

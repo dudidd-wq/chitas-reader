@@ -255,7 +255,7 @@ const AGE_PREV = /^(ו|כ|וכ|ש|ה)?(בן|בת)$/;
 // tractates when the numeral is פ׳ (פ׳ משפטים = פרשת משפטים, see below), and צבאות (ה׳ צבאות is the Name).
 const COUNTED_F = 'מדהר מצות מצוות מדות מידות מעלות מעלה אותיות בחינות בחינה בחי מדרגות מדריגות נתיבות ברכות ידות שעות המשכות ספירות דעות תשובות תיבות תבות עליות נקודות קליפות אהבות רוחות תפלות תפילות שערות מסכתות שניות מלכיות מלאכות הויות חלות תורות תעניות מיתות פרשיות אומות סעודות סעדות כתות השגחות פעמים פעם שנים שנה אמות אמה מלקות מאות אצבעות תקופות דלתות גבורות ספירות נשמות שבתות מנות מנה סאה סאין ידים רגלים אבנים עבירות כוונות כונות מחשבות התבוננות הלכות מילין תיבין צורות דרגות מחיצות פרסאות ערים נשים בנות'.split(' ');
 const COUNTED_M = 'אברים איברים אברין איברין אברי איברי חלקים ימים יום יומין עולמות עלמין שמות פירושים הפכים הפכיים סעיפים טפחים טפח דברים קוין קווין נהורין מוחין שבטים יסודות מקיפים ענינים ניצוצין ניצוצים נצוצין נצוצים ניצוצות גידים כלים חדשים חדש חודש ספרים ספרין פסוקים צמצומים לבושים שערים כתרים כתרין מינים מיני פרקים פרקין אופנים גוונים גוונין כוכבים רקיעים אלפים אלף אלפין מאמרות מלכים פרים צדיקים כבשים מזלות היכלות לבבות נרות קולות אורות מחנות מטות קצוות צומות שבועות חוטין נימין קוצין שבילין תחומין דורות דור כחות כוחות קרבנות כרובים מלאכים עדים כהנים לוים זוזים זוז דינרים דינר אנשים איש נביאים ראשים גבולים פרצופים תיקונים תקונים תיקוני תקוני זיווגים זווגים חסדים דינים צירופים יחודים מקומות שקלים שקל עמודים עמודי סדרים'.split(' ');
-export const COUNTED = new Map([...COUNTED_F.map(w => [w, 'f']), ...COUNTED_M.map(w => [w, 'm'])]);
+export const COUNTED = new Map([...COUNTED_F.map(w => [w, 'f']), ['מוצאות', 'f'], ...COUNTED_M.map(w => [w, 'm'])]);
 const SINGULAR_COUNTED = new Set(['שנה', 'יום', 'פעם', 'אמה', 'סאה', 'מנה', 'טפח', 'אלף', 'חדש', 'חודש', 'איש', 'זוז', 'דינר', 'שקל', 'דור', 'מעלה', 'בחינה']);
 const PARASHA_NAMES = new Set(['שמות', 'דברים', 'משפטים', 'שופטים', 'קדושים', 'תולדות', 'מסעות', 'שבועות', 'ברכות', 'מנחות']);
 // numerals that are read as a word when they do not count anything (תרי״ג מצוות is a count: 613)
@@ -477,13 +477,13 @@ function countedNoun(nx, n) {
 // Shared by speech preparation, paste analysis and the synthesis guards. Keep source offsets and pointing
 // by matching clusters in place, while ignoring format marks and nonbreaking spaces inside a Name.
 const NAME_MARK = '[\\u0591-\\u05BD\\u05BF\\u05C1\\u05C2\\u05C4\\u05C5\\u05C7]';
-const NAME_JOIN = '[\\p{Cf}\\u00A0\\u202F]*';
+const NAME_JOIN = '[\\p{Default_Ignorable_Code_Point}\\u00A0\\u202F]*';
 const GERESH = "['’‘׳\x60´ʹ′]";
 const GERSHAYIM = '["״”“]';
 const nameCluster = letter => letter + '(?:' + NAME_JOIN + NAME_MARK + ')*';
 const nameQuote = '(?:(?:' + GERESH + '|' + GERSHAYIM + ')' + NAME_JOIN + ')?';
 const nameLetters = letters => [...letters].map(nameCluster).join(NAME_JOIN + nameQuote);
-const prefixCluster = nameCluster('[ובלכמהשד]') + NAME_JOIN + '(?:' + GERSHAYIM + NAME_JOIN + ')?';
+const prefixCluster = nameCluster('[ובלכמהשד]') + NAME_JOIN + nameQuote;
 const tetraBody = ['יהוה', 'ידוד', 'יקוק'].map(nameLetters).join('|');
 const yyBody = nameCluster('י') + NAME_JOIN + nameQuote
   + nameCluster('י') + '(?:' + NAME_JOIN + nameCluster('י') + ')?'
@@ -491,7 +491,7 @@ const yyBody = nameCluster('י') + NAME_JOIN + nameQuote
 const abbrBody = nameCluster('[הד]') + NAME_JOIN + GERESH + NAME_MARK + '*';
 const NAME_CANDIDATE = new RegExp('(?<![א-ת]' + NAME_MARK + '*)((?:' + prefixCluster + ')*|ולפני|לפני)'
   + '(?:(' + tetraBody + ')|(' + abbrBody + ')|(' + yyBody + '))(?![א-ת]|' + NAME_MARK + ')', 'gu');
-const NAME_INVISIBLES = /[\p{Cf}\u00A0\u202F]/gu;
+const NAME_INVISIBLES = /[\p{Default_Ignorable_Code_Point}\u00A0\u202F]/gu;
 const NAME_MARKS = new RegExp(NAME_MARK, 'gu');
 const NAME_GERESH = new RegExp(GERESH, 'gu'), NAME_GERSHAYIM = new RegExp(GERSHAYIM, 'gu');
 const nameSkeleton = s => s.replace(NAME_MARKS, '').replace(NAME_INVISIBLES, '')
@@ -544,7 +544,7 @@ function* writtenNames(source) {
   for (const candidate of source.matchAll(NAME_CANDIDATE)) {
     const [token, rawPrefix, tetra, abbr, yy] = candidate;
     const offset = candidate.index;
-    const prefix = rawPrefix.replace(NAME_INVISIBLES, '').replace(NAME_GERSHAYIM, '');
+    const prefix = rawPrefix.replace(NAME_INVISIBLES, '').replace(NAME_GERSHAYIM, '').replace(NAME_GERESH, '');
     const letters = nameSkeleton(prefix);
     const aramaic = prefix.match(/ד[^א-ת]*/g) || [];
     if (aramaic.some(d => !/^ד[\u0591-\u05AF\u05B0\u05B7\u05BC\u05BD]*$/.test(d) || (d === 'ד' && !tetra))) continue;
@@ -605,7 +605,15 @@ export function splitNumeral(sk) {
 const LETTER_ONLY = /^[\u05D0-\u05EA"']+$/;
 /** Reading of a numeral token in context, or null when it is not (clearly) a number. */
 export function numeralReading(words, i) {
-  const w = words[i];
+  let w = words[i];
+  // In forms like וְ״ד׳ מֵאוֹת the double quote opens the counted phrase.
+  // Drop it only when the single-letter numeral is followed by a known counted noun.
+  const fused = /^([^א-ת]*)((?:[ובלכמהשד][\u0591-\u05C7]*){1,2})["״”“]([א-ת][\u0591-\u05C7]*['’‘׳\x60´ʹ′])([^\sא-ת]*)$/.exec(w);
+  if (fused && !/[.,;:!?)]/.test(fused[4])) {
+    const num = gematria(nameSkeleton(fused[3]));
+    const noun = words.slice(i + 1).find(token => token.trim());
+    if (num && noun && countedNoun(noun, num)) w = fused[1] + fused[2] + fused[3].replace(NAME_GERESH, "'") + fused[4];
+  }
   const m = /^([^\u05D0-\u05EA]*)([\u05D0-\u05EA\u0591-\u05C7]+["'][\u05D0-\u05EA\u0591-\u05C7]?)(.*)$/s.exec(w);
   if (!m) return plainNumeral(words, i);
   const sk = skeleton(m[2]).replace(/״/g, '"').replace(/׳/g, "'");

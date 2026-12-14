@@ -291,11 +291,12 @@ test('R11 B1: punctuation, spelling and prefix sweeps at the Piper phonemizer an
   }
   if (batch.length) await checkBatch();
 
-  for (const q of gershayim) {
+  for (const q of [...geresh, ...gershayim]) {
     const text = 'שֵׁם:וּדְ' + q + 'לַי\u200Fְהֹוָה';
     assert.equal(divineGuard(text).text, 'שֵׁם:וּדְלַ' + SAFE_NAME);
     assert.equal(prepareSpeechForTTS(text, { guardNames: true }), 'שֵׁם:וּדְלַ' + SAFE_NAME);
   }
+  assert.equal(divineGuard('י\u034Fְהֹוָ\uFE0Fה').text, SAFE_NAME);
   for (const Speaker of [ProSpeaker, CloudSpeaker]) {
     const speaker = new Speaker({});
     speaker.load([{ parts: ['שם/וּדְלַיהוָה טוֹב. ה’ הוּא הָאֱלֹקִים. היי, מה שלומך?'] }], { rate: 1, proVoice: 'daniel' });

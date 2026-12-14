@@ -15,6 +15,8 @@ const VOWEL = /[aeiou]/;
 
 test('the brief examples', () => {
   assert.equal(P('ד׳ מדריגות', H), 'אַרְבַּע מדריגות');
+  assert.equal(P('וְ״ד׳ מֵאוֹת', H), 'וְאַרְבַּע מֵאוֹת');
+  assert.equal(P('אוֹתִיּוֹת בְּה׳ מוֹצָאוֹת', H), 'אוֹתִיּוֹת בְּחָמֵשׁ מוֹצָאוֹת');
   assert.equal(P('פרק ד׳', H), 'פרק דָּלֶת');
   assert.equal(P('ה׳ אחד', H), 'הַשֵּׁם אחד');
   assert.equal(P('ר׳ יוסי', H), 'רַבִּי יוסי');

@@ -23,15 +23,16 @@ Order: fastest and least invasive first. None of these touches the reader's save
 7. **Per device (by the reader):** Settings → קול מקצועי → "מחיקת הקול המקצועי" (deletes `voice-pro-v1` and the COI
    opt-in); "מחק מפתח" deletes the Azure key from IndexedDB `pro-cloud`.
 
-Automatic protections already in the code: two crashes in 24 h (stale `*-load` sentinel or a visible stale one, or two
-worker `onerror` crashes in a session) disable the pro voice (or Phonikud) on that device; every `pro-*` / `cloud-*`
-error falls back to the existing engines (`R.cloudBroken` is separate from `R.proBroken`, and `cloud-personal` does not
-disable cloud for non-personal lessons).
+Two crashes in 24 h (stale `*-load` sentinel or a visible stale one, or two worker `onerror` crashes in a session)
+disable the pro voice or Phonikud on that device. The app falls back to the installed regular voice on pro or cloud
+errors including `divine-text`. The fallback checks its own synthesis input. A `divine-ipa` or `geresh-bare` error in
+Pro or Piper stops playback before inference and keeps the lesson unread. Cloud and pro failures are tracked independently.
+The cloud remains available for eligible lessons after a personal-text refusal.
 
 ### Round 4 operational notes
 
 Screen lock / `visibilitychange: hidden` cancels a Phonikud pre-pass even during initial play. The reader is notified and can continue with estimated pointing; a new load() or page reload can run the pre-pass again (pause/resume on the same ProSpeaker does not restart it). This bounds background memory. After two in-page worker crashes, reload the page and then run self-test; clearing the persistent crash log alone does not bypass the in-page cap.
 
-The runtime still rejects eight known fused-prefix geresh tokens from shared tts-prep: `בֵּיתחי'`, `גִּימֶל|בחי'`, `הֵאוי'`, `שֶׁ"הוֹי'`, `וְ"ד'`, `בְּי'`, `שֶׁבְּי'`, `אָלֶףוע'`. These are an explicit continuity limitation (Piper fallback if available, otherwise stop), not waived guards. The corpus test diagnoses affected sample lesson paths. Shared tts-prep corrections and real-model audio verification remain gates before beta.
+The runtime still rejects seven known fused-prefix geresh tokens from shared tts-prep: `בֵּיתחי'`, `גִּימֶל|בחי'`, `הֵאוי'`, `שֶׁ"הוֹי'`, `בְּי'`, `שֶׁבְּי'`, `אָלֶףוע'`. The corpus test identifies the affected lesson paths. Tanya, Iggeret HaKodesh 29 now expands `וְ״ד׳ מֵאוֹת` to `וְאַרְבַּע מֵאוֹת` during speech preparation.
 
 Round 4's offline evidence includes actual browser `#pa-read` edits in sentences 2 and 3 and negative-command corpus regressions. It does not establish absence of acoustic omissions, repeated audio, or mispronunciation in live ONNX output. The round-4 box-ASR status below is superseded by the round-5 Name result: DIVINE 8 name rows, 0 failures. Additional negation ASR items are optional follow-up; no model downloads or paid/cloud calls were made in this fix round.
