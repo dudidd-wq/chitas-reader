@@ -1,7 +1,7 @@
 // Two separate TTS settings for the divine name: scripture/prayer vs Oral Torah.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareForTTS } from '../site/js/tts-prep.js';
+import { prepareForTTS, replaceWord } from '../site/js/tts-prep.js';
 import { resolveDivineName, divinePartKinds, divineNamesForParts, applyDivineStandins, prepareSpeechForTTS } from '../site/js/divine-tts.js';
 import { normalizePrefs, DEFAULT_PREFS } from '../site/js/store.js';
 
@@ -76,6 +76,8 @@ test('ידוד and יקוק follow the same rule as the Tetragrammaton, includin
   assert.equal(prepareSpeechForTTS('לְיקוק', A), 'לְאֲדֹנָי');
   assert.equal(prepareForTTS('יְהוָה', H), 'הַשֵּׁם'); // existing form unchanged, still via tts-prep
   assert.equal(prepareSpeechForTTS('יְהוָה', H), 'הַשֵּׁם');
+  assert.equal(replaceWord('[וּדְלַיְהוָה]', A), '[וּדְלַאֲדֹנָי]');
+  assert.equal(replaceWord('היי', H), 'היי');
 });
 
 test('Speaker.load applies a different mode to each part when divineNames is set', async () => {

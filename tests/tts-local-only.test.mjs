@@ -50,6 +50,20 @@ test('a saved network voice with a local one available → speaks with the local
   assert.ok(spoken.every(s => s.voice === 'Device'), JSON.stringify(spoken));
 });
 
+test('the guarded local fallback sanitizes its final utterance and refuses residual Names', async () => {
+  const tryChunk = text => new Promise(resolve => {
+    const sp = new T.Speaker({ onEnd: () => resolve(null), onError: resolve });
+    sp.load(segs, { guardNames: true, stress: true, rate: 1 });
+    sp.queue[0].text = text;
+    sp.startAt(0);
+  });
+  set([V('Cloud', false), V('Device', true)]);
+  assert.equal(await tryChunk('שָׁם:וּדְלַיְהֹוָה'), null);
+  assert.deepEqual(spoken, [{ text: 'שָׁם:וּדְלַהַשֵּׁם', voice: 'Device' }]);
+  assert.equal(await tryChunk('וובכשיהוה'), 'divine-text');
+  assert.equal(spoken.length, 1);
+});
+
 test('a voice list that loses its local voice mid-reading stops instead of switching to the engine default', async () => {
   set([V('Device', true)]);
   const ev = await new Promise(res => {

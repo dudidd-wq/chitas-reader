@@ -120,7 +120,12 @@ export const HASHEM = 'הַשֵּׁם';
 // אֲדֹנָי as a holy name (qamats under the nun; אֲדֹנַי "my lords" has patah) is read אֲדוֹשֵׁם in "השם" mode
 export const ADOSHEM = 'אֲדוֹשֵׁם';
 const RE_ADONAI = /^(ו|ב|ל|מ|כ|וב|ול|ומ|וכ)?אדני$/;
-export function replaceWord(w, opt) {
+export function replaceWord(w, opt = {}) {
+  const names = rewriteWrittenNames(w, opt);
+  return names.guarded ? names.text : replacePreparedWord(w, opt);
+}
+
+function replacePreparedWord(w, opt) {
   // a closing quotation mark (״ / ") after a whole word is punctuation, not gershayim; a geresh (ה׳, ר׳) is kept
   const core = w.replace(/^[^\u05D0-\u05EA]+|[^\u05D0-\u05EA\u0591-\u05C7'׳]+$/g, '');
   if (!core) return w;
@@ -869,7 +874,7 @@ export function prepareForTTS(html, opt = {}) {
     if (ctx !== null) return ctx;
     const num = numeralReading(words, i);
     if (num !== null) return num;
-    return replaceWord(w, chol ? { ...o, chol: true } : { ...o, chol: undefined });
+    return replacePreparedWord(w, chol ? { ...o, chol: true } : { ...o, chol: undefined });
   }).join('');
   if (!o.stress) t = t.replace(RE_NIQQUD, '');
   t = t.replace(/[[\]{}]/g, '').replace(/[–—]/g, ', ').replace(/\s+([.,:;?!])/g, '$1').replace(/\s+/g, ' ').trim();
