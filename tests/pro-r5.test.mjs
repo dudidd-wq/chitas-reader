@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import { analyze } from '../site/js/analyzer.js';
 import { NEGATION_NIQQUD, gereshGuard, safeNegationNiqqud } from '../site/js/pro-guard.js';
 import { textToIPA } from '../site/js/g2p.js';
+import { ProSpeaker } from '../site/js/pro-voice.js';
+import { CloudSpeaker } from '../site/js/cloud.js';
 const lex = JSON.parse(fs.readFileSync(new URL('../site/voice/pro/voclex.json', import.meta.url)));
 
 // Unpointed אל/ואל disambiguation tests (former R5 B1/M1 אל polarity, holdout/Tanakh אל scans,
@@ -52,6 +54,48 @@ test('R10 B2: Hebrew אֵין and affirmative Aramaic אִין reach G2P with di
   assert.deepEqual(safeNegationNiqqud('אִ֖ין', 'אֵין', 'phonikud'), { niq: 'אִ֖ין', src: 'source' });
   assert.deepEqual(safeNegationNiqqud('אין', 'אֵין', 'source'), { niq: 'אֵין', src: 'source' });
   assert.equal(safeNegationNiqqud('א\u0596\u05B7ל', 'אֶל', 'phonikud').niq, 'א\u0596\u05B7ל');
+});
+
+test('R11 B2: attested Aramaic answers and clear Hebrew negatives survive contradictory predictions and queue cuts', () => {
+  const bavli = (tractate, page) => fs.readFileSync(new URL('../site/data/gemara/bavli/' + tractate + '/' + page + '.json', import.meta.url), 'utf8');
+  const contrast = 'בְּיִשְׂרָאֵל — אִין, בַּגּוֹיִם — לָא.';
+  const dialogue = 'אָתֵינָא לְעָלְמָא דְּאָתֵי? אֲמַר לֵיהּ: אִין. אֲמַר לֵיהּ: וְהָכְתִיב';
+  assert.ok(bavli('Arakhin', '13b').includes(contrast));
+  assert.ok(bavli('Avodah_Zarah', '10b').includes(dialogue));
+  for (const [pointed, answer] of [[contrast, 1], [dialogue, 5]]) {
+    const text = pointed.replace('אִין', 'אין');
+    for (const pack of [undefined, lex]) for (const prediction of [undefined, 'אֵין', 'אִין']) {
+      const a = analyze(text, { lex: pack, phonikud: new Map([[answer, prediction]]) });
+      assert.equal(a.words[answer].niq, 'אִין', text);
+      const ipa = textToIPA(a.text);
+      assert.match(ipa, /ʔˈin[,.]/, text);
+      assert.doesNotMatch(ipa, /ʔˈejn/, text);
+    }
+    for (const Speaker of [ProSpeaker, CloudSpeaker]) {
+      const speaker = new Speaker({});
+      speaker.load([{ parts: [text] }], { rate: 1, lex, proVoice: 'daniel', phonikud: false });
+      const queued = speaker.queue.map(q => q.text).join(' ');
+      assert.match(queued, /אִין/);
+      assert.doesNotMatch(queued, /אֵין/);
+      assert.match(textToIPA(queued), /ʔˈin[,.]/);
+    }
+  }
+  assert.equal(analyze('ואין הָכִי נָמֵי', { lex }).words[0].niq, 'וְאִין');
+  assert.equal(analyze('אין אָמַר', { lex, phonikud: ['אִין'] }).words[0].niq, 'אִין');
+  for (const [text, prediction, negative] of [
+    ['אין אָדָם יָכוֹל', 'אִין', 'אֵין'],
+    ['ואין לי ספק', 'וְאִין', 'וְאֵין'],
+    ['ואין הוא יודע', 'וְאִין', 'וְאֵין'],
+    ['שאין שום אפשרות', 'שֶׁאִין', 'שֶׁאֵין'],
+  ]) {
+    for (const pack of [undefined, lex]) {
+      const a = analyze(text, { lex: pack, phonikud: [prediction] });
+      assert.equal(a.words[0].niq, negative, text);
+      assert.match(textToIPA(a.text), /ʔˈejn/, text);
+    }
+  }
+  assert.equal(analyze('אִין אָדָם יָכוֹל', { lex, phonikud: ['אֵין'] }).words[0].niq, 'אִין');
+  assert.equal(analyze('אין אָדָם יָכוֹל', { lex, edits: new Map([[0, 'אִין']]) }).words[0].niq, 'אִין');
 });
 
 test('R5 minor guard/storage cleanups do not admit pointed-prefix abbreviations', async () => {

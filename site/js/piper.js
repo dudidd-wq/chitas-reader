@@ -10,6 +10,7 @@ import { VOICE_FILES } from './voice-files.js';
 import { timbreFor, f0Stats } from './voice-pitch.js';
 import { markVoiceInstalled, markVoiceRemovedByUser } from './voice-ux.js';
 import { guardSpeech } from './pro-guard.js';
+import { pointEinAffirmations } from './analyzer.js';
 
 export const VOICE_CACHE = 'voice-v1';
 const COMMON = ['ort', 'wasm', 'stress'];
@@ -149,7 +150,8 @@ export class PiperSpeaker extends Speaker {
         const prepared = prepareSpeechForTTS(html, { stress: true, divineName: s.divineNames?.[pi] ?? opts.divineName, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], primaryStress: primary, unit: opts.unit, guardNames: this.isPro || opts.guardNames });
         // 1.0.101: pauseChunks for every source (comma 0.18 s, sentence 0.38 s). Gemara already used this.
         // t362u: follow sub-utterances are slices of this already-prepared text (concat unchanged; mid-slice gap is 0).
-        for (const { c, gap, hl } of followPauseChunks([...pauseChunks(prepared)], s.hls?.[pi])) chunks.push(primary
+        const text = this.isPro ? pointEinAffirmations(prepared) : prepared;
+        for (const { c, gap, hl } of followPauseChunks([...pauseChunks(text)], s.hls?.[pi])) chunks.push(primary
           ? { c: c.replace(/\u05AB/g, ''), acc: { primary: c }, gap, hl }
           : { c, acc: s.accParts?.[pi] ?? (pi === 0 ? s.acc : null), gap, hl });
       });

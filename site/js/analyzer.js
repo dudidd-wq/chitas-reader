@@ -244,6 +244,30 @@ export function scriptPass(text) {
 // (an unpointed השם could otherwise become הַשָּׁם "there"). Fixed reading, source 'edit' (immutable), no Phonikud.
 const LOCKED = { 'השם': 'הַשֵּׁם', 'אלוקים': 'אֱלוֹקִים', 'אלקים': 'אֱלֹקִים', 'אלוקינו': 'אֱלוֹקֵינוּ', 'אלקינו': 'אֱלֹקֵינוּ', 'אדשם': 'אֲדשֵׁם' };
 export const isLocked = w => niqqudLevel(w) === 'none' && Object.hasOwn(LOCKED, skel(w)) && skel(w) === stripNiqqud(w).replace(/["״׳']/g, '');
+
+const EIN_NEGATIVE_NEXT = /^(?:אדם|איש|אישה|אשה|אחד|אחת|דבר|כל|שום|עוד|כאן|שם|ספק|סיבה|טעם|אפשרות|צורך|מצב|בעיה|ברירה|דרך|מקום|מניעה|מנוס|ל(?:י|ך|ו|ה|נו|כם|כן|הם|הן))$/;
+const EIN_HEBREW_SUBJECT = /^(?:אני|אתה|את|הוא|היא|אנו|אנחנו|אתם|אתן|הם|הן)$/;
+const EIN_HEBREW_PREDICATE = /^(?:יודע(?:ת|ים|ות)?|יכול(?:ה|ים|ות)?|רוצה|רוצים|רוצות|צריך|צריכה|צריכים|צריכות|רשאי(?:ת|ם|ות)?)$/;
+const contextLetters = s => s.replace(/[\p{M}\p{Cf}]/gu, '');
+function einContext(text, offset, width) {
+  const before = contextLetters(text.slice(Math.max(0, offset - 96), offset));
+  const after = contextLetters(text.slice(offset + width, offset + width + 96));
+  // Yevamot 79b, Arakhin 13b's parallel yes/no contrast, and an Aramaic reply after אמר ליה (Avodah Zarah 10b).
+  // Speech preparation renders a standalone em dash as a comma.
+  const pair = /[א-ת]\s*[,–—-]\s*$/.test(before) && /^\s*,\s*[א-ת]+\s*[,–—-]\s*לא(?![א-ת])/.test(after);
+  const reply = /(?:^|[^א-ת])אמר(?:ו)? ל(?:יה|הו)\s*:\s*["״“‘']*$/.test(before) && /^(?:\s*[.!׃"״”’')\]]|\s*$)/.test(after);
+  if (pair || reply || /^\s+הכי\s+נמי(?![א-ת])/.test(after)) return 'affirmative';
+  const next = /^\s+([א-ת]+)(?:\s+([א-ת]+))?/.exec(after);
+  if (next && (EIN_NEGATIVE_NEXT.test(next[1]) || (EIN_HEBREW_SUBJECT.test(next[1]) && EIN_HEBREW_PREDICATE.test(next[2] || '')))) return 'negative';
+  return undefined;
+}
+
+/** Protect unpointed affirmative replies before the speaker divides the prepared passage at punctuation. */
+export function pointEinAffirmations(text) {
+  return text.replace(/(?<![א-ת]\p{M}*)ו?אין(?![א-ת]|\p{M})/gu, (word, offset) =>
+    einContext(text, offset, word.length) === 'affirmative' ? (word === 'ואין' ? 'וְאִין' : 'אִין') : word);
+}
+
 export function analyze(text, opts = {}) {
   const sp = scriptPass(text);
   const toks = sp.text.split(/(\s+)/);
@@ -272,7 +296,7 @@ export function analyze(text, opts = {}) {
       const safe = safeNegationNiqqud(w, niq, src, {
         next: bare[k + 1], lex: lexHits[k]?.niq, lexRung: rung,
         aramaicContext: !clauseEnds(k),
-        afterNext: clauseEnds(k + 1) ? undefined : bare[k + 2],
+        einRole: skel(w).endsWith('אין') ? einContext(sp.text, offsets[k], w.length) : undefined,
       });
       niq = safe.niq; src = safe.src;
       if (src !== SRC.VOCLEX) rung = undefined;

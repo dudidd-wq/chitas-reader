@@ -102,7 +102,7 @@ function fixedNegation(sk) {
   return null;
 }
 export function safeNegationNiqqud(orig, niq, src, opts = {}) {
-  const { next, afterNext, lex, lexRung, aramaicContext = true } = opts;
+  const { next, lex, lexRung, einRole, aramaicContext = true } = opts;
   if (/[א-ת]["״][א-ת]/.test(orig)) return { niq, src }; // an abbreviation is not a negation skeleton
   const sk = String(orig).replace(/[^\u05D0-\u05EA]/g, '');
   if (src === 'edit' || src === 'source') return { niq, src };
@@ -114,11 +114,10 @@ export function safeNegationNiqqud(orig, niq, src, opts = {}) {
     return { niq, src };
   }
   if (EIN.test(sk)) {
-    if (/א[\u0591-\u05C7]*\u05B4/.test(niq)) return { niq, src };
+    if (einRole !== 'negative' && /א[\u0591-\u05C7]*\u05B4/.test(niq)) return { niq, src };
+    if (einRole === 'affirmative' && /^ו?אין$/.test(sk)) return { niq: sk === 'ואין' ? 'וְאִין' : 'אִין', src: 'rules' };
     const following = aramaicContext ? tokSkel(next) : '';
-    // The pointed Bavli (e.g. Yevamot 79b) attests this entire affirmative expression.
-    if (sk === 'אין' && following === 'הכי' && tokSkel(afterNext) === 'נמי') return { niq: 'אִין', src: 'rules' };
-    if (ARAM_NEXT.has(following)) {
+    if (einRole !== 'negative' && ARAM_NEXT.has(following)) {
       // A context-free Hebrew lexicon reading supplies no evidence for this Aramaic use.
       return src === 'voclex' && lexRung === 'uni' ? { niq: orig, src: 'rules' } : { niq, src };
     }
