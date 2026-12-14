@@ -1,8 +1,8 @@
 // Cloud voice for the page (plan §4.3): opt-in (dated), bring-your-own Azure key, never for personal text, never when
 // the reader has not opted in. Offline or on any cloud error the speaker falls back to the on-device voice.
 import { PiperSpeaker } from './piper.js';
-import { analyze } from './analyzer.js';
-import { MAX_REQUEST_CHARS } from './cloud-core.js';
+import { analyze, carryPrimary } from './analyzer.js';
+import { MAX_REQUEST_CHARS, prepareAzureRequest } from './cloud-core.js';
 /** pieces of at most max characters, cut at a sentence end, else a comma, else a space */
 export function capPieces(text, max = MAX_REQUEST_CHARS) {
   const out = []; let rest = String(text);
@@ -13,6 +13,19 @@ export function capPieces(text, max = MAX_REQUEST_CHARS) {
   }
   if (rest.trim()) out.push(rest.trim());
   return out;
+}
+function capAzurePiece(text, opts) {
+  try { prepareAzureRequest(text, opts); }
+  catch (e) {
+    if (e.code === 'too-long') {
+      const middle = Math.floor(text.length / 2);
+      const left = text.lastIndexOf(' ', middle);
+      const cut = left > 0 ? left : text.indexOf(' ', middle);
+      if (cut > 0) return capAzurePiece(text.slice(0, cut), opts).concat(capAzurePiece(text.slice(cut + 1), opts));
+    }
+    // Keep a refused piece whole so the worker can report the error and trigger local fallback.
+  }
+  return [text];
 }
 export const CLOUD_OPTIN_KEY = 'pro-cloud-optin', CLOUD_OPTIN_VERSION = 'v1-2026-12-08';
 let w = null, seq = 0; const pending = new Map();
@@ -35,7 +48,13 @@ export class CloudSpeaker extends PiperSpeaker {
   get cloud() { return true; }
   load(segments, opts, meta) {
     super.load(segments, opts, meta); this.personal = !!opts.personal;
-    this.queue = this.queue.flatMap(q => { const ana = analyze(q.text, { lex: opts.lex }); const parts = capPieces(ana.text); return parts.map((t, j) => ({ ...q, text: t, frac: q.frac + 1e-6 * j, gap: j === parts.length - 1 ? q.gap : 0 })); });
+    this.queue = this.queue.flatMap(q => {
+      const { text } = analyze(q.text, { lex: opts.lex });
+      const tagged = q.acc?.primary ? carryPrimary(q.acc.primary, text) : text;
+      const parts = capPieces(tagged).flatMap(piece => capAzurePiece(piece, { rate: opts.rate }));
+      return parts.map((t, j) => ({ ...q, text: t.replace(/\u05AB/g, ''), acc: q.acc?.primary ? { primary: t } : q.acc,
+        frac: q.frac + 1e-6 * j, gap: j === parts.length - 1 ? q.gap : 0 }));
+    });
   }
   play() {
     if (!this.queue.length) return false;
@@ -46,7 +65,7 @@ export class CloudSpeaker extends PiperSpeaker {
   }
   fetchChunk(i) {
     const q = this.queue[i]; if (!q) return null; const key = i + '@' + (this.opts.rate || 1) + '@' + (this.opts.voiceGender || 'male');
-    if (!this.audio.has(key)) { const p = call({ type: 'synth', text: q.text, personal: this.personal, gender: this.opts.voiceGender === 'female' ? 'female' : 'male', rate: this.opts.rate || 1 }); p.catch(() => {}); this.audio.set(key, p); }
+    if (!this.audio.has(key)) { const p = call({ type: 'synth', text: q.text, accents: q.acc, personal: this.personal, gender: this.opts.voiceGender === 'female' ? 'female' : 'male', rate: this.opts.rate || 1 }); p.catch(() => {}); this.audio.set(key, p); }
     return this.audio.get(key);
   }
   async speakCurrent() {

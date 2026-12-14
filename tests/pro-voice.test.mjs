@@ -14,8 +14,8 @@ import { encodePhonikud, decodePhonikud, chunkForPhonikud, NIKUD_CLASSES, CHUNK_
 import { encodeIPA } from '../site/js/blue-core.js';
 import { textToIPA } from '../site/js/g2p.js';
 import { prepareSpeechForTTS } from '../site/js/divine-tts.js';
-import { ssml, regionOK, azureHost, allowed, parseWav, azureSynth, AZURE_VOICES, addUsage, MONTHLY_CAP, MAX_REQUEST_CHARS } from '../site/js/cloud-core.js';
-import { reserveCloudUsage } from '../site/js/cloud-worker.js';
+import { ssml, regionOK, azureHost, allowed, parseWav, azureSynth, prepareAzureRequest, AZURE_VOICES, addUsage, MONTHLY_CAP, MAX_REQUEST_CHARS } from '../site/js/cloud-core.js';
+import { handleCloudMessage, reserveCloudUsage } from '../site/js/cloud-worker.js';
 import { capPieces, CloudSpeaker } from '../site/js/cloud.js';
 import { PiperSpeaker } from '../site/js/piper.js';
 import { createVoice } from '../site/js/piper-core.js';
@@ -203,6 +203,19 @@ test('cloud SSML escapes the text, picks Avri / Hila, and sets the rate', () => 
   assert.match(x, /he-IL-HilaNeural/); assert.match(x, /&lt;a&gt; &amp; &quot;b&quot;/); assert.match(x, /rate="\+20%"/);
   assert.match(ssml('x', { rate: 0.8 }), /AvriNeural.*rate="-20%"/s); assert.equal(AZURE_VOICES.male, 'he-IL-AvriNeural');
 });
+test('R11 Azure marks every Hebrew word, guarding Names, vowel contrasts and occurrence-specific stress', () => {
+  const text = 'יְהֹוָה אַל אֶל אִין אֵין צַד';
+  const body = ssml(text);
+  const phonemes = [...body.matchAll(/<phoneme alphabet="ipa" ph="([^"]+)">([^<]+)<\/phoneme>/g)]
+    .map(m => [m[2], m[1]]);
+  assert.deepEqual(phonemes, [
+    [SAFE_NAME, 'haˈʃem'], ['אַל', 'ˈʔal'], ['אֶל', 'ˈʔel'], ['אִין', 'ˈʔin'], ['אֵין', 'ˈʔejn'], ['צַד', 'ˈt͡sad'],
+  ]);
+  const stress = ssml('קוּמִי קוּמִי', { accents: { primary: 'קוּ֫מִי קוּמִ֫י' } });
+  assert.match(stress, /ph="ˈkumi">קוּמִי<\/phoneme> <phoneme alphabet="ipa" ph="kuˈmi">קוּמִי/);
+  assert.doesNotMatch(stress, /\u05AB/);
+  assert.doesNotMatch(body.replace(/\p{M}/gu, ''), /יהוה/);
+});
 test('cloud host allowlist: only <region>.tts.speech.microsoft.com', () => {
   assert.ok(regionOK('westeurope')); assert.ok(!regionOK('evil.com/x')); assert.ok(!regionOK(''));
   assert.throws(() => azureHost('a.b')); assert.ok(allowed(azureHost('eastus')));
@@ -273,7 +286,7 @@ test('R11 B1: punctuation, spelling and prefix sweeps at the Piper phonemizer an
     assert.equal(ipaGuard(audio.ipa), false);
     assert.ok([...audio.ipa.matchAll(/aʃ(?:ˈ)?em/g)].length >= batch.length, text);
     await azureSynth({ text, key: 'K', region: 'eastus' }, async (_url, init) => {
-      assert.ok(init.body.includes(expected), text);
+      assert.ok(init.body.replace(/<[^>]+>/g, '').includes(expected), text);
       assert.doesNotMatch(stripMarks(init.body), rawName, text);
       return { ok: true, arrayBuffer: async () => pcm };
     });
@@ -287,7 +300,7 @@ test('R11 B1: punctuation, spelling and prefix sweeps at the Piper phonemizer an
     assert.ok(stripMarks(guarded.text).includes(prefix + stripMarks(SAFE_NAME)), text);
     assert.doesNotMatch(stripMarks(guarded.text), rawName, text);
     batch.push(text); wanted.push(guarded.text); cases++;
-    if (batch.length === 80) await checkBatch();
+    if (batch.length === 12) await checkBatch();
   }
   if (batch.length) await checkBatch();
 
@@ -820,6 +833,12 @@ test('cloud caps & guards: capPieces <= 3000, addUsage cap 450000 throws cap, az
   assert.equal(addUsage(u1, 100, new Date('2027-01-01T00:00:00Z')).chars, 100); // new month resets
 
   await assert.rejects(azureSynth({ text: 'א'.repeat(3001), key: 'K', region: 'eastus' }, async () => { throw new Error('must not fetch'); }), e => e.code === 'too-long');
+  const dense = 'הוּא '.repeat(85).trim();
+  await assert.rejects(azureSynth({ text: dense, key: 'K', region: 'eastus' }, async () => assert.fail('oversize SSML must not fetch')), { code: 'too-long' });
+  const speaker = new CloudSpeaker({});
+  speaker.load([{ parts: [dense] }], { rate: 1 });
+  assert.equal(speaker.queue.map(q => q.text).join(' ').replace(/[.?!]$/g, ''), dense);
+  assert.ok(speaker.queue.length > 1 && speaker.queue.every(q => prepareAzureRequest(q.text).chars <= MAX_REQUEST_CHARS));
 
   let sentBody = '';
   const wav1 = (() => { const b = Buffer.alloc(44 + 4); b.write('RIFF', 0); b.writeUInt32LE(40, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(24000, 24); b.writeUInt32LE(48000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(4, 40); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); })();
@@ -1136,9 +1155,10 @@ test('R3 m2/G5/G6/L-b: CloudSpeaker empty audio fails cloud-empty, atomic reserv
     transaction() {
       if (inTx) throw new Error('concurrent readwrite overlap');
       inTx = true;
+      let timer;
       const t = {
         oncomplete: null, onerror: null, onabort: null,
-        abort() { inTx = false; queueMicrotask(() => t.onabort?.()); },
+        abort() { clearTimeout(timer); inTx = false; queueMicrotask(() => t.onabort?.()); },
         objectStore() {
           return {
             get(k) { const rq = { result: undefined, onsuccess: null }; queueMicrotask(() => { rq.result = idbMap.get(k); rq.onsuccess?.(); }); return rq; },
@@ -1146,7 +1166,7 @@ test('R3 m2/G5/G6/L-b: CloudSpeaker empty audio fails cloud-empty, atomic reserv
           };
         },
       };
-      setTimeout(() => { if (inTx) { inTx = false; t.oncomplete?.(); } }, 5);
+      timer = setTimeout(() => { inTx = false; t.oncomplete?.(); }, 5);
       return t;
     },
   });
@@ -1155,6 +1175,17 @@ test('R3 m2/G5/G6/L-b: CloudSpeaker empty audio fails cloud-empty, atomic reserv
   assert.equal(idbMap.get('usage').chars, 449500);
   await assert.rejects(reserveCloudUsage(1000, fakeGetDb, now), e => e.code === 'cap');
   assert.equal(idbMap.get('usage').chars, 449500);
+
+  idbMap.set('usage', { month: new Date().toISOString().slice(0, 7), chars: 0 });
+  const out = await handleCloudMessage({ type: 'synth', text: 'ה’ אֵין', id: 1 }, {
+    getDb: fakeGetDb,
+    synthFn: args => azureSynth(args, async (_url, init) => {
+      assert.equal(idbMap.get('usage').chars, init.body.length, 'reserve the serialized markup before sending');
+      assert.match(init.body, /<phoneme .*הַשֵּׁם<\/phoneme>/);
+      return { ok: true, arrayBuffer: async () => wav(2) };
+    }),
+  });
+  assert.equal(out.type, 'audio');
 
   // isChromium ignores CriOS
   assert.equal(isChromium({ userAgent: 'Mozilla/5.0 Chrome/120.0.0.0 Safari/537.36' }), true);

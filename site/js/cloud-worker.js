@@ -1,8 +1,7 @@
 // Cloud worker (plan §4.3): the only place that reads the Azure key (IndexedDB 'pro-cloud') and the only place that
 // talks to the cloud. The page can set or delete the key, and ask whether one is stored – it never gets it back.
 // Messages: {type:'setKey', key, region} · {type:'deleteKey'} · {type:'hasKey'} · {type:'synth', id, text, personal, gender, rate}
-import { azureSynth, regionOK, addUsage } from './cloud-core.js';
-import { sanitizeSpeech } from './pro-guard.js';
+import { azureSynth, regionOK, addUsage, prepareAzureRequest } from './cloud-core.js';
 const DB = 'pro-cloud', ST = 'keys';
 // one connection per worker (not one per transaction)
 let dbP = null;
@@ -34,8 +33,8 @@ export async function handleCloudMessage(m, { getDb = db, synthFn = azureSynth }
   if (m.type === 'synth') {
     if (m.personal) throw Object.assign(new Error('personal text is never sent to the cloud'), { code: 'personal' });
     // the monthly counter is charged atomically before the request (a failed request still counts – conservative)
-    const { text } = sanitizeSpeech(m.text);
-    const v = await reserveCloudUsage(Math.max(String(m.text).length, text.length), getDb);
+    const { text, chars } = prepareAzureRequest(m.text, m);
+    const v = await reserveCloudUsage(chars, getDb);
     const r = await synthFn({ ...m, text, key: v?.key, region: v?.region });
     return { type: 'audio', id: m.id, ...r };
   }
