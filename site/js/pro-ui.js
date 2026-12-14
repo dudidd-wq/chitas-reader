@@ -6,6 +6,7 @@ import { PHONIKUD_MODEL } from './pro-files.js';
 import { analyze, SRC, phonikudInput, alignPhonikud, isLocked, skel } from './analyzer.js';
 import { divineGuard, SAFE_NAME } from './pro-guard.js';
 import { chunkForPhonikud } from './phonikud-core.js';
+import { Speaker } from './tts.js';
 import { cloudOptedIn, setCloudOptIn, setCloudKey, deleteCloudKey, cloudKeyInfo } from './cloud.js';
 import { isLowMem, isIOS, resetCrashes } from './pro-checks.js';
 import { savedFlags, isChromium, clearCoiMarker, proVoicePref, setProVoicePref, rememberEngine, previousEngine, proPhonikudPrepass, setProPhonikudPrepass } from './flags.js';
@@ -123,20 +124,23 @@ export async function openAnalyze(ctx) {
   document.body.append(dlg); dlg.showModal();
   const $ = s => dlg.querySelector(s);
   const input = $('#pa-in'), out = $('#pa-out'), status = $('#pa-st');
-  let revision, speaker, fileRequest = 0, readRequest = 0;
-  // The revision object also identifies asynchronous work. Identical word offsets in another paste share no state.
+  let revision, speaker, version = 0, fileRequest = 0, readRequest = 0;
+  // A replacement can have the same contents and word offsets as the earlier paste.
   const current = (replace = false) => {
     const value = input.value;
     if (replace || revision?.value !== value) {
       revision?.pending?.abort();
       speaker?.stop(true); speaker = null;
-      revision = { value, text: divineGuard(value.slice(0, 20000)).text, edits: new Map(), ana: null, phonikud: null, pending: null };
+      revision = { version: ++version, value, text: divineGuard(value.slice(0, 20000)).text, edits: new Map(), ana: null, phonikud: null, pending: null };
       out.replaceChildren();
       status.textContent = '';
     }
     return revision;
   };
-  input.addEventListener('input', () => { fileRequest++; current(); });
+  const isCurrent = rev => rev.version === current().version;
+  const replaceInput = () => { fileRequest++; current(true); };
+  input.addEventListener('input', replaceInput);
+  input.addEventListener('paste', replaceInput);
   dlg.addEventListener('close', () => { revision?.pending?.abort(); speaker?.stop(true); dlg.remove(); });
   const [lex, ready] = await Promise.all([loadVoclex(), proReady()]);
   if (!dlg.open) return;
@@ -152,14 +156,15 @@ export async function openAnalyze(ctx) {
   $('#pa-file').addEventListener('change', async e => {
     const f = e.target.files?.[0], id = ++fileRequest, rev = current();
     if (!f) return;
+    e.target.value = ''; // allow the same file to be selected again
     try {
       const text = await f.text();
-      if (!dlg.open || id !== fileRequest || rev !== current()) return;
+      if (!dlg.open || id !== fileRequest || !isCurrent(rev)) return;
       input.value = text.slice(0, 20000);
       current(true);
       run();
     } catch {
-      if (dlg.open && id === fileRequest && rev === current()) status.textContent = 'לא ניתן לקרוא את הקובץ';
+      if (dlg.open && id === fileRequest && isCurrent(rev)) status.textContent = 'לא ניתן לקרוא את הקובץ';
     }
   });
   $('#pa-go').addEventListener('click', run);
@@ -169,7 +174,7 @@ export async function openAnalyze(ctx) {
     const rev = current(), w = rev.ana?.words[Number(k)];
     if (!w || isLocked(w.orig) || w.orig.includes(SAFE_NAME)) return;
     const v = prompt('ניקוד המילה (אפשר להוסיף טעם):', w.niq)?.trim();
-    if (v && rev === current()) {
+    if (v && isCurrent(rev)) {
       rev.edits.set(`${w.offset}:${skel(w.orig)}`, v);
       run();
     }
@@ -186,30 +191,41 @@ export async function openAnalyze(ctx) {
     speaker?.stop(true);
     try {
       const r = await runPhonikud(chunkForPhonikud(phonikudInput(text)), { signal: ac.signal });
-      if (!dlg.open || rev !== current() || rev.pending !== ac) return;
+      if (!dlg.open || !isCurrent(rev) || rev.pending !== ac) return;
       // aligned by consonant skeleton to the analyzer's own words (a word Phonikud split or merged is simply left out)
       rev.phonikud = alignPhonikud(words, r.out.join(' '));
       run();
       status.textContent += ` · Phonikud: ${rev.phonikud.size} מילים (${Math.round((r.loadMs + r.runMs) / 1000)} שנ')` + (rev.text.length > PH_MAX ? ` · שיפור הניקוד חל על ${PH_MAX.toLocaleString('he')} התווים הראשונים בלבד` : '');
     } catch (e) {
-      if (dlg.open && rev === current() && rev.pending === ac && e?.code !== 'phonikud-aborted') status.textContent = 'השיפור נכשל: ' + e.message;
+      if (dlg.open && isCurrent(rev) && rev.pending === ac && e?.code !== 'phonikud-aborted') status.textContent = 'השיפור נכשל: ' + e.message;
     } finally {
       if (rev.pending === ac) rev.pending = null;
     }
   });
   $('#pa-read').addEventListener('click', async () => {
-    const id = ++readRequest;
+    const id = ++readRequest, rev = current();
     const r = await proReady();
-    if (!dlg.open || id !== readRequest) return;
+    if (!dlg.open || id !== readRequest || !isCurrent(rev)) return;
     const { text } = run();
     if (!r.ok) { ctx.toast('הקול המקצועי אינו מוכן (הורדה ובדיקה עצמית בהגדרות).'); return; }
     if (!text) return;
     speaker?.stop(true);
     // the analysed text itself (numbers, punctuation, user edits, LOCKED Divine-Name substitutes and announced URLs /
     // other scripts included) – never pass paste-level edits into ProSpeaker.load where pauseChunks resets word indices
-    speaker = new ProSpeaker({ onSegment: () => {}, onState: () => {}, onEnd: () => {}, onError: c => ctx.toast('ההקראה נעצרה (' + c + ')') });
+    const segments = [{ parts: [escHtmlText(text)], primaryParts: [/\u05AB/.test(text)] }];
+    const opts = { rate: ctx.prefs.ttsRate, havara: ctx.prefs.ttsHavara, proVoice: proVoicePref(), lex, phonikud: false, divineName: ctx.prefs.ttsDivineOral, personal: true, guardNames: true };
+    const meta = { title: 'טקסט מודבק' };
+    const stopped = code => ctx.toast('ההקראה נעצרה (' + code + ')');
+    const pro = new ProSpeaker({ onError: code => {
+      if (speaker !== pro || !dlg.open || !isCurrent(rev)) return;
+      if (code !== 'pro-divine-text') { stopped(code); return; }
+      speaker = new Speaker({ onError: stopped });
+      speaker.load(segments, { ...opts, stress: true }, meta);
+      speaker.startAt(0);
+    } });
+    speaker = pro;
     speaker.onNotice = m => ctx.toast(m);
-    speaker.load([{ parts: [escHtmlText(text)], primaryParts: [/\u05AB/.test(text)] }], { rate: ctx.prefs.ttsRate, havara: ctx.prefs.ttsHavara, proVoice: proVoicePref(), lex, phonikud: false, divineName: ctx.prefs.ttsDivineOral, personal: true }, { title: 'טקסט מודבק' });
+    speaker.load(segments, opts, meta);
     speaker.startAt(0);
   });
 }

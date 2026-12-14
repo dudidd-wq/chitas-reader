@@ -223,7 +223,7 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
           return {
             postMessage(m) {
               if (m.type === 'init') queueMicrotask(() => this.onmessage({ data: { type: 'ready', ms: 0 } }));
-              else finishPhonikud = () => this.onmessage({ data: { type: 'result', id: m.id, out: ['אַל תִּירָא'], ms: 0 } });
+              else finishPhonikud = (pointed = 'אַל תִּירָא') => this.onmessage({ data: { type: 'result', id: m.id, out: [pointed], ms: 0 } });
             },
             terminate() {},
           };
@@ -234,6 +234,14 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
         const $ = s => document.querySelector(s);
         const input = $('#pa-in');
         const replace = text => { input.value = text; input.dispatchEvent(new Event('input', { bubbles: true })); };
+        const replaceAsTyped = text => {
+          let trusted = false;
+          input.addEventListener('input', e => { trusted = e.isTrusted; }, { once: true });
+          input.focus();
+          input.select();
+          document.execCommand('insertText', false, text);
+          return trusted;
+        };
         const word = k => $(`#pa-out [data-k="${k}"]`);
         const edit = (k, value) => { window.prompt = () => value; word(k).click(); };
         const waitFor = async fn => {
@@ -263,6 +271,25 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
         replace('אַל תִּירָא');
         $('#pa-go').click();
         const afterAnalyze = await read();
+        edit(0, 'אֶל');
+        const beforeIdentical = word(0).textContent;
+        const trustedIdenticalInput = replaceAsTyped('אַל תִּירָא');
+        $('#pa-go').click();
+        const afterIdentical = word(0).textContent;
+        const identicalRead = await read();
+
+        replace('משה');
+        $('#pa-go').click();
+        const beforePhonikud = word(0).textContent;
+        finishPhonikud = null;
+        $('#pa-ph').click();
+        await waitFor(() => finishPhonikud);
+        finishPhonikud('מָשָׁה');
+        await waitFor(() => $('#pa-st').textContent.includes('Phonikud:'));
+        const withPhonikud = word(0).textContent;
+        replaceAsTyped('משה');
+        $('#pa-go').click();
+        const afterResetPhonikud = word(0).textContent;
         // A programmatic replacement may have no input event. Read must still look at the textarea.
         input.value = 'אֵל שַׁדַּי';
         const directRead = await read();
@@ -278,6 +305,7 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
         const fileRead = await read();
 
         replace('אל תירא');
+        finishPhonikud = null;
         $('#pa-ph').click();
         await waitFor(() => finishPhonikud);
         input.value = 'אל משה';
@@ -289,7 +317,10 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
 
         replace('שם:[יְהֹוָה]');
         const nameRead = await read();
-        return { edited, afterAnalyze, directRead, fileRead, lateStatus, lateRead, nameRead };
+        replace('היי, מה שלומך?');
+        const greetingRead = await read();
+        return { edited, afterAnalyze, beforeIdentical, trustedIdenticalInput, afterIdentical, identicalRead,
+          beforePhonikud, withPhonikud, afterResetPhonikud, directRead, fileRead, lateStatus, lateRead, nameRead, greetingRead };
       } finally {
         ProSpeaker.prototype.load = origLoad;
         ProSpeaker.prototype.startAt = origStart;
@@ -298,7 +329,8 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
         document.querySelector('dialog.pro-analyze')?.close();
       }
     });
-    const { edited, afterAnalyze, directRead, fileRead, lateRead, lateStatus, nameRead } = pasteResult;
+    const { edited, afterAnalyze, beforeIdentical, trustedIdenticalInput, afterIdentical, identicalRead,
+      beforePhonikud, withPhonikud, afterResetPhonikud, directRead, fileRead, lateRead, lateStatus, nameRead, greetingRead } = pasteResult;
     assert.ok(edited.length >= 3);
     assert.match(edited[0], /הַשֵּׁם/);
     assert.doesNotMatch(edited[0], /הַשָּׁם/);
@@ -306,12 +338,20 @@ test('browser E2E (m4/B1/B2/B3): real app Chumash flow with blue-worker + pro-gu
     assert.match(edited[1], /מֹשֶׁה/);
     assert.match(edited[2], /דָּוִד/);
     assert.doesNotMatch(edited[2], /מֹשֶׁה|הַשֵּׁם/);
-    for (const queue of [afterAnalyze, fileRead]) assert.match(queue.join(' '), /^אַל תִּירָא/);
+    assert.equal(beforeIdentical, 'אֶל');
+    assert.equal(trustedIdenticalInput, true);
+    assert.equal(afterIdentical, 'אַל');
+    for (const queue of [afterAnalyze, identicalRead, fileRead]) assert.match(queue.join(' '), /^אַל תִּירָא/);
+    assert.match(withPhonikud, /מָשָׁה/);
+    assert.notEqual(withPhonikud, beforePhonikud);
+    assert.equal(afterResetPhonikud, beforePhonikud);
     assert.match(directRead.join(' '), /^קֵל שַׁדַּי/);
     assert.match(lateRead.join(' '), /^אֶל /);
     assert.doesNotMatch(lateStatus, /Phonikud/);
     assert.match(nameRead.join(' '), /הַשֵּׁם/);
     assert.doesNotMatch(nameRead.join(' ').replace(/\p{M}/gu, ''), /יהוה/);
+    assert.match(greetingRead.join(' '), /^היי,/);
+    assert.doesNotMatch(greetingRead.join(' '), /הַשֵּׁם/);
 
     assert.deepEqual(p.errors, []);
     await p.context().close();
