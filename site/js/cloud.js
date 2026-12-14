@@ -3,6 +3,7 @@
 import { PiperSpeaker } from './piper.js';
 import { analyze, carryPrimary } from './analyzer.js';
 import { MAX_REQUEST_CHARS, prepareAzureRequest } from './cloud-core.js';
+import { hasUnresolvedEin } from './pro-guard.js';
 /** pieces of at most max characters, cut at a sentence end, else a comma, else a space */
 export function capPieces(text, max = MAX_REQUEST_CHARS) {
   const out = []; let rest = String(text);
@@ -15,6 +16,7 @@ export function capPieces(text, max = MAX_REQUEST_CHARS) {
   return out;
 }
 function capAzurePiece(text, opts) {
+  if (hasUnresolvedEin(text)) return [text];
   try { prepareAzureRequest(text, opts); }
   catch (e) {
     if (e.code === 'too-long') {
@@ -65,7 +67,12 @@ export class CloudSpeaker extends PiperSpeaker {
   }
   fetchChunk(i) {
     const q = this.queue[i]; if (!q) return null; const key = i + '@' + (this.opts.rate || 1) + '@' + (this.opts.voiceGender || 'male');
-    if (!this.audio.has(key)) { const p = call({ type: 'synth', text: q.text, accents: q.acc, personal: this.personal, gender: this.opts.voiceGender === 'female' ? 'female' : 'male', rate: this.opts.rate || 1 }); p.catch(() => {}); this.audio.set(key, p); }
+    if (!this.audio.has(key)) {
+      const p = hasUnresolvedEin(q.text)
+        ? Promise.reject(Object.assign(new Error('undecided pronunciation of אין'), { code: 'ein-unresolved' }))
+        : call({ type: 'synth', text: q.text, accents: q.acc, personal: this.personal, gender: this.opts.voiceGender === 'female' ? 'female' : 'male', rate: this.opts.rate || 1 });
+      p.catch(() => {}); this.audio.set(key, p);
+    }
     return this.audio.get(key);
   }
   async speakCurrent() {

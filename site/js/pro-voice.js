@@ -6,6 +6,7 @@ import { PRO_PACK, VOCLEX, PHONIKUD_VOCAB, PHONIKUD_MODEL } from './pro-files.js
 import { VOICE_FILES } from './voice-files.js';
 import { analyze, splitChunk, estSec, CUT_KINDS, phonikudInput, alignPhonikud, needsPhonikud, carryPrimary, skel } from './analyzer.js';
 import { chunkForPhonikud } from './phonikud-core.js';
+import { hasUnresolvedEin } from './pro-guard.js';
 import { Sha256 } from './pro-sha256.js';
 import { Governor, sentinelWrite, sentinelClear, sentinelOpen, SENTINEL_KEY, CRASH_KEY, isLowMem, isIOS, isMobile } from './pro-checks.js';
 
@@ -15,7 +16,7 @@ export const PRO_CACHE = 'voice-pro-v1';
  *  as a pre-pass before BlueV3 loads. Kept unit-tested via opts.serialSwap for a future .ort model. */
 export const SERIAL_SWAP = false;
 export const PREPASS_MAX_CHARS = 3000;
-const unsafePronunciation = code => code === 'divine-text' || code === 'divine-ipa' || code === 'geresh-bare';
+const unsafePronunciation = code => code === 'divine-text' || code === 'divine-ipa' || code === 'geresh-bare' || code === 'ein-unresolved';
 /** 2 male + 2 female (plan §4.4), unique Hebrew display names (never "נועה" – Piper's noa). Choice from G0:
  *  T-ACOUSTIC pilot at 4 steps (daniel 35/40, jonathan 33, noa 32, yael 29) and CER (noa 0.052, yael 0.064). */
 export const PRO_VOICES = [
@@ -426,6 +427,7 @@ export class ProSpeaker extends PiperSpeaker {
       const p = (async () => {
         while (this.swapping) await this.swapping.catch(() => {});
         if (st.cancelled) throw err('replanned');
+        if (hasUnresolvedEin(q.text)) throw err('ein-unresolved');
         if (workerCrashes.n >= 2 || this.crashRetried.has(q.entry + ':' + q.text)) throw err('crashed');
         await getBlue(); if (st.cancelled) throw err('replanned'); st.started = true;
         const t0 = performance.now();

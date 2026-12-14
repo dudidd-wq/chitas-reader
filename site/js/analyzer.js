@@ -3,7 +3,7 @@
 // completes punctuation for synthesis only (K14), and cuts the text into synthesis chunks through one function,
 // chooseCut() (§4.1.7). Pure module: no DOM, no network. Used by pro-voice.js (main thread) and the tests.
 // Niqqud priority (§4.1.8): user edit > source niqqud > Phonikud > voc-lex > rules (the voice's own unvocalised reading).
-import { safeNegationNiqqud } from './pro-guard.js';
+import { isUnpointedEin, safeNegationNiqqud } from './pro-guard.js';
 
 export const CUT_KINDS = Object.freeze({ HEADING: 'HEADING', COMMA: 'COMMA', PHRASE_OPEN: 'PHRASE_OPEN', RAMP: 'RAMP', K14: 'K14', LONG_CLAUSE: 'LONG_CLAUSE', SHORT_MODE: 'SHORT_MODE' });
 /** continuation mark for a non-final chunk (G0 item 7: ',' lowered F0 least at the cut) – never . ! ? ; : */
@@ -264,8 +264,11 @@ function einContext(text, offset, width) {
 
 /** Protect unpointed affirmative replies before the speaker divides the prepared passage at punctuation. */
 export function pointEinAffirmations(text) {
-  return text.replace(/(?<![א-ת]\p{M}*)ו?אין(?![א-ת]|\p{M})/gu, (word, offset) =>
-    einContext(text, offset, word.length) === 'affirmative' ? (word === 'ואין' ? 'וְאִין' : 'אִין') : word);
+  return text.replace(/[א-ת][א-ת\p{M}"״׳']*/gu, (word, offset) => {
+    if (!isUnpointedEin(word) || !/^ו?אין$/.test(skel(word)) || einContext(text, offset, word.length) !== 'affirmative') return word;
+    return word.replace(/א(\p{M}*)/u, 'א$1ִ')
+      .replace(/^ו(\p{M}*)/u, (vav, marks) => /[\u05B0-\u05BC\u05C7]/.test(marks) ? vav : vav + 'ְ');
+  });
 }
 
 export function analyze(text, opts = {}) {
@@ -281,24 +284,29 @@ export function analyze(text, opts = {}) {
   const words = []; const conflicts = [];
   bare.forEach((w, k) => {
     const lvl = niqqudLevel(w); let niq = w, src = lvl === 'none' ? SRC.RULES : SRC.SOURCE, rung;
+    const partialEin = lvl !== 'none' && isUnpointedEin(w);
     const rawEdit = opts.edits?.get?.(`${offsets[k]}:${skel(w)}`) ?? opts.edits?.get?.(k);
     const edit = rawEdit && skel(rawEdit) === skel(w) ? rawEdit : null;
     if (rawEdit && !edit) { conflicts.push({ k, src: w, pred: rawEdit, reason: 'edit-mismatch' }); console.warn?.('[analyzer] dropped mismatched edit', { k, orig: w, edit: rawEdit }); }
     const ph = opts.phonikud?.get?.(k) ?? opts.phonikud?.[k];
-    const m = !edit && !isLocked(w) && lvl !== 'full' && ph ? mergeNiqqud(w, ph, { keepPh: lvl === 'none' }) : null;
+    const m = !edit && !isLocked(w) && (lvl !== 'full' || partialEin) && ph ? mergeNiqqud(w, ph, { keepPh: lvl === 'none' }) : null;
     if (edit) { niq = edit; src = SRC.EDIT; }
     else if (isLocked(w)) { niq = LOCKED[skel(w)]; src = SRC.EDIT; }
     else if (m) { niq = m.word; src = lvl === 'none' ? SRC.PHONIKUD : SRC.SOURCE; conflicts.push(...m.conflicts.map(c => ({ ...c, k }))); }
     // a Phonikud word that cannot be merged (other letters) falls through to voc-lex
     else if (lvl === 'none' && lexHits[k] && !isAbbr(w)) { niq = lexHits[k].niq; src = SRC.VOCLEX; rung = lexHits[k].rung; }
     else if (lvl === 'partial' && lexHits[k]) { const m2 = mergeNiqqud(w, lexHits[k].niq); if (m2) { niq = m2.word; rung = lexHits[k].rung; conflicts.push(...m2.conflicts.map(c => ({ ...c, k }))); } }
-    if (lvl === 'none' && !edit && !isLocked(w)) {
-      const safe = safeNegationNiqqud(w, niq, src, {
-        next: bare[k + 1], lex: lexHits[k]?.niq, lexRung: rung,
+    if ((lvl === 'none' || partialEin) && !edit && !isLocked(w)) {
+      const hit = lexHits[k];
+      const prediction = partialEin && !m ? hit?.niq ?? niq : niq;
+      const predictionSrc = partialEin ? (m ? SRC.PHONIKUD : hit ? SRC.VOCLEX : SRC.RULES) : src;
+      const safe = safeNegationNiqqud(partialEin ? skel(w) : w, prediction, predictionSrc, {
+        next: bare[k + 1], lex: hit?.niq, lexRung: partialEin ? hit?.rung : rung,
         aramaicContext: !clauseEnds(k),
-        einRole: skel(w).endsWith('אין') ? einContext(sp.text, offsets[k], w.length) : undefined,
+        einRole: isUnpointedEin(w) ? einContext(sp.text, offsets[k], w.length) : undefined,
       });
-      niq = safe.niq; src = safe.src;
+      if (partialEin) niq = mergeNiqqud(w, safe.niq)?.word ?? w;
+      else { niq = safe.niq; src = safe.src; }
       if (src !== SRC.VOCLEX) rung = undefined;
     }
     words.push({ orig: w, niq, src, rung, offset: offsets[k], estimated: src === SRC.RULES || src === SRC.VOCLEX || src === SRC.PHONIKUD });
@@ -322,7 +330,7 @@ export function alignPhonikud(words, outText) {
   return map;
 }
 /** Words of the analysis that need Phonikud: unpointed, not an abbreviation, not a locked Divine-Name substitute. */
-export const needsPhonikud = w => niqqudLevel(w) !== 'full' && !isLocked(w) && !isAbbr(w) && skel(w).length > 1;
+export const needsPhonikud = w => (niqqudLevel(w) !== 'full' || isUnpointedEin(w)) && !isLocked(w) && !isAbbr(w) && skel(w).length > 1;
 /** keep the higher-priority niqqud when two sources disagree on one word (user edit > source > Phonikud > voc-lex > rules) */
 export const wins = (a, b) => (PRIORITY[a] || 0) >= (PRIORITY[b] || 0);
 

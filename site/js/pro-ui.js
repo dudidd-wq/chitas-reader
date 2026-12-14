@@ -4,7 +4,7 @@
 import { PRO_VOICES, proSupported, proStatus, installPro, removePro, installPhonikud, removePhonikud, runSelfTest, selfTestResult, packBytes, loadVoclex, ProSpeaker, proReady, runPhonikud } from './pro-voice.js';
 import { PHONIKUD_MODEL } from './pro-files.js';
 import { analyze, SRC, phonikudInput, alignPhonikud, isLocked, skel } from './analyzer.js';
-import { divineGuard, SAFE_NAME } from './pro-guard.js';
+import { divineGuard, hasUnresolvedEin, SAFE_NAME } from './pro-guard.js';
 import { chunkForPhonikud } from './phonikud-core.js';
 import { Speaker } from './tts.js';
 import { cloudOptedIn, setCloudOptIn, setCloudKey, deleteCloudKey, cloudKeyInfo } from './cloud.js';
@@ -209,6 +209,7 @@ export async function openAnalyze(ctx) {
     const { text } = run();
     if (!r.ok) { ctx.toast('הקול המקצועי אינו מוכן (הורדה ובדיקה עצמית בהגדרות).'); return; }
     if (!text) return;
+    if (hasUnresolvedEin(text)) { ctx.toast('יש לנקד את המילה אין לפני ההקראה. לחצו על המילה כדי לערוך אותה.'); return; }
     speaker?.stop(true);
     // the analysed text itself (numbers, punctuation, user edits, LOCKED Divine-Name substitutes and announced URLs /
     // other scripts included) – never pass paste-level edits into ProSpeaker.load where pauseChunks resets word indices

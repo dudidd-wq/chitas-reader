@@ -68,6 +68,10 @@ export function assertSafeIPA(ipa, trace) {
 const SAFE_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל']) };
 const VOCLEX_NEG_FORMS = { 'לא': new Set(['לֹא', 'לָא']), 'לו': new Set(['לוֹ', 'לוּ']), 'אל': new Set(['אֶל', 'אַל', 'אֵל']) };
 const EIN = /^(?:ו?(?:כש|[שדבכלמה])?)אין$/;
+export function isUnpointedEin(word) {
+  return EIN.test(word.replace(/[\p{M}\p{Cf}]/gu, '')) && !/א\p{M}*[\u05B0-\u05BB\u05C7]/u.test(word);
+}
+export const hasUnresolvedEin = text => (text.match(/[א-ת][א-ת\p{M}"״׳']*/gu) || []).some(isUnpointedEin);
 // Distinctive local markers, including forms in aram-speech.js. Shared Hebrew words such as הוא are ambiguous.
 const ARAM_NEXT = new Set(['הכי', 'היכי', 'נמי', 'מיבעי', 'מבעי', 'איכא', 'ליכא']);
 // Finite, unambiguous negation vocabulary. Do not strip arbitrary prefixes:
@@ -114,7 +118,11 @@ export function safeNegationNiqqud(orig, niq, src, opts = {}) {
     return { niq, src };
   }
   if (EIN.test(sk)) {
-    if (einRole !== 'negative' && /א[\u0591-\u05C7]*\u05B4/.test(niq)) return { niq, src };
+    const affirmative = /א\p{M}*\u05B4/u.test(niq);
+    if (affirmative) {
+      if (einRole !== 'negative') return { niq, src };
+      return { niq: fixedNegation(sk) ?? niq.replace(/(א\p{M}*?)\u05B4/u, '$1\u05B5'), src: 'rules' };
+    }
     if (einRole === 'affirmative' && /^ו?אין$/.test(sk)) return { niq: sk === 'ואין' ? 'וְאִין' : 'אִין', src: 'rules' };
     const following = aramaicContext ? tokSkel(next) : '';
     if (einRole !== 'negative' && ARAM_NEXT.has(following)) {
