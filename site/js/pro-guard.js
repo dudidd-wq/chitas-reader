@@ -1,75 +1,28 @@
-// Divine-Name runtime guard (plan §4.1.7 C): a final check for BlueV3, Piper fallback and cloud synthesis.
-// The reading policy (divine-tts / tts-prep) normally replaces every Name before any text
-// reaches a voice; a Name that still arrives written (a new caller, a tool, a bug) is never voiced as written:
-//   the Tetragrammaton in any pointing (יהוה, יְהֹוָה, יֱהֹוִה…), the abbreviations ה' / ה׳ / יי / ייי / יְיָ
-//   -> הַשֵּׁם (the safe reading for every context). Returns {text, guarded: count}.
-// The IPA is checked as well (ipaGuard): a voiced Tetragrammaton (jehov…, jahv…, jəhov…) fails the chunk.
-// Pure module, no DOM.
-import { isCitation, LETTER_NAME } from './tts-prep.js';
+// Final pronunciation checks for the pro voice, its local fallback and Azure.
+import { HASHEM, hasWrittenName, rewriteWrittenNames } from './tts-prep.js';
 
-// Hebrew consonant clusters define the boundaries. Maqaf, paseq, sof pasuq and quotes are punctuation.
-const MARK = '[\\u0591-\\u05BD\\u05BF\\u05C1\\u05C2\\u05C4\\u05C5\\u05C7]';
-const MARKS = MARK + '*';
-const LEFT = '(?<![א-ת]' + MARKS + ')';
-const RIGHT = '(?![א-ת]|' + MARK + ')';
-const PREFIX = '(?:(?:ו' + MARKS + ')?ד[\\u05B0\\u05B7\\u05BC]+["״“]?|(?:[ובלכמהש]' + MARKS + '["״“]?){0,3})';
-const JOIN = '[\\p{Cf}]*';
-const TETRA_BODY = [...'יהוה'].map(letter => letter + MARKS).join(JOIN);
-const TETRA = new RegExp(LEFT + '(' + PREFIX + ')(' + TETRA_BODY + ')' + RIGHT, 'gu');
-const ABBR_HE = new RegExp(LEFT + '(' + PREFIX + ')(ה' + MARKS + JOIN + "['׳]" + MARKS + ')' + RIGHT, 'gu');
-const ACCENTS = '\\u0591-\\u05AF\\u05BD\\u05C4\\u05C5';
-const YY_PREFIX = '(?:(?:ו' + MARKS + ')?[בלכמהש]' + MARKS + '|ו' + MARKS + ')?';
-const ABBR_YY = new RegExp(LEFT + '(' + YY_PREFIX + ')(י[' + ACCENTS + '\\u05B0\\u05BC]*י[' + ACCENTS + '\\u05B7\\u05B8]*(?:י' + MARKS + ')?)' + RIGHT, 'gu');
-const NON_NAME_PREV = /^(?:[ובלכמהש])?(?:פרק|פרקים|סימן|סימנים|סעיף|סעיפים|הלכה|הלכות|יום|ימי|אות|אותיות|שנת|משנה|משניות|דף|עמוד|מאמר|פסוק|פרשה|פרשת|קטע|מזמור|שאלה|תשובה|כלל|מדור)$/;
-const MONTH_OR_YEAR_NEXT = /^(?:ב?(?:תשרי|חשון|חשוון|מרחשון|מרחשוון|כסלו|כסליו|טבת|שבט|אדר|ניסן|אייר|איר|סיון|סיוון|תמוז|אב|אלול)|ת[קרשת][\u05D0-\u05EA]{0,2}["״][\u05D0-\u05EA])$/;
-const WORD = '(?:[א-ת]' + MARKS + ')+';
-const CONTEXT_SPACE = '[\\s\\p{Cf}([{"״“\'׳]*';
-const PREV_WORD = new RegExp('(' + WORD + ')' + CONTEXT_SPACE + '$', 'u');
-const NEXT_WORD = new RegExp('^' + CONTEXT_SPACE + '(' + WORD + '(?:["״]' + WORD + ')?)', 'u');
-const tokSkel = s => String(s || '').replace(/[\u0591-\u05C7]/g, '').replace(/[״]/g, '"').replace(/[׳]/g, "'");
-const SPOKEN_LETTERS = new Set(Object.values(LETTER_NAME).map(tokSkel));
-function isVerseNumber(before, after) {
-  if (!/^\s*[)\]]/.test(after)) return false;
-  const ref = /[(\[]([^()[\]]{1,84}):\s*$/.exec(before.slice(-90))?.[1];
-  if (!ref || !isCitation(ref)) return false;
-  const words = tokSkel(ref).trim().split(/\s+/);
-  const chapterEnd = words.at(-1);
-  return words.length > 1 && (SPOKEN_LETTERS.has(chapterEnd) || /^(?:\d{1,3}|[א-ת]'?|[א-ת]{1,3}"[א-ת])$/.test(chapterEnd));
+export const SAFE_NAME = HASHEM;
+export const divineGuard = text => rewriteWrittenNames(text, { final: true });
+
+/** Sanitize the actual synthesis input, then verify the result with the same recognizer. */
+export function sanitizeSpeech(text) {
+  const result = divineGuard(text);
+  if (hasWrittenName(result.text)) throw Object.assign(new Error('written divine name in synthesis input'), { code: 'divine-text' });
+  return result;
 }
-export const SAFE_NAME = 'הַשֵּׁם';
-export function divineGuard(text) {
-  const original = String(text), matches = [];
-  const sub = (_m, prefix, body) => {
-    matches.push({ token: prefix + body, body });
-    return prefix + SAFE_NAME;
-  };
-  const t = original.replace(/[\uFB1D-\uFB4F]/g, ch => ch.normalize('NFKD'))
-    .replace(TETRA, sub)
-    .replace(ABBR_YY, (m, prefix, body, offset, str) => {
-      // The unpointed quote of Genesis 24:60 uses the imperative הֲיִי.
-      if (m === 'היי' && /^\s+לאלפי\s+רבבה(?![א-ת])/.test(str.slice(offset + m.length))) return m;
-      return sub(m, prefix, body);
-    })
-    .replace(ABBR_HE, (m, prefix, body, offset, str) => {
-      // Bare ה' / ה׳ after citation/unit words or before a Hebrew month/year is a numeral/day/letter, not the Name.
-      if (!prefix) {
-        const before = str.slice(0, offset), after = str.slice(offset + m.length);
-        if (isVerseNumber(before, after) || /(?:^|[^א-ת])הוי"$/.test(tokSkel(before.slice(-16)))) return m;
-        const prevTok = before.slice(-120).match(PREV_WORD)?.[1];
-        const nextTok = after.slice(0, 120).match(NEXT_WORD)?.[1];
-        if (NON_NAME_PREV.test(tokSkel(prevTok)) || MONTH_OR_YEAR_NEXT.test(tokSkel(nextTok))) return m;
-      }
-      return sub(m, prefix, body);
-    });
-  return { text: matches.length ? t : original, guarded: matches.length, matches };
-}
+
 /** Occurrence-specific stress tags belong to the text before substitution. */
 export function guardSpeech(text, accents) {
-  const g = divineGuard(text);
+  const g = sanitizeSpeech(text);
   return { ...g, accents: g.guarded && accents?.primary ? null : accents };
 }
-/** true when an IPA string voices the Tetragrammaton as written (Israeli, Ashkenazi, Sephardi, Chabad) */
-export const ipaGuard = (ipa, trace = []) => trace.some(t => divineGuard(t.raw || t.word || "").matches.some(m => tokSkel(m.body).replace(/\p{Cf}/gu, '') === "יהוה")) || /(^|[\s,.|])(?:[jy][eəa]?ˈ?hˈ?(?:ojˈ?vˈ?[aeiəo]|[oɔ]ˈ?vˈ?[aeəo]|[oɔ]vˈi|ˈ?vˈ?[aeiəo])|jˈ?ahˈ?vˈ?[aeiəo]?)(?=[\s,.|!?]|$)/.test(String(ipa));
+
+// A final phoneme check also covers direct IPA input and prefixed pronunciations.
+const NAME_IPA = /(^|[\s,.|;:/()[\]!?])(?:ʔ?[vbχklmʃhdw]ˈ?[aeiouəɔ]?|ʔ?u){0,5}(?:[jy][eəa]?ˈ?hˈ?(?:ojˈ?vˈ?[aeiəo]|[oɔ]ˈ?vˈ?[aeəo]|[oɔ]vˈi|ˈ?vˈ?[aeiəo])|jˈ?ahˈ?vˈ?[aeiəo]?)(?=[\s,.|;:/()[\]!?]|$)/;
+export const ipaGuard = (ipa, trace = []) => hasWrittenName(ipa)
+  || trace.some(t => hasWrittenName(t.raw || t.word || '', true)) || NAME_IPA.test(String(ipa));
+
+const tokSkel = s => String(s || '').replace(/[\u0591-\u05C7]/g, '').replace(/[״]/g, '"').replace(/[׳]/g, "'");
 /** §4.1.7 C: no letter with a geresh may be output as a bare consonant (e.g. וְד׳ -> ved instead of spelling דָּלֶת).
  *  Checks textToIPA trace items [{word, raw?, ipa, src}]. Foreign affricates ג׳/ז׳/צ׳/ץ׳ and ת׳ carry their own sound. */
 export function gereshGuard(trace = []) {

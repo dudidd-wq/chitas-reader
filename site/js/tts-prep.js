@@ -120,7 +120,6 @@ export const HASHEM = 'הַשֵּׁם';
 // אֲדֹנָי as a holy name (qamats under the nun; אֲדֹנַי "my lords" has patah) is read אֲדוֹשֵׁם in "השם" mode
 export const ADOSHEM = 'אֲדוֹשֵׁם';
 const RE_ADONAI = /^(ו|ב|ל|מ|כ|וב|ול|ומ|וכ)?אדני$/;
-const RE_YY = /^(ו|ב|ל|מ|כ|ש|וב|ול|ומ|וכ|וש|לפני|ולפני)?יי$/;
 export function replaceWord(w, opt) {
   // a closing quotation mark (״ / ") after a whole word is punctuation, not gershayim; a geresh (ה׳, ר׳) is kept
   const core = w.replace(/^[^\u05D0-\u05EA]+|[^\u05D0-\u05EA\u0591-\u05C7'׳]+$/g, '');
@@ -128,22 +127,9 @@ export function replaceWord(w, opt) {
   const lead = w.slice(0, w.indexOf(core)), trail = w.slice(w.indexOf(core) + core.length);
   const sk = skeleton(core).replace(/״/g, '"').replace(/׳/g, "'");
   const letters = sk.replace(/["']/g, '');
-  // Tetragrammaton (with prefixes, incl. יְהוִה)
-  for (const p of PREFIXES) {
-    if (letters === p + 'יהוה' && !/["']/.test(sk)) {
-      // vocalized with hiriq (יֱהֹוִה, after אֲדֹנָי) it is read as Elohim
-      const elohim = /\u05B4/.test(core.slice(core.lastIndexOf('ו')));
-      const name = elohim ? (opt.divineName === 'adonai' ? 'אֱלֹהִים' : 'אֱלֹקִים') : (opt.divineName === 'adonai' ? 'אֲדֹנָי' : HASHEM);
-      return lead + prefixWithMarks(core, p.length) + name + trail;
-    }
-  }
   // round 2: a 1.0.112 abbreviation that the text itself vocalises (אותיות בֵּ״ן וּבַ״ת) is read as vocalised
   if (/[\u05B0-\u05BB\u05C7]/.test(core) && [0, 1, 2].some(p => ABBR_112.has(sk.slice(p)))) return w;
-  if (ABBR.has(sk)) {
-    let v = ABBR.get(sk);
-    if (v === HASHEM && opt.divineName === 'adonai') v = 'אֲדֹנָי';
-    return lead + v + trail;
-  }
+  if (ABBR.has(sk) && sk !== "ה'") return lead + ABBR.get(sk) + trail;
   // 1.0.64: an abbreviation after a prefix of one or two letters (ואח״כ, בד״ה, וע״י, ממ״ש): an unvocalised prefix is
   // vocalised by rule (withPrefix); not ה (הש״ץ = שְׁלִיחַ הַצִּבּוּר – the article goes inside, listed above); a one-letter
   // abbreviation only after ו (ור׳ = וְרַבִּי), and ר׳ after any prefix (דר׳ = דְּרַבִּי, בר׳ = בְּרַבִּי – in this corpus בר׳ is never בראשית); ה׳ by the rule below
@@ -151,17 +137,6 @@ export function replaceWord(w, opt) {
   if (pm && ABBR.get(pm[2]) !== HASHEM && (pm[2].replace(/["']/g, '').length >= 2 || pm[1] === 'ו' || pm[2] === "ר'")) {
     const pre = prefixWithMarks(core, pm[1].length);
     return lead + (/[\u05B0-\u05BC]/.test(pre) ? pre + ABBR.get(pm[2]) : withPrefix(pm[1], ABBR.get(pm[2]))) + trail;
-  }
-  // prefixed ה' (e.g. וַה', לַה')
-  if (/^[ובלמכש]{1,2}ה'$/.test(sk)) {
-    const p = sk.length - 2, pre = prefixWithMarks(core, p), name = opt.divineName === 'adonai' ? 'אֲדֹנָי' : HASHEM;
-    // 1.0.64: an unvocalised prefix is vocalised by rule (וה׳ → וְהַשֵּׁם, לה׳ → לַאֲדֹנָי)
-    return lead + (/[\u05B0-\u05BC]/.test(pre) ? pre + name : withPrefix(sk.slice(0, p), name)) + trail;
-  }
-  // יי / יְיָ (how many editions print the Name, e.g. the Rambam), with or without a geresh
-  if (RE_YY.test(letters) && /^[\u05D0-\u05EA]+'?$/.test(sk)) {
-    const p = letters.length - 2;
-    return lead + prefixWithMarks(core, p) + (opt.divineName === 'adonai' ? 'אֲדֹנָי' : HASHEM) + trail;
   }
   if (opt.divineName !== 'adonai' && RE_ADONAI.test(letters) && !/["']/.test(sk) && !opt.chol) {
     const n = core.lastIndexOf('נ');
@@ -498,6 +473,121 @@ function countedNoun(nx, n) {
   }
   return null;
 }
+
+// Shared by speech preparation, paste analysis and the synthesis guards. Keep source offsets and pointing
+// by matching clusters in place, while ignoring format marks and nonbreaking spaces inside a Name.
+const NAME_MARK = '[\\u0591-\\u05BD\\u05BF\\u05C1\\u05C2\\u05C4\\u05C5\\u05C7]';
+const NAME_JOIN = '[\\p{Cf}\\u00A0\\u202F]*';
+const GERESH = "['’‘׳\x60´ʹ′]";
+const GERSHAYIM = '["״”“]';
+const nameCluster = letter => letter + '(?:' + NAME_JOIN + NAME_MARK + ')*';
+const nameQuote = '(?:(?:' + GERESH + '|' + GERSHAYIM + ')' + NAME_JOIN + ')?';
+const nameLetters = letters => [...letters].map(nameCluster).join(NAME_JOIN + nameQuote);
+const prefixCluster = nameCluster('[ובלכמהשד]') + NAME_JOIN + '(?:' + GERSHAYIM + NAME_JOIN + ')?';
+const tetraBody = ['יהוה', 'ידוד', 'יקוק'].map(nameLetters).join('|');
+const yyBody = nameCluster('י') + NAME_JOIN + nameQuote
+  + nameCluster('י') + '(?:' + NAME_JOIN + nameCluster('י') + ')?'
+  + '(?:' + NAME_JOIN + GERESH + NAME_MARK + '*)?';
+const abbrBody = nameCluster('[הד]') + NAME_JOIN + GERESH + NAME_MARK + '*';
+const NAME_CANDIDATE = new RegExp('(?<![א-ת]' + NAME_MARK + '*)((?:' + prefixCluster + ')*|ולפני|לפני)'
+  + '(?:(' + tetraBody + ')|(' + abbrBody + ')|(' + yyBody + '))(?![א-ת]|' + NAME_MARK + ')', 'gu');
+const NAME_INVISIBLES = /[\p{Cf}\u00A0\u202F]/gu;
+const NAME_MARKS = new RegExp(NAME_MARK, 'gu');
+const NAME_GERESH = new RegExp(GERESH, 'gu'), NAME_GERSHAYIM = new RegExp(GERSHAYIM, 'gu');
+const nameSkeleton = s => s.replace(NAME_MARKS, '').replace(NAME_INVISIBLES, '')
+  .replace(NAME_GERESH, "'").replace(NAME_GERSHAYIM, '"');
+const NON_NAME_PREV = /^(?:[ובלכמהש])?(?:פרק|פרקים|סימן|סימנים|סעיף|סעיפים|הלכה|הלכות|יום|ימי|אות|אותיות|שנת|משנה|משניות|דף|עמוד|מאמר|פסוק|פרשה|פרשת|קטע|מזמור|שאלה|תשובה|כלל|מדור)$/;
+const NAME_MONTH = /^ב?(?:תשרי|חשון|חשוון|מרחשון|מרחשוון|כסלו|כסליו|טבת|שבט|אדר|ניסן|אייר|איר|סיון|סיוון|תמוז|אב|אלול)$/;
+const NAME_YEAR = /^ת[קרשת][א-ת]{0,2}"[א-ת]$/;
+const LETTER_CONTEXT = /^[ובלכמהש]{0,2}(?:אות|אותיות|צורת|צורות|הגיית|כתיבת|ניקוד)$/;
+const SPOKEN_LETTERS = new Set(Object.values(LETTER_NAME).map(nameSkeleton));
+function ordinaryGeresh(before, after, abbr, prefix) {
+  const prev = nameSkeleton(before.slice(-120).replace(/[\u00A0\u202F]/g, ' '));
+  const next = nameSkeleton(after.slice(0, 120).replace(/[\u00A0\u202F]/g, ' '));
+  const prevWord = /([א-ת]+)[\s([{"']*$/.exec(prev)?.[1] || '';
+  const nextWord = /^[\s([{"']*([א-ת]+(?:"[א-ת]+)?)/.exec(next)?.[1] || '';
+  // A closing geresh on the written euphemism הוי״ה is punctuation.
+  if (/(?:^|[^א-ת])הוי"$/.test(prev)) return true;
+  // An opening quote followed by a Hebrew word and its matching closing quote.
+  if (prefix && /['‘]$/.test(before) && /['’]$/.test(abbr) && /^(?:[.,;:!?)\]]|\s|$)/.test(after)) return true;
+  if (/^(?:\s*|:\s*(?:\d{1,3}|[א-ת]'?|[א-ת]{1,3}"[א-ת])\s*)[)\]]/.test(next)) {
+    const ref = /[(\[]([^()[\]]{1,84})\s*$/.exec(prev)?.[1]?.trimEnd();
+    if (ref && isCitation(ref)) {
+      const words = ref.replace(/:$/, '').trim().split(/\s+/);
+      const chapter = words.at(-1);
+      if (words.length > 1 && (SPOKEN_LETTERS.has(chapter) || /^(?:\d{1,3}|[א-ת]'?|[א-ת]{1,3}"[א-ת])$/.test(chapter))) return true;
+      if (!prefix && !ref.endsWith(':')) return true; // (דברים ה׳)
+    }
+  }
+  // Bare chapter / section numerals in a reference header (e.g. תלמוד ירושלמי ... בֵּית:ד׳:י׳).
+  const chapter = /(?:^|\s)([א-ת"0-9]+)(?::[א-ת]+')*:$/.exec(prev)?.[1];
+  if (!prefix && chapter && (SPOKEN_LETTERS.has(chapter) || /^(?:\d{1,3}|[א-ת]|[א-ת]{1,3}"[א-ת])$/.test(chapter)) && isCitation(prev)) return true;
+  if (LETTER_CONTEXT.test(prevWord)) return true;
+  if (!prefix && (NON_NAME_PREV.test(prevWord) || NAME_MONTH.test(nextWord))) return true;
+  const inTitle = /(?:^|\s)(?:[ובלכמהש]?ד"ה|[ובלכמהש]?דבור המתחיל|[ובלכמהש]?דיבור המתחיל)(?: [א-ת]+){1,5}\s+$/.test(prev);
+  if (!prefix && NAME_YEAR.test(nextWord) && !inTitle) return true;
+  return !!countedNoun(nextWord, abbr[0] === 'ד' ? 4 : 5);
+}
+
+const nameSource = text => String(text).replace(/[\uFB1D-\uFB4F]/g, ch => ch.normalize('NFKD'));
+const PREFIX_POINTING = { ו: 'ְ', ב: 'ְּ', כ: 'ְּ', ל: 'ְ', מ: 'ֵ', ש: 'ֶׁ', ה: 'ַ', ד: 'ְּ' };
+function pointNamePrefix(prefix) {
+  return prefix.replace(/([ובלכמהשד])([^א-ת]*)/g, (cluster, letter, marks) => {
+    if (/[\u05B0-\u05BB\u05C7]/.test(marks) || (letter === 'ו' && marks.includes('\u05BC'))) return cluster;
+    const missing = [...PREFIX_POINTING[letter]].filter(mark => !marks.includes(mark)).join('');
+    return cluster + missing;
+  });
+}
+
+// Contextual holy/common words (e.g. אֵל) keep their separate reading policy.
+function* writtenNames(source) {
+  for (const candidate of source.matchAll(NAME_CANDIDATE)) {
+    const [token, rawPrefix, tetra, abbr, yy] = candidate;
+    const offset = candidate.index;
+    const prefix = rawPrefix.replace(NAME_INVISIBLES, '').replace(NAME_GERSHAYIM, '');
+    const letters = nameSkeleton(prefix);
+    const aramaic = prefix.match(/ד[^א-ת]*/g) || [];
+    if (aramaic.some(d => !/^ד[\u0591-\u05AF\u05B0\u05B7\u05BC\u05BD]*$/.test(d) || (d === 'ד' && !tetra))) continue;
+    if (yy) {
+      const pointed = yy.replace(NAME_INVISIBLES, '').replace(RE_TAAMIM, '');
+      if (!/^י[\u05B0\u05BC]*["״”“'’‘׳\x60´ʹ′]?י[\u05B7\u05B8]*(?:י[\u05B0-\u05BC]*)?['’‘׳\x60´ʹ′]?$/.test(pointed)) continue;
+      // The article plus bare yods also spells ordinary greetings. An internal quote or the
+      // conventional sheva/qamats pointing makes double-yod a Name under any of the prefixes.
+      const explicit = /[\u05B0\u05B7\u05B8]/.test(pointed) || /["']י/.test(nameSkeleton(pointed));
+      if (!explicit && /ה|וו/.test(letters)) continue;
+    } else if (/לפני$/.test(letters)) continue;
+    if (abbr && ordinaryGeresh(source.slice(Math.max(0, offset - 120), offset), source.slice(offset + token.length, offset + token.length + 120), abbr, prefix)) continue;
+    yield { token, prefix, letters, body: tetra || abbr || yy, kind: tetra ? 'tetra' : abbr ? 'abbr' : 'yy', offset };
+  }
+}
+
+export function rewriteWrittenNames(text, { divineName, final = false, standins = false, guardNames = false } = {}) {
+  const original = String(text), source = nameSource(original);
+  let out = '', end = 0;
+  const matches = [];
+  for (const match of writtenNames(source)) {
+    const { token, prefix, letters, body, kind, offset } = match;
+    const skeleton = nameSkeleton(body).replace(/["']/g, '');
+    if (standins && !/^(ידוד|יקוק)$/.test(skeleton)) continue;
+    if (!final && !guardNames && kind === 'abbr' && body[0] === 'ד') continue;
+    if (final && letters.length > 4 && letters !== 'ולפני') continue;
+    const elohim = !final && skeleton === 'יהוה' && /\u05B4/.test(body.slice(body.lastIndexOf('ו')));
+    const name = standins ? 'יהוה' : elohim ? (divineName === 'adonai' ? 'אֱלֹהִים' : 'אֱלֹקִים')
+      : divineName === 'adonai' ? 'אֲדֹנָי' : HASHEM;
+    const pre = standins || /לפני$/.test(letters) ? prefix : pointNamePrefix(prefix);
+    out += source.slice(end, offset) + pre + name;
+    end = offset + token.length;
+    matches.push(match);
+  }
+  return { text: matches.length ? out + source.slice(end) : original, guarded: matches.length, matches };
+}
+
+export const hasWrittenName = (text, tetragrammatonOnly = false) => {
+  for (const match of writtenNames(nameSource(text))) {
+    if (!tetragrammatonOnly || match.kind === 'tetra') return true;
+  }
+  return false;
+};
 /** Split a numeral token into a prefix and the numeral: "וד'" → {pre:'ו', num:"ד'", n:4}; null if it is none. */
 export function splitNumeral(sk) {
   let n = gematria(sk);
@@ -722,6 +812,7 @@ export function prepareForTTS(html, opt = {}) {
   // Private local-voice option: retain ONLY compiled primary tags, never use this for raw Tanakh or Web Speech.
   // 1.0.101: disjunctive taamim → pause marks for the voice only (display is unchanged). Then strip the accents.
   t = insertTaamPauses(t);
+  t = rewriteWrittenNames(t, o).text;
   t = t.replace(o.primaryStress ? /[\u0591-\u05AA\u05AC-\u05AF\u05BD\u05C4\u05C5]/g : RE_TAAMIM, '');
   // round 6: the Masoretic ירושלִַם (patah + hiriq, the yod unwritten) is spelled out for the voice; then the impossible
   // vowel marks of the editions are repaired or, where no single repair exists, that word is read without niqqud

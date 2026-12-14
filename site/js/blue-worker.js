@@ -48,7 +48,15 @@ self.onmessage = async ({ data: m }) => {
     catch (e) { loading = null; self.postMessage({ type: 'error', code: e.code || 'load-failed', message: String(e?.message || e) }); }
     return;
   }
-  if (m.type === 'ipa') { try { if (!blue) await loading; const trace = [], g = guarded(m); self.postMessage({ type: 'ipa', id: m.id, ipa: ipaOf(g, trace), trace, guarded: g.guarded || 0 }); } catch (e) { self.postMessage({ type: 'error', id: m.id, code: 'ipa-failed', message: String(e?.message || e) }); } return; }
+  if (m.type === 'ipa') {
+    try {
+      if (!blue) await loading;
+      const trace = [], g = guarded(m), ipa = ipaOf(g, trace);
+      assertSafeIPA(ipa, trace);
+      self.postMessage({ type: 'ipa', id: m.id, ipa, trace, guarded: g.guarded || 0 });
+    } catch (e) { self.postMessage({ type: 'error', id: m.id, code: e.code || 'ipa-failed', message: String(e?.message || e) }); }
+    return;
+  }
   if (m.type === 'release') { try { await blue?.release(); } finally { blue = null; loading = null; } return; }
   if (m.type === 'synth') {
     try {

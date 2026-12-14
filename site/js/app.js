@@ -2692,7 +2692,7 @@ async function ttsToggle() {
     onError: code => {
       clearSleepTimer(true);
       R.speaker = null; R.ttsShown = false; showTtsBar(false);
-      if (/^(pro|piper)-(divine-ipa|geresh-bare)$/.test(code)) {
+      if (code === 'divine-text' || /^(pro|piper)-(divine-ipa|geresh-bare)$/.test(code)) {
         toast('ההקראה נעצרה בגלל הגייה לא בטוחה. השיעור לא סומן כנלמד.');
         return;
       }

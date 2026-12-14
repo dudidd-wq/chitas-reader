@@ -4,6 +4,7 @@
 // usable (local) voices only; allHebrewVoices() lists network voices too, solely so the UI can show them as unavailable.
 import { pauseChunks } from './tts-prep.js';
 import { prepareSpeechForTTS } from './divine-tts.js';
+import { sanitizeSpeech } from './pro-guard.js';
 import { followPauseChunks } from './tts-live-hl.js';
 import { webPitch, clampPitch } from './voice-pitch.js';
 
@@ -107,7 +108,12 @@ export class Speaker {
     this.chunkStarted = 0;
     if (this.i >= this.queue.length) { this.finish(); return; }
     const q = this.queue[this.i];
-    const u = new SpeechSynthesisUtterance(q.text);
+    let text = q.text;
+    if (this.opts.guardNames) {
+      try { text = sanitizeSpeech(text).text; }
+      catch (e) { this.fail(e.code); return; }
+    }
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = 'he-IL';
     const v = pickVoice(this.opts.voice);
     if (!v) { this.fail('no-voice'); return; }   // never fall back to the engine's default voice – it may be a network one

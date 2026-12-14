@@ -15,7 +15,7 @@ export const PRO_CACHE = 'voice-pro-v1';
  *  as a pre-pass before BlueV3 loads. Kept unit-tested via opts.serialSwap for a future .ort model. */
 export const SERIAL_SWAP = false;
 export const PREPASS_MAX_CHARS = 3000;
-const unsafePronunciation = code => code === 'divine-ipa' || code === 'geresh-bare';
+const unsafePronunciation = code => code === 'divine-text' || code === 'divine-ipa' || code === 'geresh-bare';
 /** 2 male + 2 female (plan §4.4), unique Hebrew display names (never "נועה" – Piper's noa). Choice from G0:
  *  T-ACOUSTIC pilot at 4 steps (daniel 35/40, jonathan 33, noa 32, yael 29) and CER (noa 0.052, yael 0.064). */
 export const PRO_VOICES = [

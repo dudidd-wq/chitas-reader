@@ -6,7 +6,7 @@ export const regionOK = r => /^[a-z]{2,20}[0-9]?$/.test(String(r || ''));
 export const azureHost = r => { if (!regionOK(r)) throw Object.assign(new Error('bad region'), { code: 'region' }); return `https://${r}.tts.speech.microsoft.com/cognitiveservices/v1`; };
 export const ALLOWED_HOSTS = [/^https:\/\/[a-z0-9]+\.tts\.speech\.microsoft\.com\//];
 export const allowed = url => ALLOWED_HOSTS.some(re => re.test(url));
-import { divineGuard } from './pro-guard.js';
+import { sanitizeSpeech } from './pro-guard.js';
 /** §4.3 caps: one request <= 3,000 characters; a local monthly counter stops at 450,000 (under the F0 free 500K) */
 export const MAX_REQUEST_CHARS = 3000, MONTHLY_CAP = 450000;
 export const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
@@ -22,7 +22,7 @@ const esc = s => String(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;',
  *  calibration – see PRO-TTS-IMPLEMENTATION.md "Deferred". */
 export function ssml(text, { gender = 'male', rate = 1 } = {}) {
   const v = AZURE_VOICES[gender === 'female' ? 'female' : 'male'], pct = Math.round((rate - 1) * 100);
-  const guarded = divineGuard(text).text;
+  const guarded = sanitizeSpeech(text).text;
   if (guarded.length > MAX_REQUEST_CHARS) throw Object.assign(new Error('request too long'), { code: 'too-long' });
   return `<speak version="1.0" xml:lang="he-IL"><voice name="${v}"><prosody rate="${pct >= 0 ? '+' : ''}${pct}%">${esc(guarded)}</prosody></voice></speak>`;
 }

@@ -88,7 +88,7 @@ function getWorker(variant) {
   worker.postMessage({ type: 'init', variant });
   return ready;
 }
-function synth(text, accents, rate, timbre, havara, guardNames = false) {
+async function synth(text, accents, rate, timbre, havara, guardNames = false) {
   const id = ++seq;
   if (guardNames) ({ text, accents } = guardSpeech(text, accents));
   return new Promise((res, rej) => { pending.set(id, { res, rej }); worker.postMessage({ type: 'synth', id, text, accents, rate, timbre, havara, guardNames }); });
