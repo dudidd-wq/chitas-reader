@@ -122,13 +122,21 @@ test('full-screen mode: "עמוד X מתוך Y" shows briefly on a page turn', {
     const p = await pageWith(b, srv.url, { viewport: { width: 390, height: 844 } });
     await p.goto(srv.url + '#/r/chumash/2026-11-02'); await p.waitForSelector('#rc .seg');
     await openChrome(p);
-    await p.click('#b-full'); await p.waitForTimeout(500);
-    await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(350);
-    const f = await p.$eval('#pflash', e => ({ show: e.classList.contains('show'), t: e.textContent, o: getComputedStyle(e).opacity }));
-    assert.ok(f.show, 'flash shown'); assert.match(f.t, /^עמוד 2 מתוך \d+$/);
-    await p.waitForTimeout(2000);
-    assert.equal(await p.$eval('#pflash', e => e.classList.contains('show')), false, 'and hidden again');
-    await p.click('#rc', { position: { x: 195, y: 400 } }).catch(() => {});
+    await p.click('#b-full');
+    await p.waitForSelector('#b-full[aria-pressed="true"]', { state: 'attached' });
+    await p.evaluate(() => {
+      const flash = document.querySelector('#pflash');
+      const observed = window.__pageFlash = { shown: '', hidden: false };
+      const observer = new MutationObserver(() => {
+        if (flash.classList.contains('show') && /^עמוד 2 מתוך \d+$/.test(flash.textContent)) observed.shown = flash.textContent;
+        if (observed.shown && !flash.classList.contains('show')) { observed.hidden = true; observer.disconnect(); }
+      });
+      observer.observe(flash, { attributes: true, childList: true, characterData: true, subtree: true });
+    });
+    await p.keyboard.press('ArrowLeft');
+    await p.waitForFunction(() => window.__pageFlash.shown, null, { timeout: 8000 });
+    assert.match(await p.evaluate(() => window.__pageFlash.shown), /^עמוד 2 מתוך \d+$/);
+    await p.waitForFunction(() => window.__pageFlash.hidden, null, { timeout: 8000 });
     assert.deepEqual(p.errors, []);
   } finally { await b.close(); srv.close(); }
 });
