@@ -147,7 +147,7 @@ export class PiperSpeaker extends Speaker {
       // the voice needs the vowels: niqqud is always kept for it (the "stress" setting concerns the browser's engine)
       s.parts.forEach((html, pi) => {
         const primary = !!s.primaryParts?.[pi];
-        const nameOptions = { divineName: s.divineNames?.[pi] ?? opts.divineName, guardNames: this.isPro || opts.guardNames };
+        const nameOptions = { divineName: s.divineNames?.[pi] ?? opts.divineName, guardNames: this.isPro || opts.guardNames, source: html };
         const prepared = prepareSpeechForTTS(html, { ...nameOptions, stress: true, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], primaryStress: primary, unit: opts.unit });
         // t362u: follow sub-utterances are slices of this already-prepared text (concat unchanged; mid-slice gap is 0).
         const text = this.isPro ? pointEinAffirmations(prepared) : prepared;

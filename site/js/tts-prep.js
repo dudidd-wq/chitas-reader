@@ -584,7 +584,7 @@ export function rewriteWrittenNames(text, { divineName, final = false, standins 
     const pre = standins || /לפני$/.test(letters) ? prefix : pointNamePrefix(prefix);
     out += source.slice(end, offset) + pre + name;
     end = offset + token.length;
-    matches.push(match);
+    matches.push({ ...match, spoken: pre + name });
   }
   return { text: matches.length ? out + source.slice(end) : original, guarded: matches.length, matches };
 }

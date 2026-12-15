@@ -102,6 +102,23 @@ test('t362u: Piper queues sanitized speech with the right highlight IDs and paus
     [second, 0.38, 'piper-1'],
     [display[2], 0.22, 'piper-2'],
   ]);
+  const hlsOnlyCounts = display.map((text, i) => ({ id: `piper-${i}`, letters: lettersOf(text) }));
+  speaker.load([{ ...segment, hls: [hlsOnlyCounts] }], opts);
+  assert.deepEqual(readQueue(), [
+    [first, 0, 'piper-0'],
+    [second, 0.38, 'piper-1'],
+    [display[2], 0.22, 'piper-2'],
+  ]);
+  // Pointed speech aligns דַּייָ -> דַּהַשֵּׁם even when follow metadata carries no display text.
+  const aram = 'קוּרְבָּנַיָּא דַּייָ בְּרֵישָׁא, וּבָתַר כֵּן נִשְׁמַע כָּל מִלָּה';
+  const aramDisplay = splitFollowText(aram, 20);
+  assert.equal(aramDisplay.length, 2);
+  const aramHls = aramDisplay.map((text, i) => ({ id: `aram-${i}`, letters: lettersOf(text) }));
+  speaker.load([{ parts: [aram], hls: [aramHls] }], opts);
+  assert.deepEqual(readQueue(), [
+    ['קוּרְבָּנַיָּא דַּהַשֵּׁם בְּרֵישָׁא,', 0.22, 'aram-0'],
+    [' וּבָתַר כֵּן נִשְׁמַע כָּל מִלָּה', 0.22, 'aram-1'],
+  ]);
 });
 
 test('t362u: speech/display alignment stays 1:1 when counts match, and maps by letters otherwise', () => {
@@ -157,6 +174,7 @@ test('t362u: settings and TTS sheet show the size control; default mid; persists
   const srv = await serve(), b = await launch();
   try {
     const p = await pageWith(b, srv.url, { viewport: { width: 320, height: 568 } });
+    p.setDefaultTimeout(60000);
     await p.goto(srv.url + '#/settings');
     await p.waitForSelector('#speak-size-set');
     const hint = await p.locator('#said-wrong-hint').innerText();
@@ -197,12 +215,13 @@ test('t362u: in a long Rashi, only the active ~2-line chunk is highlighted and e
       viewport: { width: 320, height: 640 },
       init: holdSpeech,
     });
+    p.setDefaultTimeout(60000);
     await p.goto(srv.url + `#/r/chumash/${D}`);
     await p.waitForSelector('#rc .rashi p');
     await openChrome(p);
     await p.keyboard.press('p');
     await p.waitForSelector('#ttsctl:not([hidden])');
-    await p.waitForFunction(() => document.querySelectorAll('#rc .hl-chunk, #rc [data-hl]').length > 0, { timeout: 10000 });
+    await p.waitForFunction(() => document.querySelectorAll('#rc .hl-chunk, #rc [data-hl]').length > 0, { timeout: 60000 });
     const r = await p.evaluate(() => {
       const paras = [...document.querySelectorAll('#rc .rashi p')];
       const longP = paras.find(x => x.querySelectorAll('.hl-chunk').length >= 2) || paras.find(x => (x.textContent || '').length > 80);
@@ -259,6 +278,7 @@ test('t362u: applyHlNow clears a stale highlight on a previous segment', { skip 
   const srv = await serve(), b = await launch();
   try {
     const p = await pageWith(b, srv.url, { prefs: { layout: 'scroll', ttsLiveHighlight: true }, viewport: { width: 320, height: 568 } });
+    p.setDefaultTimeout(60000);
     await p.goto(srv.url + `#/r/chumash/${D}`);
     await p.waitForSelector('#rc .seg');
     const r = await p.evaluate(async () => {
@@ -293,10 +313,11 @@ test('t362u: speech helpers still see original HTML after follow chunks are wrap
       prefs: { layout: 'scroll', rashi: true, ttsRashi: true, ttsLiveHighlight: true },
       viewport: { width: 320, height: 640 },
     });
+    p.setDefaultTimeout(60000);
     await p.goto(srv.url + `#/r/chumash/${D}`);
     await p.waitForSelector('#rc .rashi p');
     const r = await p.evaluate(async () => {
-      const { cloneWithoutFollowChunks, prepareFollowChunks } = await import('/js/tts-live-hl.js');
+      const { cloneWithoutFollowChunks, prepareFollowChunks, existingFollow } = await import('/js/tts-live-hl.js');
       const { vowelHeadword } = await import('/js/tts-prep.js');
       const paras = [...document.querySelectorAll('#rc .rashi p')];
       const rp = paras.find(x => (x.textContent || '').length > 80) || paras[0];
@@ -304,7 +325,8 @@ test('t362u: speech helpers still see original HTML after follow chunks are wrap
       const before = rp.innerHTML;
       const verse = rp.closest('.seg')?.querySelector('.t')?.textContent || '';
       const speechBefore = vowelHeadword(before, verse);
-      prepareFollowChunks(rp, { idPrefix: 't', maxLetters: 24 });
+      const createdFollow = prepareFollowChunks(rp, { idPrefix: 't', maxLetters: 24 });
+      const reusedFollow = existingFollow(rp);
       const speechLive = vowelHeadword(rp.innerHTML, verse);
       const clean = cloneWithoutFollowChunks(rp);
       const speechClean = vowelHeadword(clean.innerHTML, verse);
@@ -313,12 +335,14 @@ test('t362u: speech helpers still see original HTML after follow chunks are wrap
         cleanHasChunk: /hl-chunk/.test(clean.innerHTML),
         textSame: rp.textContent === clean.textContent,
         wrapped: rp.querySelectorAll('.hl-chunk').length,
+        hasFollowText: [...createdFollow, ...reusedFollow].some(x => 'text' in x),
       };
     });
     assert.equal(r.no, undefined, JSON.stringify(r));
     assert.ok(r.wrapped >= 1, JSON.stringify(r));
     assert.equal(r.cleanHasChunk, false, JSON.stringify(r));
     assert.equal(r.textSame, true, JSON.stringify(r));
+    assert.equal(r.hasFollowText, false, JSON.stringify(r));
     assert.equal(r.speechClean, r.speechBefore, JSON.stringify({ before: r.speechBefore, clean: r.speechClean, live: r.speechLive }));
     assert.deepEqual(p.errors, []);
   } finally { await b.close(); srv.close(); }

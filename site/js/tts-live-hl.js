@@ -199,7 +199,7 @@ export function existingFollow(el) {
   return ids.map(id => {
     const nodes = el.dataset?.hl === id ? [el] : [...(el.querySelectorAll?.(`[data-hl="${CSS.escape(id)}"]`) || [])];
     const text = nodes.map(n => n.textContent || '').join('') || (ids.length === 1 ? (el.textContent || '') : '');
-    return { id, text, letters: lettersOf(text) };
+    return { id, letters: lettersOf(text) };
   });
 }
 
@@ -215,7 +215,7 @@ export function prepareFollowChunks(el, { idPrefix, maxLetters } = {}) {
   if (dispChunks.length <= 1) {
     const id = `${prefix}-0`;
     el.dataset.hl = id;
-    return [{ id, text: display, letters: lettersOf(display) }];
+    return [{ id, letters: lettersOf(display) }];
   }
   let off = 0;
   const out = [];
@@ -224,7 +224,7 @@ export function prepareFollowChunks(el, { idPrefix, maxLetters } = {}) {
     const id = `${prefix}-${i}`;
     wrapTextNodes(el, off, off + chunk.length, id);
     off += chunk.length;
-    out.push({ id, text: chunk, letters: lettersOf(chunk) });
+    out.push({ id, letters: lettersOf(chunk) });
   }
   return out;
 }
@@ -325,14 +325,47 @@ export function applyFollowCuts(pauseList, cuts) {
   return out;
 }
 
+const hebrewLetters = text => text.replace(/[^א-ת]/g, '');
+const plainSource = html => String(html)
+  .replace(/<\/?(?:b|i|em|strong|small|big|span|u|mark)\b[^>]*>/gi, '')
+  .replace(/<[^>]+>/g, ' ')
+  .replace(/&nbsp;/g, ' ')
+  .replace(/&amp;/g, '&')
+  .replace(/&[a-z]+;/g, ' ');
+
 // Count the spoken letters of written Names when the display and the prepared speech agree after
 // substitution. Rashi expansions and omitted citations can still require proportional alignment.
 function followWithSpokenNames(follow, prepared, nameOptions) {
-  if (!nameOptions || !Array.isArray(follow) || follow.length < 2 || follow.some(chunk => typeof chunk?.text !== 'string')) return follow;
-  const hebrewLetters = text => text.replace(/[^א-ת]/g, '');
-  const spoken = follow.map(({ text }) => hebrewLetters(rewriteWrittenNames(text, nameOptions).text));
-  if (spoken.join('') !== hebrewLetters(prepared)) return follow;
-  return follow.map((chunk, i) => ({ ...chunk, letters: spoken[i].length }));
+  if (!nameOptions || !Array.isArray(follow) || follow.length < 2) return follow;
+  if (follow.every(chunk => typeof chunk?.text === 'string')) {
+    const spoken = follow.map(({ text }) => hebrewLetters(rewriteWrittenNames(text, nameOptions).text));
+    if (spoken.join('') !== hebrewLetters(prepared)) return follow;
+    return follow.map((chunk, i) => ({ ...chunk, letters: spoken[i].length }));
+  }
+  if (typeof nameOptions.source !== 'string') return follow;
+  const counts = follow.map(chunk => Number(chunk?.letters) || 0);
+  const totalDisp = counts.reduce((a, b) => a + b, 0);
+  const source = plainSource(nameOptions.source).replace(/[\uFB1D-\uFB4F]/g, ch => ch.normalize('NFKD'));
+  if (!totalDisp || hebrewLetters(source).length !== totalDisp) return follow;
+  const rewritten = rewriteWrittenNames(source, nameOptions);
+  const prepLetters = hebrewLetters(prepared);
+  if (hebrewLetters(rewritten.text) !== prepLetters) return follow;
+  if (!rewritten.guarded) return follow;
+  const updated = counts.slice();
+  let ci = 0, chunkEnd = counts[0];
+  for (const match of rewritten.matches) {
+    const start = hebrewLetters(source.slice(0, match.offset)).length;
+    const origLen = hebrewLetters(match.token).length;
+    const spokenLen = hebrewLetters(match.spoken).length;
+    while (ci < updated.length - 1 && start >= chunkEnd) {
+      ci++;
+      chunkEnd += counts[ci];
+    }
+    if (start + origLen > chunkEnd) return follow;
+    updated[ci] += spokenLen - origLen;
+  }
+  if (updated.reduce((a, b) => a + b, 0) !== prepLetters.length) return follow;
+  return follow.map((chunk, i) => ({ ...chunk, letters: updated[i] }));
 }
 
 /** Map pauseChunks of one already-prepared part onto display follow chunks. */
