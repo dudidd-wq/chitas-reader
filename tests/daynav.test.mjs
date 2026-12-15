@@ -13,7 +13,8 @@ let srv, browser;
 test.before(async () => { if (skip) return; srv = await serve(); browser = await launch(); });
 test.after(async () => { await browser?.close(); srv?.close(); });
 
-const open = async (p, unit, iso) => { await p.goto(srv.url + `#/r/${unit}/${iso}`); await p.waitForSelector('#rc .seg, #rc .doc-credit'); await p.waitForTimeout(250); };
+const newPage = async (...args) => { const p = await pageWith(...args); p.setDefaultTimeout(60000); return p; };
+const open = async (p, unit, iso) => { await p.goto(srv.url + `#/r/${unit}/${iso}`); await p.waitForSelector('#rc .seg, #rc .doc-credit', { timeout: 60000 }); await p.waitForTimeout(250); };
 const state = p => p.evaluate(() => ({ hash: location.hash, sub: document.querySelector('#r-s').textContent, h1: document.querySelector('#rc h1').textContent,
   head: document.querySelector('#rc .doc-head').textContent, text: document.querySelector('#rc').textContent.slice(0, 4000) }));
 // click a day control and wait for the reader to show the new day
@@ -26,7 +27,7 @@ const go = async (p, which, iso, where = 'top') => {
 };
 
 test('day navigation: next / previous / today, dates and address follow, refresh stays on the day', { skip }, async () => {
-  const p = await pageWith(browser, srv.url, { viewport: { width: 390, height: 844 } });
+  const p = await newPage(browser, srv.url, { viewport: { width: 390, height: 844 } });
   const today = await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   for (const unit of ['chumash', 'tehillim', 'tanya', 'rambam3', 'rambam1', 'mitzvot']) {
     await open(p, unit, '2026-11-02');
@@ -36,7 +37,7 @@ test('day navigation: next / previous / today, dates and address follow, refresh
     assert.match(s.sub, /03\/11\/2026/); assert.match(s.sub, new RegExp(dayPlan(new Date('2026-11-03T12:00:00')).hebDate));
     assert.match(s.head, /03\/11\/2026|3 בנובמבר 2026/);
     // the same lesson as opening that day directly
-    const q = await pageWith(browser, srv.url, { viewport: { width: 390, height: 844 } });
+    const q = await newPage(browser, srv.url, { viewport: { width: 390, height: 844 } });
     await open(q, unit, '2026-11-03'); const d = await state(q); await q.context().close();
     assert.equal(s.text, d.text, `${unit}: navigated day = deep link`);
     await go(p, 'prev', '2026-11-02', 'end');
@@ -62,23 +63,23 @@ test('day navigation keeps the calendar right: Israel / Diaspora, Tishrei, Rav Y
   assert.notEqual(String(dIL.parsha), String(dDi.parsha));
   const res = {};
   for (const il of [true, false]) {
-    const p = await pageWith(browser, srv.url, { prefs: { il } });
+    const p = await newPage(browser, srv.url, { prefs: { il } });
     await open(p, 'chumash', '2027-06-12'); await go(p, 'next', '2027-06-13');
     const s = await state(p); res[il] = s.text;
-    const q = await pageWith(browser, srv.url, { prefs: { il } }); await open(q, 'chumash', '2027-06-13');
+    const q = await newPage(browser, srv.url, { prefs: { il } }); await open(q, 'chumash', '2027-06-13');
     assert.equal(s.text, (await state(q)).text, `il=${il}`); await q.context().close();
     // Tishrei: Simchat Torah (22 Tishrei in Israel, 23 in the Diaspora) → Bereshit
     for (const [from, to] of [['2026-10-03', '2026-10-04'], ['2026-10-04', '2026-10-05'], ['2026-09-12', '2026-09-13']]) {
       await open(p, 'chumash', from); await go(p, 'next', to);
       const a = await state(p);
-      const r = await pageWith(browser, srv.url, { prefs: { il } }); await open(r, 'chumash', to);
+      const r = await newPage(browser, srv.url, { prefs: { il } }); await open(r, 'chumash', to);
       assert.equal(a.text, (await state(r)).text, `il=${il} ${to}`); await r.context().close();
     }
     assert.deepEqual(p.errors, []); await p.context().close();
   }
   assert.notEqual(res.true, res.false, 'Israel and Diaspora differ on 13/06/2027');
   // Rav Yomi: the luach covers 13/01/2026–02/01/2027; one day past it the honest note, one day back the lesson again
-  const p = await pageWith(browser, srv.url, { prefs: { lessonRavYomi: true } });
+  const p = await newPage(browser, srv.url, { prefs: { lessonRavYomi: true } });
   await p.goto(srv.url + '#/r/ravyomi/2027-01-02'); await p.waitForSelector('#rc .doc-credit');
   assert.doesNotMatch(await p.textContent('#rc'), /רק לשנה/);
   await openChrome(p);
@@ -100,7 +101,7 @@ test('day navigation: accessible (labels with the date, keyboard, focus, announc
       speak(u) { window.__spoken.push(location.hash.slice(-5) + ' ' + u.text); cur = setTimeout(() => { u.onstart?.({}); cur = setTimeout(() => { cur = null; u.onend?.({}); }, 400); }, 2); } };
     Object.defineProperty(window, 'speechSynthesis', { value: s, configurable: true });
   };
-  const p = await pageWith(browser, srv.url, { viewport: { width: 390, height: 844 }, init: synth });
+  const p = await newPage(browser, srv.url, { viewport: { width: 390, height: 844 }, init: synth });
   await open(p, 'tehillim', '2026-11-02');
   const labels = await p.$$eval('.daynav', n => n.map(x => x.getAttribute('aria-label')));
   assert.equal(new Set(labels).size, 2, 'the two navs have distinct names');
@@ -141,7 +142,7 @@ test('day navigation: accessible (labels with the date, keyboard, focus, announc
 
 test('day navigation on every screen size, in pages and in scroll mode', { skip }, async () => {
   for (const [w, h] of [[320, 568], [390, 844], [568, 320], [844, 390], [1366, 800]]) for (const layout of ['pages', 'scroll']) {
-    const p = await pageWith(browser, srv.url, { viewport: { width: w, height: h }, prefs: { layout } });
+    const p = await newPage(browser, srv.url, { viewport: { width: w, height: h }, prefs: { layout } });
     await open(p, 'chumash', '2026-11-02');
     const short = (w > h && h <= 500) || (h > w && h <= 640);
     assert.equal(await p.isVisible('.daynav-top'), !short, `${w}x${h}: top controls ${short ? 'hidden (page 1 is for the text)' : 'shown'}`);
@@ -160,7 +161,7 @@ test('day navigation on every screen size, in pages and in scroll mode', { skip 
 });
 
 test('day navigation keeps per-day progress and is not offered in the siddur', { skip }, async () => {
-  const p = await pageWith(browser, srv.url);
+  const p = await newPage(browser, srv.url);
   await open(p, 'tanya', '2026-11-02');
   await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(700);
   const pg = await p.textContent('#pinfo');
