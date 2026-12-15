@@ -6,6 +6,8 @@
 // Sub-utterances are slices of already-prepared speech (after prepareSpeechForTTS and
 // pauseChunks). Concatenation equals the prepared text; spoken phonemes are not rewritten.
 
+import { rewriteWrittenNames } from './tts-prep.js';
+
 export const FOLLOW_PAUSE_MS = 4000;
 export const SPEAK_SIZES = ['off', 'mid', 'large'];
 export const DEFAULT_SPEAK_SIZE = 'mid';
@@ -197,7 +199,7 @@ export function existingFollow(el) {
   return ids.map(id => {
     const nodes = el.dataset?.hl === id ? [el] : [...(el.querySelectorAll?.(`[data-hl="${CSS.escape(id)}"]`) || [])];
     const text = nodes.map(n => n.textContent || '').join('') || (ids.length === 1 ? (el.textContent || '') : '');
-    return { id, letters: lettersOf(text) };
+    return { id, text, letters: lettersOf(text) };
   });
 }
 
@@ -213,7 +215,7 @@ export function prepareFollowChunks(el, { idPrefix, maxLetters } = {}) {
   if (dispChunks.length <= 1) {
     const id = `${prefix}-0`;
     el.dataset.hl = id;
-    return [{ id, letters: lettersOf(display) }];
+    return [{ id, text: display, letters: lettersOf(display) }];
   }
   let off = 0;
   const out = [];
@@ -222,7 +224,7 @@ export function prepareFollowChunks(el, { idPrefix, maxLetters } = {}) {
     const id = `${prefix}-${i}`;
     wrapTextNodes(el, off, off + chunk.length, id);
     off += chunk.length;
-    out.push({ id, letters: lettersOf(chunk) });
+    out.push({ id, text: chunk, letters: lettersOf(chunk) });
   }
   return out;
 }
@@ -323,11 +325,21 @@ export function applyFollowCuts(pauseList, cuts) {
   return out;
 }
 
+// Count the spoken letters of written Names when the display and the prepared speech agree after
+// substitution. Rashi expansions and omitted citations can still require proportional alignment.
+function followWithSpokenNames(follow, prepared, nameOptions) {
+  if (!nameOptions || !Array.isArray(follow) || follow.length < 2 || follow.some(chunk => typeof chunk?.text !== 'string')) return follow;
+  const hebrewLetters = text => text.replace(/[^א-ת]/g, '');
+  const spoken = follow.map(({ text }) => hebrewLetters(rewriteWrittenNames(text, nameOptions).text));
+  if (spoken.join('') !== hebrewLetters(prepared)) return follow;
+  return follow.map((chunk, i) => ({ ...chunk, letters: spoken[i].length }));
+}
+
 /** Map pauseChunks of one already-prepared part onto display follow chunks. */
-export function followPauseChunks(pauseList, follow) {
+export function followPauseChunks(pauseList, follow, nameOptions) {
   const list = Array.isArray(pauseList) ? pauseList : [];
   const prepared = list.map(x => x.c).join('');
-  return applyFollowCuts(list, followCuts(prepared, follow));
+  return applyFollowCuts(list, followCuts(prepared, followWithSpokenNames(follow, prepared, nameOptions)));
 }
 
 export function clearHlNow(root = (typeof document !== 'undefined' ? document : null)) {

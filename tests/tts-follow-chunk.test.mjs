@@ -8,6 +8,7 @@ import {
   followCuts, followPauseChunks, clearHlNow,
 } from '../site/js/tts-live-hl.js';
 import { DEFAULT_PREFS, normalizePrefs } from '../site/js/store.js';
+import { PiperSpeaker } from '../site/js/piper.js';
 import { serve, launch, pageWith, CHROME, openChrome } from './helpers.mjs';
 
 const skip = !CHROME && 'no Chrome';
@@ -82,6 +83,27 @@ test('t362u: followCuts merges a punctuation-only tail into the previous slice',
   }
 });
 
+test('t362u: Piper queues sanitized speech with the right highlight IDs and pause gaps', () => {
+  const source = 'בָּאנוּ לְכָאן הַיּוֹם בְּעֶזְרַת ד׳, נַמְשִׁיךְ לִקְרֹא אֶת הַטֶּקְסְט. וְעַכְשָׁו נִלְמַד כָּל מִלָּה';
+  const display = splitFollowText(source, 24);
+  assert.equal(display.length, 3);
+  const follow = display.map((text, i) => ({ id: `piper-${i}`, text, letters: lettersOf(text) }));
+  const segment = { parts: [source] };
+  const opts = { guardNames: true, divineName: 'hashem' };
+  const speaker = new PiperSpeaker({});
+  const readQueue = () => speaker.queue.map(({ text, gap, hl }) => [text, gap, hl?.id]);
+  const first = 'בָּאנוּ לְכָאן הַיּוֹם בְּעֶזְרַת הַשֵּׁם,';
+  const second = ' נַמְשִׁיךְ לִקְרֹא אֶת הַטֶּקְסְט.';
+  speaker.load([segment], opts);
+  assert.deepEqual(readQueue(), [[first + second, 0.38, undefined], [display[2], 0.22, undefined]]);
+  speaker.load([{ ...segment, hls: [follow] }], opts);
+  assert.deepEqual(readQueue(), [
+    [first, 0, 'piper-0'],
+    [second, 0.38, 'piper-1'],
+    [display[2], 0.22, 'piper-2'],
+  ]);
+});
+
 test('t362u: speech/display alignment stays 1:1 when counts match, and maps by letters otherwise', () => {
   const a = alignChunks(['א.', 'ב.'], ['א.', 'ב.']);
   assert.deepEqual(a, [{ speech: 'א.', hi: 0 }, { speech: 'ב.', hi: 1 }]);
@@ -119,7 +141,8 @@ test('t362u: source keeps frozen pins and adds the size control next to the high
   const tts = fs.readFileSync(new URL('../site/js/tts.js', import.meta.url), 'utf8');
   const piper = fs.readFileSync(new URL('../site/js/piper.js', import.meta.url), 'utf8');
   assert.match(tts, /followPauseChunks\(\[\.\.\.pauseChunks\(prepared\)\]/);
-  assert.match(piper, /followPauseChunks\(\[\.\.\.pauseChunks\(prepared\)\]/);
+  assert.match(piper, /const text = this\.isPro \? pointEinAffirmations\(prepared\) : prepared;/);
+  assert.match(piper, /followPauseChunks\(\[\.\.\.pauseChunks\(text\)\], s\.hls\?\.\[pi\], nameOptions\)/);
   assert.doesNotMatch(app, /הצג מה שהוקרא/);
   const css = fs.readFileSync(new URL('../site/css/app.css', import.meta.url), 'utf8');
   assert.match(css, /data-speak-size="mid"/);

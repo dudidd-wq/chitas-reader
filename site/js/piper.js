@@ -147,11 +147,11 @@ export class PiperSpeaker extends Speaker {
       // the voice needs the vowels: niqqud is always kept for it (the "stress" setting concerns the browser's engine)
       s.parts.forEach((html, pi) => {
         const primary = !!s.primaryParts?.[pi];
-        const prepared = prepareSpeechForTTS(html, { stress: true, divineName: s.divineNames?.[pi] ?? opts.divineName, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], primaryStress: primary, unit: opts.unit, guardNames: this.isPro || opts.guardNames });
-        // 1.0.101: pauseChunks for every source (comma 0.18 s, sentence 0.38 s). Gemara already used this.
+        const nameOptions = { divineName: s.divineNames?.[pi] ?? opts.divineName, guardNames: this.isPro || opts.guardNames };
+        const prepared = prepareSpeechForTTS(html, { ...nameOptions, stress: true, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], primaryStress: primary, unit: opts.unit });
         // t362u: follow sub-utterances are slices of this already-prepared text (concat unchanged; mid-slice gap is 0).
         const text = this.isPro ? pointEinAffirmations(prepared) : prepared;
-        for (const { c, gap, hl } of followPauseChunks([...pauseChunks(text)], s.hls?.[pi])) chunks.push(primary
+        for (const { c, gap, hl } of followPauseChunks([...pauseChunks(text)], s.hls?.[pi], nameOptions)) chunks.push(primary
           ? { c: c.replace(/\u05AB/g, ''), acc: { primary: c }, gap, hl }
           : { c, acc: s.accParts?.[pi] ?? (pi === 0 ? s.acc : null), gap, hl });
       });
