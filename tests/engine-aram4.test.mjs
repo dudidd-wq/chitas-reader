@@ -134,19 +134,46 @@ test('ARAM4: compiled Bavli speech is a fixed point of the lexicon (Mishnah stat
   assert.deepEqual(open, []);
 });
 
-test('ARAM4: frozen identity – non-target speech and its Israeli / Chabad IPA are byte-identical to base 2ec6d09a', () => {
+test('ARAM4: frozen identity – non-target speech and IPA match the base fixture with six Onkelos Name substitutions', () => {
   const fx = JSON.parse(fs.readFileSync(new URL('./fixtures/aram4-identity.json', import.meta.url), 'utf8'));
   assert.ok(fx.rows.length > 300);
   const pick = (j, p) => p.replace(/\]/g, '').split(/[.[]/).filter(Boolean).reduce((o, k) => o?.[/^\d+$/.test(k) ? +k : k], j);
   const mode = { yerushalmi: 'gemara', 'bavli-mishnah': 'gemara', onkelos: 'onkelos', tanya: 'prose', tolt: 'prose', rambam: 'prose' };
+  // Round 11 reads דַּייָ (ד + the Targum's Divine-Name abbreviation) as דַּהַשֵּׁם in hashem mode.
+  // Each exception identifies the exact zero-based word in the frozen IPA. All other bytes stay pinned.
+  const nameWords = new Map([
+    ['onkelos/Deuteronomy/18.json#say[0]', 12], // the offerings of the Lord
+    ['onkelos/Deuteronomy/26.json#say[0]', 4],  // the land the Lord your God gives you
+    ['onkelos/Deuteronomy/26.json#say[1]', 7],  // the produce from the land the Lord your God gives you
+    ['onkelos/Genesis/24.json#say[2]', 3],      // the oath by the Word of the Lord
+    ['onkelos/Genesis/32.json#say[1]', 6],      // the angels of the Lord
+    ['onkelos/Leviticus/2.json#say[2]', 8],     // the offerings of the Lord
+  ]);
+  const nameIPA = { israeli: ['dajˈa', 'dahaʃˈem'], chabad: ['dˈajo', 'dahˈaʃejm'] };
   for (const r of fx.rows) {
     const s = pick(json(r.file), r.path); assert.equal(typeof s, 'string', r.file + r.path);
     assert.equal(sha(s), r.say, r.file + r.path);
     const opt = r.source === 'bavli-mishnah' ? { source: 'bavli', mishnah: true } : r.source === 'onkelos' ? {} : { source: r.source };
     assert.equal(sha(aramSayText(s, mode[r.source], opt)), r.pass, 'pass ' + r.file + r.path);
-    assert.equal(ipa(s, 'israeli'), r.israeli, 'israeli ' + r.file + r.path);
-    assert.equal(ipa(s, 'chabad'), r.chabad, 'chabad ' + r.file + r.path);
+    const key = `${r.file}#${r.path}`;
+    const nameAt = nameWords.get(key);
+    if (nameAt !== undefined) {
+      assert.equal(r.source, 'onkelos', key);
+      assert.match(s.split(' ')[nameAt], /^דַּייָ׃?$/, key);
+      nameWords.delete(key);
+    }
+    for (const [havara, [before, after]] of Object.entries(nameIPA)) {
+      let expected = r[havara];
+      if (nameAt !== undefined) {
+        const words = expected.split(' ');
+        assert.equal(words[nameAt].replace(/\.$/, ''), before, `${havara} ${key} base Name IPA`);
+        words[nameAt] = after + words[nameAt].slice(before.length);
+        expected = words.join(' ');
+      }
+      assert.equal(ipa(s, havara), expected, `${havara} ${key}`);
+    }
   }
+  assert.deepEqual([...nameWords], [], 'every Onkelos allow-list entry must match a fixture row');
 });
 
 test('ARAM4: production builder and TTS path on real compiled strings (frozen speech and IPA)', async () => {
