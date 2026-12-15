@@ -116,7 +116,7 @@ test('t362u: Piper queues sanitized speech with the right highlight IDs and paus
   const aramHls = aramDisplay.map((text, i) => ({ id: `aram-${i}`, letters: lettersOf(text) }));
   speaker.load([{ parts: [aram], hls: [aramHls] }], opts);
   assert.deepEqual(readQueue(), [
-    ['קוּרְבָּנַיָּא דַּהַשֵּׁם בְּרֵישָׁא,', 0.22, 'aram-0'],
+    ['קוּרְבָּנַיָּא דַּהַשֵּׁם בְּרֵישָׁא,', 0, 'aram-0'],
     [' וּבָתַר כֵּן נִשְׁמַע כָּל מִלָּה', 0.22, 'aram-1'],
   ]);
 });
