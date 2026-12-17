@@ -368,7 +368,7 @@ test('flags: sanitize unknown values, fetch with no-store and fall back to the s
   const f = await refreshFlags({ store: s, fetchFn: async (u, o) => { seen = o; return { ok: true, json: async () => ({ pro: 'beta', coi: 'off' }) }; } });
   assert.equal(seen.cache, 'no-store'); assert.equal(f.pro, 'beta');
   const g = await refreshFlags({ store: s, fetchFn: async () => { throw new Error('offline'); } }); assert.equal(g.pro, 'beta');
-  const site = JSON.parse(fs.readFileSync(root + 'site/flags.json', 'utf8')); assert.equal(site.pro, 'hidden'); assert.equal(site.prepared, 'off');
+  const site = JSON.parse(fs.readFileSync(root + 'site/flags.json', 'utf8')); assert.equal(site.pro, 'beta'); assert.equal(site.prepared, 'off');   // 16.12.2026 owner: beta = section visible in settings, engine off by default
 });
 test('hidden unlock: only a code whose SHA-256 matches opens the section; ?safe=1 and pro:off close it', async () => {
   assert.match(UNLOCK_HASH, /^[0-9a-f]{64}$/);

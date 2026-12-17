@@ -24,7 +24,7 @@ export function proSettingsHtml(prefs) {
   if (!proSupported()) return '<fieldset id="pro"><legend>קול מקצועי</legend><small>הדפדפן הזה אינו תומך בקול המקצועי.</small></fieldset>';
   const flags = savedFlags();
   const voices = g => PRO_VOICES.filter(v => v.gender === g).map(v => `<label><input type="radio" name="proVoice" value="${v.id}" ${proVoicePref() === v.id ? 'checked' : ''}>${esc(v.name)} (${g === 'male' ? 'גבר' : 'אישה'})</label>`).join('');
-  return `<fieldset id="pro"><legend>קול מקצועי (בבדיקה)</legend>
+  return `<fieldset id="pro"><legend>קול מקצועי (ניסיוני)</legend>
     <div class="seg-ctl" role="radiogroup" aria-label="מנוע הקראה מקצועי">
       <label><input type="radio" name="proEngine" value="off" ${!['pro', 'cloud'].includes(prefs.ttsEngine) ? 'checked' : ''}>לא בשימוש</label>
       <label><input type="radio" name="proEngine" value="pro" ${prefs.ttsEngine === 'pro' ? 'checked' : ''}>מקצועי במכשיר</label>

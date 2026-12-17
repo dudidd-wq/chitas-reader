@@ -1419,3 +1419,7 @@ html[data-rashi-font="text"][data-design] .r-content .rashi { font-family: var(-
 .said-wrong-row .btn { min-height: 44px; }
 #said-wrong-hint { margin: 0 0 1rem; }
 #toast:has(#swReload) { pointer-events: auto; }
+
+/* 1.0.258: pro settings opt-in – controls shown with the pro section meet the 44×44 tap target */
+#pro-cloud-region, #pro-cloud-key { min-height: 44px; box-sizing: border-box; }
+#pro a[href*="LICENSE.blue-codec"] { display: inline-block; min-height: 44px; min-width: 44px; line-height: 44px; padding: 0 .25rem; }
