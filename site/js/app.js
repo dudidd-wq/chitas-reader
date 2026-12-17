@@ -2771,6 +2771,8 @@ function closeReader() {
 if (!prefs.locationChosen) prefs.il = guessIsrael();  // stated default until the reader chooses (not saved as a choice)
 applyPrefs();
 route(); syncNav();
+// 1.0.259: the pro voice reloads the page once to turn on cross-origin isolation; come back to the הקראה settings the user was in
+try { if (localStorage.getItem('pro-reopen-tts-sheet') === '1') { localStorage.removeItem('pro-reopen-tts-sheet'); if (!$('#reader').hidden) setTimeout(() => openSheet('tts'), 300); } } catch { /* blocked */ }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // Update flow: the new worker activates immediately (skipWaiting); the running page still has the old code,
   // so reload at once on the home page, or offer a reload in the reader (never interrupt reading/TTS).

@@ -8,7 +8,7 @@ import { divineGuard, hasUnresolvedEin, SAFE_NAME } from './pro-guard.js';
 import { chunkForPhonikud } from './phonikud-core.js';
 import { Speaker } from './tts.js';
 import { cloudOptedIn, setCloudOptIn, setCloudKey, deleteCloudKey, cloudKeyInfo } from './cloud.js';
-import { isLowMem, isIOS, resetCrashes } from './pro-checks.js';
+import { isLowMem, isIOS, isMobile, resetCrashes } from './pro-checks.js';
 import { savedFlags, isChromium, clearCoiMarker, proVoicePref, setProVoicePref, rememberEngine, previousEngine, proPhonikudPrepass, setProPhonikudPrepass } from './flags.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const escHtmlText = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -17,6 +17,16 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked
 const lsDel = k => { try { localStorage.removeItem(k); } catch { /* blocked */ } };
 const mb = n => Math.round(n / 1e6);
 const AFTER_RELOAD = 'pro-selftest-after-reload', PH_MAX = 3000;
+// 1.0.259: a phone does not get the one-time reload for cross-origin isolation. On a phone the reload looked like the
+// screen "flew away" (the settings closed and the lesson came back), and the self-test right after it loads the ~85 MB of
+// models with threads. A phone runs the self-test in place, on one thread; isolation starts on the next normal visit.
+const deferReload = () => isMobile();
+const RELOAD_LATER = ' ההאצה (כמה תהליכונים) תופעל בכניסה הבאה לאתר.';
+export const REOPEN_SHEET = 'pro-reopen-tts-sheet';
+/** true once after a reload that this module started, so the app can reopen the הקראה settings the user was in */
+export function takeReopenSheet() { const v = lsGet(REOPEN_SHEET) === '1'; lsDel(REOPEN_SHEET); return v; }
+/** run a model-loading step; any failure is reported in the status line instead of escaping */
+async function guarded(st, ctx, fn) { try { return await fn(); } catch (e) { const m = 'הקול המקצועי לא נטען (' + (e?.message || e) + '). ההקראה תמשיך בקול הקיים.'; st.textContent = m; ctx.toast(m); return null; } }
 const SRC_LABEL = { [SRC.EDIT]: 'עריכה שלך', [SRC.SOURCE]: 'ניקוד המקור', [SRC.PHONIKUD]: 'Phonikud (משוער)', [SRC.VOCLEX]: 'מילון (משוער)', [SRC.RULES]: 'כללים (משוער)' };
 
 /** ctx: {prefs, setPref, toast, onEngineChange} */
@@ -67,7 +77,7 @@ export async function bindProSettings(root, ctx) {
       : t.ok ? `מותקן ועבר בדיקה (מהירות ${t.rtf.toFixed(2)}, ${t.threads} תהליכונים${t.coi ? '' : ', בלי בידוד – אפשר לרענן את הדף'}).`
       : t.reason === '32bit' ? 'המכשיר לא תומך (32 סיביות).' : `המכשיר איטי מדי לקול המקצועי (מהירות ${t.rtf?.toFixed(2)} > 0.8). ההקראה תמשיך בקול הקיים.`;
   };
-  if (lsGet(AFTER_RELOAD)) { lsDel(AFTER_RELOAD); resetCrashes(); test.disabled = true; st.textContent = 'מריץ בדיקה עצמית…'; runSelfTest(m => { st.textContent = m; }).catch(e => ctx.toast('הבדיקה נכשלה: ' + e.message)).finally(() => { test.disabled = false; refresh(); }); }
+  if (lsGet(AFTER_RELOAD)) { lsDel(AFTER_RELOAD); resetCrashes(); test.disabled = true; st.textContent = 'מריץ בדיקה עצמית…'; guarded(st, ctx, () => runSelfTest(m => { st.textContent = m; })).finally(() => { test.disabled = false; refresh(); }); }
   root.addEventListener('change', e => {
     if (e.target.name === 'proVoice') setProVoicePref(e.target.value);
     // "not in use" goes back to the engine the reader had before (Piper stays Piper), never silently to the browser voice
@@ -78,15 +88,15 @@ export async function bindProSettings(root, ctx) {
     try {
       await installPro((d, t) => { prog.value = d / t; st.textContent = `מוריד… ${mb(d)} מתוך ${mb(t)} MB`; }); const marked = await enableCOI();
       // threads need cross-origin isolation, which starts on the next page load: reload once, then the self-test runs by itself
-      if (marked && !globalThis.crossOriginIsolated && navigator.serviceWorker?.controller) { lsSet(AFTER_RELOAD, '1'); st.textContent = 'הורד. מרענן את הדף פעם אחת להפעלת האצה…'; setTimeout(() => location.reload(), 900); return; }
-      st.textContent = 'הורד. מריץ בדיקה עצמית…'; await runSelfTest(m => { st.textContent = m; });
+      if (marked && !globalThis.crossOriginIsolated && navigator.serviceWorker?.controller && !deferReload()) { lsSet(AFTER_RELOAD, '1'); lsSet(REOPEN_SHEET, '1'); st.textContent = 'הורד. מרענן את הדף פעם אחת להפעלת האצה…'; setTimeout(() => location.reload(), 900); return; }
+      st.textContent = 'הורד. מריץ בדיקה עצמית…'; await guarded(st, ctx, () => runSelfTest(m => { st.textContent = m; })); if (deferReload() && !globalThis.crossOriginIsolated && marked) st.textContent += RELOAD_LATER;
     }
     catch (e) { ctx.toast(e.code === 'quota' ? 'אין מספיק מקום במכשיר להורדה.' : `ההורדה נכשלה (${e.message}).`); }
     finally { dl.disabled = false; prog.hidden = true; refresh(); }
   });
   test.addEventListener('click', async () => {
     // a device that lost its isolation marker (kill switch, ?no-coi=1, a failed reload) gets it back first, then tests
-    if (isChromium() && !globalThis.crossOriginIsolated && navigator.serviceWorker?.controller && savedFlags().coi !== 'off') { resetCrashes(); await enableCOI(); lsSet(AFTER_RELOAD, '1'); st.textContent = 'מרענן את הדף פעם אחת להפעלת האצה…'; setTimeout(() => location.reload(), 900); return; }
+    if (isChromium() && !globalThis.crossOriginIsolated && navigator.serviceWorker?.controller && savedFlags().coi !== 'off' && !deferReload()) { resetCrashes(); await enableCOI(); lsSet(AFTER_RELOAD, '1'); lsSet(REOPEN_SHEET, '1'); st.textContent = 'מרענן את הדף פעם אחת להפעלת האצה…'; setTimeout(() => location.reload(), 900); return; }
     test.disabled = true; resetCrashes(); try { await runSelfTest(m => { st.textContent = m; }); } catch (e) { ctx.toast('הבדיקה נכשלה: ' + e.message); } finally { test.disabled = false; refresh(); } });
   del.addEventListener('click', async () => { if (!confirm('למחוק את הקול המקצועי מהמכשיר?')) return; await removePro(); await disableCOI(); if (['pro'].includes(ctx.prefs.ttsEngine)) ctx.setPref('ttsEngine', previousEngine()); refresh(); });
   phdl?.addEventListener('click', async () => { phdl.disabled = true; prog.hidden = false; try { await installPhonikud((d, t) => { prog.value = d / t; st.textContent = `מוריד Phonikud… ${mb(d)} מתוך ${mb(t)} MB`; }); } catch (e) { ctx.toast(`ההורדה נכשלה (${e.message}).`); } finally { phdl.disabled = false; prog.hidden = true; refresh(); } });
