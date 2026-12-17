@@ -23,10 +23,24 @@ const AFTER_RELOAD = 'pro-selftest-after-reload', PH_MAX = 3000;
 const deferReload = () => isMobile();
 const RELOAD_LATER = ' ההאצה (כמה תהליכונים) תופעל בכניסה הבאה לאתר.';
 export const REOPEN_SHEET = 'pro-reopen-tts-sheet';
-/** true once after a reload that this module started, so the app can reopen the הקראה settings the user was in */
-export function takeReopenSheet() { const v = lsGet(REOPEN_SHEET) === '1'; lsDel(REOPEN_SHEET); return v; }
-/** run a model-loading step; any failure is reported in the status line instead of escaping */
-async function guarded(st, ctx, fn) { try { return await fn(); } catch (e) { const m = 'הקול המקצועי לא נטען (' + (e?.message || e) + '). ההקראה תמשיך בקול הקיים.'; st.textContent = m; ctx.toast(m); return null; } }
+let selfTestJob;
+function startSelfTest() {
+  if (selfTestJob) return selfTestJob;
+  const job = selfTestJob = { message: 'מריץ בדיקה עצמית…' };
+  job.done = Promise.resolve().then(() => runSelfTest(message => {
+    job.message = message;
+    if (job.status) job.status.textContent = message;
+  })).finally(() => { selfTestJob = null; });
+  return job;
+}
+const SAMPLE_TEXT = 'שָׁלוֹם! זֹאת דֻּגְמָה שֶׁל הַקּוֹל הַמִּקְצוֹעִי.';
+const SAMPLE_NOT_READY = {
+  'not-installed': 'יש להוריד את הקול המקצועי לפני השמעת דוגמה.',
+  'no-selftest': 'יש להריץ בדיקה עצמית לפני השמעת דוגמה.',
+  slow: 'הקול המקצועי לא עבר את הבדיקה העצמית במכשיר הזה.',
+  crashes: 'הקול המקצועי הושבת אחרי קריסות. יש לרענן ולהריץ בדיקה עצמית.',
+  '32bit': 'הקול המקצועי דורש מכשיר 64 סיביות.',
+};
 const SRC_LABEL = { [SRC.EDIT]: 'עריכה שלך', [SRC.SOURCE]: 'ניקוד המקור', [SRC.PHONIKUD]: 'Phonikud (משוער)', [SRC.VOCLEX]: 'מילון (משוער)', [SRC.RULES]: 'כללים (משוער)' };
 
 /** ctx: {prefs, setPref, toast, onEngineChange} */
@@ -41,6 +55,7 @@ export function proSettingsHtml(prefs) {
       ${flags.cloud === 'on' ? `<label><input type="radio" name="proEngine" value="cloud" ${prefs.ttsEngine === 'cloud' ? 'checked' : ''}>ענן (מפתח Azure שלך)</label>` : ''}
     </div>
     <p class="qv-sub">קול:</p><div class="seg-ctl" role="radiogroup">${voices('male')}${voices('female')}</div>
+    <p class="row"><button type="button" class="btn ghost" id="pro-sample">השמעה לדוגמה</button></p>
     <p id="pro-st" role="status" aria-live="polite">בודק…</p>
     <progress id="pro-prog" max="1" value="0" hidden></progress>
     <p class="row"><button type="button" class="btn" id="pro-dl" hidden>הורדת הקול המקצועי (${mb(packBytes())} MB)</button>
@@ -63,12 +78,12 @@ export function proSettingsHtml(prefs) {
   </fieldset>`;
 }
 export async function bindProSettings(root, ctx) {
-  const st = root.querySelector('#pro-st'); if (!st) return;
+  const st = root.querySelector('#pro-st'); if (!st?.isConnected) return;
   const dl = root.querySelector('#pro-dl'), del = root.querySelector('#pro-del'), test = root.querySelector('#pro-test'), prog = root.querySelector('#pro-prog');
   const phdl = root.querySelector('#pro-ph-dl'), phdel = root.querySelector('#pro-ph-del'), phopt = root.querySelector('#pro-ph-opt'), phpre = root.querySelector('#pro-ph-prepass');
-  const refresh = async () => {
+  const refresh = async (isCurrent = () => true) => {
     const s = await proStatus(), t = selfTestResult(), r = await proReady();
-    if (!st.isConnected) return;
+    if (!st.isConnected || selfTestJob || test.disabled || !isCurrent()) return;
     dl.hidden = s.pack; del.hidden = !s.pack; test.hidden = !s.pack;
     if (phdl) { phdl.hidden = s.phonikud || !s.pack; phdel.hidden = !s.phonikud; if (phopt) phopt.hidden = !s.phonikud; }
     st.textContent = !s.pack ? 'הקול המקצועי אינו מותקן. ההורדה רק בלחיצה.'
@@ -77,9 +92,40 @@ export async function bindProSettings(root, ctx) {
       : t.ok ? `מותקן ועבר בדיקה (מהירות ${t.rtf.toFixed(2)}, ${t.threads} תהליכונים${t.coi ? '' : ', בלי בידוד – אפשר לרענן את הדף'}).`
       : t.reason === '32bit' ? 'המכשיר לא תומך (32 סיביות).' : `המכשיר איטי מדי לקול המקצועי (מהירות ${t.rtf?.toFixed(2)} > 0.8). ההקראה תמשיך בקול הקיים.`;
   };
-  if (lsGet(AFTER_RELOAD)) { lsDel(AFTER_RELOAD); resetCrashes(); test.disabled = true; st.textContent = 'מריץ בדיקה עצמית…'; guarded(st, ctx, () => runSelfTest(m => { st.textContent = m; })).finally(() => { test.disabled = false; refresh(); }); }
+  const showSelfTest = async () => {
+    ctx.stopSample?.();
+    const job = startSelfTest();
+    job.status = st;
+    st.textContent = job.message;
+    test.hidden = false; test.disabled = true;
+    try {
+      await job.done;
+      test.disabled = false;
+      await refresh();
+    } catch (e) {
+      st.textContent = 'הבדיקה העצמית נכשלה (' + (e?.message || e) + '). ההקראה תמשיך בקול הקיים.';
+    } finally { test.disabled = false; }
+  };
+  root.querySelector('#pro-sample')?.addEventListener('click', async () => {
+    const { isCurrent, setSource } = ctx.beginSample();
+    if (selfTestJob) { ctx.toast('הבדיקה העצמית פועלת. אפשר להשמיע דוגמה כשהיא תסתיים.'); return; }
+    const failed = () => { if (isCurrent()) st.textContent = 'לא ניתן להשמיע דוגמה של הקול המקצועי.'; };
+    const speaker = new ProSpeaker({ onError: failed });
+    try {
+      if (!speaker.usesForegroundAudio()) speaker.ctx();
+      const ready = await proReady();
+      if (!isCurrent()) return;
+      if (!ready.ok) { st.textContent = SAMPLE_NOT_READY[ready.reason] || 'הקול המקצועי אינו זמין להשמעת דוגמה.'; return; }
+      await refresh(isCurrent);
+      if (!isCurrent()) return;
+      ctx.pauseReading();
+      setSource({ stop: () => speaker.stop(true) });
+      speaker.load([{ parts: [SAMPLE_TEXT] }], { proVoice: proVoicePref(), havara: ctx.prefs.ttsHavara, guardNames: true, preview: true }, { title: 'דוגמת קול מקצועי' });
+      speaker.startAt(0);
+    } catch { failed(); }
+  });
   root.addEventListener('change', e => {
-    if (e.target.name === 'proVoice') setProVoicePref(e.target.value);
+    if (e.target.name === 'proVoice') { setProVoicePref(e.target.value); ctx.onVoiceChange?.(e.target.value); }
     // "not in use" goes back to the engine the reader had before (Piper stays Piper), never silently to the browser voice
     if (e.target.name === 'proEngine') { const v = e.target.value; if (v !== 'off' && !['pro', 'cloud'].includes(ctx.prefs.ttsEngine)) rememberEngine(ctx.prefs.ttsEngine); ctx.setPref('ttsEngine', v === 'off' ? previousEngine() : v); ctx.onEngineChange?.(); }
   });
@@ -89,16 +135,17 @@ export async function bindProSettings(root, ctx) {
       await installPro((d, t) => { prog.value = d / t; st.textContent = `מוריד… ${mb(d)} מתוך ${mb(t)} MB`; }); const marked = await enableCOI();
       // threads need cross-origin isolation, which starts on the next page load: reload once, then the self-test runs by itself
       if (marked && !globalThis.crossOriginIsolated && navigator.serviceWorker?.controller && !deferReload()) { lsSet(AFTER_RELOAD, '1'); lsSet(REOPEN_SHEET, '1'); st.textContent = 'הורד. מרענן את הדף פעם אחת להפעלת האצה…'; setTimeout(() => location.reload(), 900); return; }
-      st.textContent = 'הורד. מריץ בדיקה עצמית…'; await guarded(st, ctx, () => runSelfTest(m => { st.textContent = m; })); if (deferReload() && !globalThis.crossOriginIsolated && marked) st.textContent += RELOAD_LATER;
+      await showSelfTest();
+      if (deferReload() && !globalThis.crossOriginIsolated && marked) st.textContent += RELOAD_LATER;
     }
-    catch (e) { ctx.toast(e.code === 'quota' ? 'אין מספיק מקום במכשיר להורדה.' : `ההורדה נכשלה (${e.message}).`); }
-    finally { dl.disabled = false; prog.hidden = true; refresh(); }
+    catch (e) { ctx.toast(e.code === 'quota' ? 'אין מספיק מקום במכשיר להורדה.' : `ההורדה נכשלה (${e.message}).`); await refresh(); }
+    finally { dl.disabled = false; prog.hidden = true; }
   });
   test.addEventListener('click', async () => {
     // a device that lost its isolation marker (kill switch, ?no-coi=1, a failed reload) gets it back first, then tests
     if (isChromium() && !globalThis.crossOriginIsolated && navigator.serviceWorker?.controller && savedFlags().coi !== 'off' && !deferReload()) { resetCrashes(); await enableCOI(); lsSet(AFTER_RELOAD, '1'); lsSet(REOPEN_SHEET, '1'); st.textContent = 'מרענן את הדף פעם אחת להפעלת האצה…'; setTimeout(() => location.reload(), 900); return; }
-    test.disabled = true; resetCrashes(); try { await runSelfTest(m => { st.textContent = m; }); } catch (e) { ctx.toast('הבדיקה נכשלה: ' + e.message); } finally { test.disabled = false; refresh(); } });
-  del.addEventListener('click', async () => { if (!confirm('למחוק את הקול המקצועי מהמכשיר?')) return; await removePro(); await disableCOI(); if (['pro'].includes(ctx.prefs.ttsEngine)) ctx.setPref('ttsEngine', previousEngine()); refresh(); });
+    resetCrashes(); await showSelfTest(); });
+  del.addEventListener('click', async () => { if (selfTestJob || !confirm('למחוק את הקול המקצועי מהמכשיר?')) return; ctx.stopSample(); await removePro(); await disableCOI(); if (['pro'].includes(ctx.prefs.ttsEngine)) ctx.setPref('ttsEngine', previousEngine()); refresh(); });
   phdl?.addEventListener('click', async () => { phdl.disabled = true; prog.hidden = false; try { await installPhonikud((d, t) => { prog.value = d / t; st.textContent = `מוריד Phonikud… ${mb(d)} מתוך ${mb(t)} MB`; }); } catch (e) { ctx.toast(`ההורדה נכשלה (${e.message}).`); } finally { phdl.disabled = false; prog.hidden = true; refresh(); } });
   phdel?.addEventListener('click', async () => { await removePhonikud(); refresh(); });
   phpre?.addEventListener('change', e => setProPhonikudPrepass(e.target.checked));
@@ -111,6 +158,8 @@ export async function bindProSettings(root, ctx) {
     root.querySelector('#pro-cloud-del').addEventListener('click', async () => { await deleteCloudKey(); cinfo(); });
     cinfo();
   }
+  if (lsGet(AFTER_RELOAD)) { lsDel(AFTER_RELOAD); resetCrashes(); return showSelfTest(); }
+  if (selfTestJob) return showSelfTest();
   return refresh();
 }
 /** COI on this device only (the SW adds the headers on the next navigation) – §8.2. Chromium only: Safari and Firefox
@@ -213,6 +262,7 @@ export async function openAnalyze(ctx) {
     }
   });
   $('#pa-read').addEventListener('click', async () => {
+    ctx.stopSample?.();
     const id = ++readRequest, rev = current();
     const r = await proReady();
     if (!dlg.open || id !== readRequest || !isCurrent(rev)) return;
@@ -220,6 +270,7 @@ export async function openAnalyze(ctx) {
     if (!r.ok) { ctx.toast('הקול המקצועי אינו מוכן (הורדה ובדיקה עצמית בהגדרות).'); return; }
     if (!text) return;
     if (hasUnresolvedEin(text)) { ctx.toast('יש לנקד את המילה אין לפני ההקראה. לחצו על המילה כדי לערוך אותה.'); return; }
+    ctx.stopSample?.();
     speaker?.stop(true);
     // the analysed text itself (numbers, punctuation, user edits, LOCKED Divine-Name substitutes and announced URLs /
     // other scripts included) – never pass paste-level edits into ProSpeaker.load where pauseChunks resets word indices

@@ -109,7 +109,7 @@ let lexP = null;
 export function loadVoclex() { lexP ??= caches.open(PRO_CACHE).then(c => c.match(abs(VOCLEX.url))).then(r => r ? r.json() : null).catch(() => null); return lexP; }
 
 // ---------------- workers ----------------
-let blue = null, blueReady = null, blueThreads = 0, seq = 0; const pending = new Map();
+let blue = null, blueReady = null, blueThreads = 0, blueIdleTimer, seq = 0; const pending = new Map();
 // The swap lock (§4.1.8): BlueV3 and Phonikud are never alive together. While a Phonikud pass runs, getBlue() waits
 // for it; runPhonikud() terminates BlueV3 before it loads.
 let phLock = null;
@@ -117,6 +117,7 @@ let phLock = null;
 export const workerCrashes = { n: 0 };
 const err = (code, message = code) => Object.assign(new Error(message), { code });
 export function getBlue(threads = Math.min(selfTestResult()?.threads || 4, threadsNow())) {
+  clearTimeout(blueIdleTimer);
   if (phLock) return phLock.then(() => getBlue(threads));
   if (blue && blueThreads === threads) return blueReady;
   terminateBlue(); blueThreads = threads;
@@ -331,7 +332,7 @@ export class ProSpeaker extends PiperSpeaker {
     // cancelled so it is never played for the wrong index
     if (changed) this.dropAudio(-1);
   }
-  dropAudio(from) { for (const [k, p] of [...this.audio.entries()]) if (parseInt(k) > from) { if (p.st) p.st.cancelled = true; this.audio.delete(k); } }
+  dropAudio(from) { for (const [k, p] of this.audio || []) if (parseInt(k) > from) { if (p.st) p.st.cancelled = true; this.audio.delete(k); } }
   startAt(segIndex = 0, queueIndex) {
     if (Number.isInteger(queueIndex) && queueIndex >= 0 && queueIndex < this.queue.length) this.i = queueIndex;
     else { const k = this.queue.findIndex(q => q.si >= segIndex); this.i = k < 0 ? 0 : k; }
@@ -344,20 +345,25 @@ export class ProSpeaker extends PiperSpeaker {
     if (workerCrashes.n >= 2) { this.fail('pro-crashed'); return false; }
     if (!this.usesForegroundAudio()) this.ctx();
     this.state = 'playing'; this.onState?.('playing'); this.mediaSession(true); this.gov.reset();
-    this.played = Math.min(this.played, this.i - 1); clearTimeout(this.idleTimer); stageOwner = this;
+    this.played = Math.min(this.played, this.i - 1); clearTimeout(blueIdleTimer); stageOwner = this;
     // the heartbeat writes this speaker's current stage (a swap's 'phonikud-run' is never overwritten with 'synth')
     clearInterval(this.hb); this.hb = setInterval(() => sentinelWrite(this.stage), 5000); this.hb.unref?.();
+    const start = this.starting = this.token = Symbol();
     // never load BlueV3 while a Phonikud pass is alive (getBlue waits on the swap lock; play waits on pre-pass/swap too)
     (async () => {
       while (this.swapping) await this.swapping.catch(() => {});
-      if (this.state !== 'playing') return;
+      if (this.token !== start) return;
       if (this.opts.phonikud && this.opts.phonikudPrepass && !this.prepassDone && this.queue.some(q => q.ph === 'todo')) {
         await this.runPrepass();
-        if (this.state !== 'playing') return;
+        if (this.token !== start) return;
       }
       if (workerCrashes.n >= 2) throw err('crashed');
       await getBlue();
-    })().then(() => { if (this.state === 'playing') this.speakCurrent(); }, e => this.fail('pro-' + (e.code || 'load-failed')));
+    })().then(() => {
+      if (this.token === start) this.speakCurrent();
+    }, e => {
+      if (this.token === start) this.fail('pro-' + (e.code || 'load-failed'));
+    });
     return true;
   }
   /** Pre-pass Phonikud mode (§7.1, ARM run 47979515537): run Phonikud on unpointed entries (capped at PREPASS_MAX_CHARS)
@@ -418,10 +424,13 @@ export class ProSpeaker extends PiperSpeaker {
     })().finally(() => { this.swapping = null; });
     return this.swapping;
   }
-  keyFor(i) { return `${i}@${this.opts.rate || 1}@${this.voiceId}@${this.opts.havara || 'israeli'}@${this.gov.steps}`; }
+  synthesisSettings() {
+    return { speed: this.opts.rate || 1, voice: this.voiceId, havara: this.opts.havara || 'israeli', steps: this.gov.steps };
+  }
+  keyFor(i, { speed, voice, havara, steps } = this.synthesisSettings()) { return `${i}@${speed}@${voice}@${havara}@${steps}`; }
   fetchChunk(i) {
     const q = this.queue[i]; if (!q) return null;
-    const key = this.keyFor(i);
+    const settings = this.synthesisSettings(), key = this.keyFor(i, settings);
     if (!this.audio.has(key)) {
       const st = { started: false };
       const p = (async () => {
@@ -431,13 +440,17 @@ export class ProSpeaker extends PiperSpeaker {
         if (workerCrashes.n >= 2 || this.crashRetried.has(q.entry + ':' + q.text)) throw err('crashed');
         await getBlue(); if (st.cancelled) throw err('replanned'); st.started = true;
         const t0 = performance.now();
-        const call = (text, acc = q.acc) => blueCall({ type: 'synth', text, accents: acc, havara: this.opts.havara || 'israeli', voice: this.voiceId, steps: this.gov.steps, final: q.final !== false, cont: ',', speed: this.opts.rate || 1 });
+        const call = (text, acc = q.acc) => {
+          if (st.cancelled) throw err('replanned');
+          return blueCall({ type: 'synth', text, accents: acc, ...settings, final: q.final !== false, cont: ',' });
+        };
         // only a request caught by a Phonikud swap is sent again after the swap; a crash is not retried (K18)
         const once = async (text, acc = q.acc) => { for (let a = 0; ; a++) { try { return await call(text, acc); } catch (e) { if (e.code === 'crashed') this.crashRetried.add(q.entry + ':' + q.text); if (e.code !== 'terminated-by-swap' || a >= 2 || st.cancelled) throw e; while (this.swapping) await this.swapping.catch(() => {}); if (workerCrashes.n >= 2) throw err('crashed'); await getBlue(); } } };
         let m = await once(q.text);
+        if (st.cancelled) throw err('replanned');
         if (m.guarded) this.guarded += m.guarded;
         if (m.unknown?.length) this.unknownIpa += m.unknown.length;
-        if (m.suspect) m = await this.suspectChunk(q, m, once);
+        if (m.suspect) m = await this.suspectChunk(q, m, once, settings, () => st.cancelled);
         // RTF from the worker's own synthesis time: wall time would include waiting behind look-ahead chunks in the queue
         m.rtf = ((m.fallback ? null : m.ms) ?? (performance.now() - t0)) / 1000 / Math.max(0.05, m.audio.length / m.sampleRate);
         return m;
@@ -450,8 +463,8 @@ export class ProSpeaker extends PiperSpeaker {
    *  Piper voice (same gender first, else the other one, with a short notice; on a low-memory phone BlueV3 is released
    *  first); (2) without Piper, the chunk is rendered again in two halves; (3) if that is still suspect, the pro voice
    *  stops and the app continues with the existing engine (onError -> Piper / the browser's local voice). */
-  async suspectChunk(q, m, once) {
-    const fb = await this.piperFallback(q); if (fb) return fb;
+  async suspectChunk(q, m, once, settings, cancelled) {
+    const fb = await this.piperFallback(q, settings, cancelled); if (fb) return fb;
     const ws = q.text.split(/\s+/).filter(Boolean);
     if (ws.length >= 4) {
       const half = Math.floor(ws.length / 2);
@@ -465,14 +478,17 @@ export class ProSpeaker extends PiperSpeaker {
     }
     throw err('suspect', 'runtime check failed: ' + m.suspect);
   }
-  async piperFallback(q) {
+  async piperFallback(q, { voice, speed, havara } = this.synthesisSettings(), cancelled = () => false) {
+    if (this.opts.preview) return null;
     try {
-      const male = PRO_VOICES.find(v => v.id === this.voiceId)?.gender === 'male', s = await voiceStatus();
+      const male = PRO_VOICES.find(v => v.id === voice)?.gender === 'male', s = await voiceStatus();
+      if (cancelled()) return null;
       const same = male ? (s.natural ? 'natural' : null) : (s.full ? 'full' : s.int8 ? 'int8' : null);
       const other = male ? (s.full ? 'full' : s.int8 ? 'int8' : null) : (s.natural ? 'natural' : null);
       const model = same || other; if (!model) return null;
       if (isLowMem()) terminateBlue('released'); // one engine at a time on a low-memory phone
-      const r = await synthWithPiper(model, q.text, q.acc, this.opts.rate || 1, null, this.opts.havara || 'israeli');
+      const r = await synthWithPiper(model, q.text, q.acc, speed, null, havara);
+      if (cancelled()) return null;
       this.fallbacks++; if (!same) this.onNotice?.('קטע זה בקול אחר.');
       return { ...r, fallback: 'piper' };
     } catch (e) {
@@ -487,7 +503,7 @@ export class ProSpeaker extends PiperSpeaker {
     this.chunkStarted = 0;
     if (this.i >= this.queue.length) { this.finish(); return; }
     const i = this.i, q = this.queue[i], token = this.token = Symbol();
-    // K4(i): a chunk is voiced once per pass. Only play / startAt / skip / replay / setRate / setVoice rewind `played`
+    // K4(i): a chunk is voiced once per pass. Play / startAt / skip / replay and settings restarts may rewind `played`
     // (and may voice an index again); any other re-entry (a second ended event, a late timer) moves on instead.
     if (i <= this.played) { this.i = this.played + 1; this.speakCurrent(); return; }
     this.onSegment?.(q.si, q.frac, q);
@@ -526,7 +542,11 @@ export class ProSpeaker extends PiperSpeaker {
     this.maybeSwap(i);
     if (globalThis.__proLog) globalThis.__proLog.push({ i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph });
   }
-  async skipFailed(q, token) { const m = await this.piperFallback(q); if (!m || this.token !== token) return false; this.played = this.queue.indexOf(q); this.playPcm(m, 0, token); this.chunkStarted = performance.now(); return true; }
+  async skipFailed(q, token) {
+    const m = await this.piperFallback(q, this.synthesisSettings(), () => this.token !== token);
+    if (!m || this.token !== token) return false;
+    this.played = this.queue.indexOf(q); this.playPcm(m, 0, token); this.chunkStarted = performance.now(); return true;
+  }
   /** Interleaved-serial Phonikud (§4.1.8): disabled when SERIAL_SWAP is false (ARM K9(f) RSS > 1.4 GB); kept testable via opts.serialSwap. */
   async maybeSwap(i) {
     if (!this.useSerialSwap || !this.opts.phonikud || this.swapping || this.phOff) return;
@@ -600,14 +620,57 @@ export class ProSpeaker extends PiperSpeaker {
     if (this.state === 'playing') this.speakCurrent(); else this.onSegment?.(this.queue[k].si, this.queue[k].frac, this.queue[k]);
   }
   replay() { const cur = this.queue[this.i]; const k = cur ? this.queue.findIndex(q => q.si === cur.si) : -1; this.played = (k < 0 ? this.i : k) - 1; super.replay(); }
-  setRate(r) { this.opts.rate = r; this.gov.reset(); this.played = this.i - 1; this.planOpening(this.i); if (this.state === 'playing') { this.cut(); this.speakCurrent(); } }
+  sentenceStart() {
+    let i = this.i;
+    while (i > 0 && this.queue[i] && this.queue[i - 1].si === this.queue[i].si) {
+      const prev = this.queue[i - 1];
+      if (prev.final !== false && /[.!?׃:;]["״”']?$/.test(prev.text)) break;
+      i--;
+    }
+    return i;
+  }
+  restartWithSettings({ replan = false } = {}) {
+    this.dropAudio(-1);
+    if (this.state === 'stopped') return;
+    this.i = this.sentenceStart();
+    this.played = this.i - 1;
+    if (replan) this.planOpening(this.i);
+    if (this.state === 'playing' && this.token !== this.starting) {
+      this.cut();
+      this.speakCurrent();
+    }
+  }
+  setRate(r) {
+    if (r === this.opts.rate) return;
+    this.opts.rate = r;
+    this.gov.reset();
+    this.restartWithSettings({ replan: true });
+  }
+  setHavara(h) {
+    if (h === this.opts.havara) return;
+    this.opts.havara = h;
+    this.restartWithSettings();
+  }
   setPitch(p) { this.opts.pitch = p; } // pitch shifting is for Piper's timbres only; the pro voices are natural recordings
   setGender(g) { const v = PRO_VOICES.find(x => x.gender === (g === 'female' ? 'female' : 'male')); this.setVoice(g === 'female' ? (this.opts.proFemale || v.id) : (this.opts.proMale || v.id)); }
-  setVoice(id) { if (id === this.voiceId) return; this.voiceId = id; this.gov = new Governor(APPROVED_STEPS[id] || [4], { serial: this.useSerialSwap && !!this.opts.phonikud }); this.played = this.i - 1; if (this.state === 'playing') { this.cut(); this.speakCurrent(); } }
+  setVoice(id) {
+    if (id === this.voiceId) return;
+    this.voiceId = id;
+    this.gov = new Governor(APPROVED_STEPS[id] || [4], { serial: this.useSerialSwap && !!this.opts.phonikud });
+    this.restartWithSettings();
+  }
   /** BlueV3 is released 60 s after reading stops or pauses (or at once when the page is hidden): phones keep one engine */
-  idle() { clearInterval(this.hb); sentinelClear(); if (stageOwner === this) stageOwner = null; clearTimeout(this.idleTimer); if (!blue && !phLock) return; this.idleTimer = setTimeout(() => { if (this.state !== 'playing' && !phLock) terminateBlue('released'); }, 60000); this.idleTimer.unref?.(); }
+  idle() {
+    clearInterval(this.hb);
+    if (stageOwner !== this) return;
+    sentinelClear();
+    stageOwner = null;
+    if (!blue && !phLock) return;
+    blueIdleTimer = setTimeout(() => { if (!stageOwner && !phLock) terminateBlue('released'); }, 60000);
+    blueIdleTimer.unref?.();
+  }
   pause() { this.phAbort?.abort(); super.pause(); this.idle(); }
-  stop(silent) { this.phAbort?.abort(); super.stop(silent); this.idle(); }
+  stop(silent) { this.phAbort?.abort(); this.dropAudio(-1); super.stop(silent); this.idle(); }
   finish() { this.idle(); super.finish(); }
   fail(code) { this.phAbort?.abort(); this.idle(); super.fail(code === 'piper-play-failed' ? 'pro-play-failed' : code); }
 }

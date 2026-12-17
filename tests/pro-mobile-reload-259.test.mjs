@@ -27,10 +27,11 @@ test('a reload started by the pro settings marks the sheet to reopen, and the ap
   assert.match(app, /openSheet\('tts'\)/);
 });
 test('model loading after the download is guarded so a failure is shown, not thrown', () => {
-  assert.match(ui, /await guarded\(st, ctx, \(\) => runSelfTest/);
+  assert.match(ui, /await showSelfTest\(\)/);
+  assert.match(ui, /await job\.done;[\s\S]*?catch \(e\) \{\s+st\.textContent = 'הבדיקה העצמית נכשלה/);
   assert.match(ui, /ההקראה תמשיך בקול הקיים/);
 });
-test('service worker is 1.0.259 and the opt-in stays beta', () => {
-  assert.match(fs.readFileSync(new URL('../site/sw.js', import.meta.url), 'utf8'), /VERSION = '1\.0\.259'/);
+test('service worker is 1.0.260 and the opt-in stays beta', () => {
+  assert.match(fs.readFileSync(new URL('../site/sw.js', import.meta.url), 'utf8'), /VERSION = '1\.0\.260'/);
   assert.equal(JSON.parse(fs.readFileSync(new URL('../site/flags.json', import.meta.url), 'utf8')).pro, 'beta');
 });

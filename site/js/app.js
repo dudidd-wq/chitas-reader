@@ -761,25 +761,39 @@ function qvForm() {
 // 1.0.241: one PSOLA pass from the unshifted base (previewSource); a generation token drops stale clicks so two
 // overlapping "שמע דוגמה" requests cannot play at once (a delayed second start sounded like two voices in unison).
 let sample = null, sampleCtx = null, sampleGen = 0;
-async function playSample(kind) {
-  const gen = ++sampleGen;
+function stopSample() {
+  sampleGen++;
   try { sample?.pause?.(); sample?.stop?.(); } catch { /* ended */ }
   sample = null;
+}
+function beginSample() {
+  stopSample();
+  const gen = sampleGen;
+  return { isCurrent: () => gen === sampleGen, setSource: source => { sample = source; } };
+}
+async function playSample(kind) {
+  stopSample();
+  const gen = sampleGen;
   const { url, timbre } = previewSource(kind, prefs.ttsPitch);
   const fail = () => { if (gen === sampleGen) toast('לא ניתן להשמיע את הדוגמה (אין חיבור?)'); };
-  if (!timbre) { if (gen !== sampleGen) return; const a = new Audio(url); sample = a; a.play().catch(fail); return; }
+  if (!timbre) {
+    const a = new Audio(url);
+    R.speaker?.pause();
+    sample = a;
+    a.play().catch(fail);
+    return;
+  }
   try {
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext; sampleCtx ||= new AC();
     if (sampleCtx.state === 'suspended') sampleCtx.resume().catch(() => {});
     const buf = await sampleCtx.decodeAudioData(await (await fetch(url)).arrayBuffer());
     if (gen !== sampleGen) return;
     const y = applyPreviewTimbre(buf.getChannelData(0).slice(), buf.sampleRate, timbre);
-    if (gen !== sampleGen) return;
     const out = sampleCtx.createBuffer(1, y.length, buf.sampleRate); out.getChannelData(0).set(y);
     const src = sampleCtx.createBufferSource(); src.buffer = out; src.connect(sampleCtx.destination);
-    if (gen !== sampleGen) return;
-    sample = src; src.start();
-    if (gen !== sampleGen) { try { src.stop(); } catch { /* stopped */ } if (sample === src) sample = null; }
+    R.speaker?.pause();
+    sample = src;
+    src.start();
   } catch { fail(); }
 }
 async function bindQv(root) {
@@ -895,6 +909,14 @@ function ttsForm() {
   <small>כשמופעל, ההקראה נעצרת בסוף הקטע שאחרי הזמן שנבחר. השעון רץ גם בהשהיה. השיעור לא מסומן כנלמד. חזרה לקטע הנוכחי: בסרגל ההקראה, «קטע קודם» אחרי כשתי שניות בתוך הקטע.</small>`;
 }
 function bindForm(root, onChange) {
+  const setRate = () => {
+    R.speaker?.setRate(prefs.ttsRate);
+    const t = $('#t-rate'); if (t) t.value = String(prefs.ttsRate);
+  };
+  // A pro restart needs fresh synthesis, so commit the slider once on release.
+  root.querySelector('input[name=ttsRate]')?.addEventListener('change', () => {
+    if (localProSpeaker()) setRate();
+  });
   root.addEventListener('input', e => {
     const el = e.target; if (!el.name || !(el.name in DEFAULT_PREFS)) return;
     let v = el.type === 'checkbox' ? el.checked : el.value;
@@ -912,6 +934,7 @@ function bindForm(root, onChange) {
     // 1.0.114: under a design, picking a font in the list means "my font" – otherwise the choice would not be seen
     if (el.name === 'font' && prefs.design !== 'classic' && prefs.designFont !== 'mine') { setPref('designFont', 'mine'); const m = root.querySelector('input[name=designFont][value=mine]'); if (m) m.checked = true; }
     const o = root.querySelector('#o-' + ({ size: 'size', lineHeight: 'lh', ttsRate: 'rate' })[el.name]); if (o) o.textContent = v;
+    if (el.name === 'ttsRate' && !localProSpeaker()) setRate();
     applyPrefs(); onChange?.(el.name);
   });
   const sel = root.querySelector('#voice-sel'), warn = root.querySelector('#voice-warn');
@@ -928,7 +951,16 @@ function bindForm(root, onChange) {
   });
   bindQv(root);
   const slot = root.querySelector('#pro-slot');
-  if (slot) import('./pro-ui.js').then(m => { slot.innerHTML = m.proSettingsHtml(prefs); m.bindProSettings(slot, { prefs, setPref, toast, onEngineChange: () => { if (R.speaker) { saveSay(); R.speaker.stop(true); R.speaker = null; R.ttsShown = false; showTtsBar(false); } } }); }).catch(() => { slot.remove(); });
+  if (slot) import('./pro-ui.js').then(m => {
+    if (!slot.isConnected) return;
+    slot.innerHTML = m.proSettingsHtml(prefs);
+    return m.bindProSettings(slot, {
+      prefs, setPref, toast, beginSample, stopSample,
+      pauseReading: () => R.speaker?.pause(),
+      onVoiceChange: id => localProSpeaker()?.setVoice(id),
+      onEngineChange: () => restartReaderVoice(false),
+    });
+  }).catch(() => { slot.remove(); });
 }
 function voiceHelp() {
   if (!ttsSupported()) return '<p class="warn">הדפדפן הזה אינו תומך בהקראה (Web Speech API). נסו Chrome, Edge או Safari עדכניים.</p>';
@@ -2382,8 +2414,11 @@ function openSheet(kind, note = '') {
     else if (['size', 'lineHeight', 'layout', 'spread', 'readingBold', 'design', 'designFont'].includes(name)) { const a = anchor(); layout(); restore(a); }
     else if (name === 'wakeLock') requestWake();
     else if (name === 'ttsSpeakSize') { syncSpeakSize(); const ch = document.querySelector('.hl-now'); if (ch && prefs.layout === 'pages' && sanitizeSpeakSize(prefs.ttsSpeakSize) !== 'off' && $('#vp') && $('#rc')) layout(); if (ch) requestAnimationFrame(() => followSpeech(ch.closest('.seg') || ch, 0, ch)); }
-    else if (name.startsWith('tts') && R.speaker && !['ttsRate', 'ttsPitch', 'ttsSleep', 'ttsLiveHighlight', 'ttsSpeakSize'].includes(name)) { const st = R.speaker.state; R.speaker.stop(true); R.speaker = null; if (st === 'playing') ttsToggle(); }
-    else if (name === 'ttsRate') { R.speaker?.setRate(prefs.ttsRate); const t = $('#t-rate'); if (t) t.value = String(prefs.ttsRate); }
+    else if (name.startsWith('tts') && !['ttsRate', 'ttsPitch', 'ttsSleep', 'ttsLiveHighlight', 'ttsSpeakSize'].includes(name)) {
+      // The active pro speaker handles havara directly. These other controls belong to the quality or device voice.
+      if (localProSpeaker() && ['ttsHavara', 'ttsGender', 'ttsModel', 'ttsVoice', 'ttsStress'].includes(name)) return;
+      restartReaderVoice(true);
+    }
   });
 }
 function closeSheet() {
@@ -2625,7 +2660,33 @@ function showWrongView() {
     reader.readAsText(f);
   });
 }
-async function ttsToggle() {
+function localProSpeaker() {
+  const s = R.speaker;
+  return s?.isPro && !s.cloud ? s : null;
+}
+let ttsRequest = 0, voiceRestart = null;
+function restartReaderVoice(restartOther) {
+  const s = R.speaker;
+  if (!s) {
+    if (voiceRestart?.doc === R.doc) ttsToggle(voiceRestart);
+    else ttsRequest++;
+    return;
+  }
+  const playing = s.state === 'playing', pro = localProSpeaker();
+  const q = pro?.queue[pro.sentenceStart()];
+  if (!restartOther) saveSay();
+  s.stop(true); R.speaker = null;
+  if (playing && (pro || restartOther)) ttsToggle(q ? { doc: R.doc, q } : null);
+  else if (!restartOther) { R.ttsShown = false; showTtsBar(false); }
+}
+async function ttsToggle(resume = null) {
+  stopSample();
+  const request = ++ttsRequest;
+  voiceRestart = resume;
+  try { await startReaderSpeech(resume, request); }
+  finally { if (request === ttsRequest) voiceRestart = null; }
+}
+async function startReaderSpeech(resume, request) {
   if (R.speaker) { R.speaker.toggle(); return; }
   const unit = R.unit, iso = R.iso, doc = R.doc;
   if (!doc) return; // still loading (e.g. right after a day change): nothing to read yet
@@ -2637,18 +2698,21 @@ async function ttsToggle() {
   let PM = null, lex = null, proOk = null;
   if (engine === 'pro?') {
     try { PM = prefs.ttsEngine === 'cloud' ? await import('./cloud.js') : await import('./pro-voice.js'); } catch { PM = null; }
+    if (request !== ttsRequest) return;
     if (PM && prefs.ttsEngine === 'pro') { proOk = await PM.proReady(); if (proOk.ok) lex = await PM.loadVoclex(); else PM = null; }
     if (PM && prefs.ttsEngine === 'cloud') { const info = await PM.cloudKeyInfo().catch(() => ({})); if (!PM.cloudOptedIn() || !info.has || personalText() || savedFlags().cloud !== 'on') PM = null; else { try { lex = await (await import('./pro-voice.js')).loadVoclex(); } catch { /* optional voclex */ } } }
+    if (request !== ttsRequest) return;
     if (!PM) toast(prefs.ttsEngine === 'cloud' ? (personalText() ? 'טקסט אישי לא נשלח לענן – ההקראה בקול שבמכשיר.' : 'הקול בענן אינו מוגדר (הסכמה ומפתח בהגדרות) – ההקראה בקול שבמכשיר.') : `הקול המקצועי אינו מוכן (${({ 'not-installed': 'לא הורד', 'no-selftest': 'נדרשת בדיקה עצמית', slow: 'המכשיר איטי מדי', crashes: 'הושבת אחרי קריסות', '32bit': 'מכשיר 32 סיביות', unsupported: 'הדפדפן לא תומך' })[proOk?.reason] || 'לא זמין'}) – ההקראה בקול הקיים.`);
   }
   const eng = PM ? prefs.ttsEngine : engine === 'web' ? 'web' : await ttsEngine();
   if (eng === 'web' && !ttsSupported()) { toast('הדפדפן אינו תומך בהקראה'); return; }
   if (eng === 'web') await waitForVoices();
+  if (request !== ttsRequest || R.doc !== doc) return;
   // 1.0.224: local voices only. No local Hebrew voice (network voices are never used): say so and stop – nothing is sent to a vendor.
   if (eng === 'web' && !hebrewVoices().length) { openSheet('tts', TTS_ERR['no-voice']); return; }
-  if (R.unit !== unit || R.iso !== iso || R.doc !== doc || R.speaker) return;
+  if (request !== ttsRequest || R.unit !== unit || R.iso !== iso || R.doc !== doc || R.speaker) return;
   if (needsAramForms()) await ensureAramForms();
-  if (R.unit !== unit || R.iso !== iso || R.doc !== doc || R.speaker) return;
+  if (request !== ttsRequest || R.unit !== unit || R.iso !== iso || R.doc !== doc || R.speaker) return;
   R.speaker = new (eng === 'pro' ? PM.ProSpeaker : eng === 'cloud' ? PM.CloudSpeaker : eng === 'piper' ? PiperSpeaker : Speaker)({
     onSegment: (i, frac = 0, q) => {
       const el = R.segs[i]; if (!el) return;
@@ -2670,7 +2734,9 @@ async function ttsToggle() {
       if (was !== (st !== 'stopped') && $('#reader').classList.contains('immersive')) { const a = anchor(); layout(); restore(a); }
       $('#t-play').innerHTML = st === 'playing' ? ICON.pause : ICON.play;
       $('#t-play').setAttribute('aria-label', st === 'playing' ? 'השהה' : 'הפעל');
-      if (st === 'playing') armSleepTimer();
+      const sheetPlay = $('#sh-play');
+      if (sheetPlay) sheetPlay.textContent = st === 'playing' ? 'השהה הקראה' : 'התחל הקראה מהעמוד הנוכחי';
+      if (st === 'playing') { stopSample(); armSleepTimer(); }
       else if (st === 'paused') saveSay();
       else if (st === 'stopped') {
         saveSay();
@@ -2730,9 +2796,20 @@ async function ttsToggle() {
   const cur = currentSeg();
   R.ttsShown = true; showTtsBar(true);
   const p = getProgress(...pk());
-  const curI = Math.max(0, R.segs.indexOf(cur));
+  const target = resume?.doc === doc ? resume.q : null;
+  const curI = target?.si ?? Math.max(0, R.segs.indexOf(cur));
   let qi;
-  if (!p?.done && Number.isInteger(p?.say) && p.say >= 0 && p.say < R.speaker.queue.length) {
+  if (target) {
+    // Queue indices change with the engine and opening planner. Match the sentence within its display segment.
+    let distance = Infinity;
+    R.speaker.queue.forEach((q, i, queue) => {
+      if (q.si !== target.si) return;
+      const prev = queue[i - 1];
+      if (prev?.si === q.si && (prev.final === false || !/[.!?׃:;]["״”']?$/.test(prev.text))) return;
+      const d = Math.abs(q.frac - target.frac);
+      if (d < distance) { qi = i; distance = d; }
+    });
+  } else if (!p?.done && Number.isInteger(p?.say) && p.say >= 0 && p.say < R.speaker.queue.length) {
     const si = R.speaker.queue[p.say].si;
     const pos = R.segs[si]?.dataset.id;
     if (pos && pos === cur?.dataset.id) qi = p.say;
