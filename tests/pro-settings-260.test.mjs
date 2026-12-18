@@ -11,13 +11,19 @@ function instrument({ mobile = false, selfTestDelay = 0 } = {}) {
   window.requests = [];
   window.outputs = [];
   window.heldReplies = [];
-  const active = new Set();
+  const active = new Set(), pendingAhead = [];
   const start = (source, path) => {
-    outputs.push({ event: 'start', path, overlap: active.size, request: window.pcmRequest || null, rate: source.playbackRate, detune: source.detune?.value });
+    // 1.0.261: a chunk scheduled ahead on the audio clock is joined gaplessly to the one before it. It begins when that
+    // chunk ends, so it is logged as a start when the previous output ends (as the sequential player did).
+    if (source.__ahead && active.size) { pendingAhead.push({ source, path }); return; }
+    outputs.push({ event: 'start', path, overlap: active.size, request: window.pcmRequest || source.__request || null, rate: source.playbackRate, detune: source.detune?.value });
     active.add(source);
   };
   const stop = (source, path, event = 'stop') => {
     if (active.delete(source)) outputs.push({ event, path });
+    const k = pendingAhead.findIndex(x => x.source === source);
+    if (k >= 0) pendingAhead.splice(k, 1);
+    if (event === 'end' && !active.size && pendingAhead.length) { const n = pendingAhead.shift(); start(n.source, n.path); }
   };
   window.endOutput = () => {
     const [source] = active;

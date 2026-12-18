@@ -283,6 +283,33 @@ export function repointPiece(text, words, from) {
   return { text: out, next: k };
 }
 
+/** 1.0.261: every BlueV3 chunk carries ~0.1-0.2 s of leading silence and ~0.06-0.45 s of trailing silence. Played one
+ *  chunk after another, that silence (plus the hand-off) was heard as a hiccup at every chunk boundary, also in the
+ *  middle of a sentence split by the opening planner. Trim the edges to a short margin (8 ms in, 20 ms out – soft
+ *  onsets and releases kept) before the chunk is played; the intended pauses stay in the appended gap (q.gap). */
+export function trimSilence(audio, sampleRate, { lead = 0.008, tail = 0.02, rel = 0.02, floor = 0.003 } = {}) {
+  const n = audio?.length || 0; if (!n || !sampleRate) return audio;
+  const win = Math.max(1, Math.round(sampleRate * 0.005)), frames = [];
+  for (let s = 0; s < n; s += win) { let e = 0; const end = Math.min(n, s + win); for (let j = s; j < end; j++) e += audio[j] * audio[j]; frames.push(Math.sqrt(e / (end - s))); }
+  const peak = Math.max(...frames); if (!(peak > 0)) return audio;
+  const th = Math.max(floor, peak * rel);
+  let a = 0; while (a < frames.length && frames[a] < th) a++;
+  if (a >= frames.length) return audio; // nothing above the threshold: leave as it is
+  let b = frames.length - 1; while (b > a && frames[b] < th) b--;
+  const start = Math.max(0, a * win - Math.round(lead * sampleRate));
+  const end = Math.min(n, (b + 1) * win + Math.round(tail * sampleRate));
+  if (start === 0 && end === n) return audio;
+  const out = audio.slice(start, end), fade = Math.min(Math.round(sampleRate * 0.004), out.length >> 1);
+  // edges that were cut inside the margin fade quickly, so a cut never clicks
+  if (start > 0) for (let k = 0; k < fade; k++) out[k] *= k / fade;
+  if (end < n) for (let k = 0; k < fade; k++) out[out.length - 1 - k] *= k / fade;
+  return out;
+}
+const trimmed = m => { if (m && m.audio?.length && !m.edgeTrimmed) { m.audio = trimSilence(m.audio, m.sampleRate); m.edgeTrimmed = true; } return m; };
+/** phones: the pro voice plays through one <audio> element (screen-off / lock screen keep playing). A MediaStream from
+ *  Web Audio fed into that element keeps this, and lets chunks be scheduled sample-exactly one after another. */
+export const streamPlaybackSupported = () => typeof HTMLMediaElement === 'function' && 'srcObject' in HTMLMediaElement.prototype && typeof AudioContext === 'function' && typeof AudioContext.prototype.createMediaStreamDestination === 'function';
+
 export class ProSpeaker extends PiperSpeaker {
   get isPro() { return true; }
   /** opts: Piper opts + proVoice (id), proMale/proFemale, lex (voc-lex), phonikud (bool: allowed and installed) */
@@ -455,7 +482,7 @@ export class ProSpeaker extends PiperSpeaker {
         m.rtf = ((m.fallback ? null : m.ms) ?? (performance.now() - t0)) / 1000 / Math.max(0.05, m.audio.length / m.sampleRate);
         return m;
       })();
-      p.st = st; p.catch(() => {}); p.then(r => { p.done = true; p.sec = r.audio.length / r.sampleRate; }, () => { p.done = true; p.sec = 0; }); this.audio.set(key, p);
+      p.st = st; p.catch(() => {}); p.then(r => { trimmed(r); p.value = r; p.done = true; p.sec = r.audio.length / r.sampleRate; }, () => { p.failed = true; }).then(() => { p.done = true; if (p.failed) p.sec = 0; this.onChunkSettled?.(); }, () => { p.done = true; p.sec = 0; }); this.audio.set(key, p);
     }
     return this.audio.get(key);
   }
@@ -541,6 +568,110 @@ export class ProSpeaker extends PiperSpeaker {
     this.chunkStarted = performance.now();
     this.maybeSwap(i);
     if (globalThis.__proLog) globalThis.__proLog.push({ i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph });
+  }
+  // ---------------- 1.0.261: gapless scheduler ----------------
+  /** Web Audio scheduling for every chunk (desktop: straight to the speakers; phones: into one <audio> via MediaStream). */
+  usesScheduler() { return !this.usesForegroundAudio() || (streamPlaybackSupported() && !this.streamFailed); }
+  streamOut() {
+    const ac = this.ctx();
+    if (!this.streamDest || this.streamDest.context !== ac) this.streamDest = ac.createMediaStreamDestination();
+    const el = this.ensureAudioEl();
+    if (el.srcObject !== this.streamDest.stream) {
+      try { el.pause(); } catch { /* not playing */ }
+      if (this.audioUrl) { URL.revokeObjectURL(this.audioUrl); this.audioUrl = null; }
+      el.removeAttribute('src'); el.onended = null; el.srcObject = this.streamDest.stream;
+    }
+    if (el.paused) { const p = el.play(); p?.catch?.(() => { if (this.state === 'playing') this.fail('pro-play-failed'); }); }
+    return this.streamDest;
+  }
+  playPcm(m, pad, token) {
+    if (!this.usesScheduler()) { super.playPcm(m, pad, token); return; }
+    const i = this.i;
+    if (!this.sched || this.sched.token !== token) {
+      this.stopScheduled();
+      this.sched = { token, items: [], nextAt: null, waiting: false, last: i, first: i, watch: null };
+      this.onChunkSettled = () => this.scheduleAhead();
+    }
+    if (this.sched.items.some(x => x.i === i)) { this.sched.waiting = false; return; } // scheduled ahead already
+    this.sched.waiting = false;
+    this.scheduleChunk(i, m, pad);
+    this.scheduleAhead();
+  }
+  scheduleChunk(k, m, pad) {
+    const sc = this.sched, ac = this.ctx();
+    const out = this.usesForegroundAudio() ? this.streamOut() : ac.destination;
+    const buf = ac.createBuffer(1, m.audio.length + pad, m.sampleRate);
+    buf.copyToChannel ? buf.copyToChannel(m.audio, 0) : buf.getChannelData(0).set(m.audio);
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(out);
+    if (this.scheduledAhead) { src.__ahead = true; src.__request = m.request; } // joined gaplessly to the chunk before it (tests count playback starts)
+    const now = ac.currentTime;
+    // the output <audio> adds its own latency, but every chunk goes through the same path: relative timing is exact
+    const at = sc.nextAt != null && sc.nextAt >= now + 0.01 ? sc.nextAt : now + (sc.nextAt == null ? 0 : 0.005);
+    src.start(at);
+    const item = { i: k, src, start: at, end: at + buf.duration, token: sc.token, m };
+    sc.items.push(item); sc.nextAt = item.end; sc.last = k;
+    src.onended = () => this.scheduledEnded(item);
+    this.watchSchedule();
+  }
+  /** join every following chunk that is already rendered, back to back on the audio clock */
+  scheduleAhead() {
+    const sc = this.sched;
+    if (!sc || this.state !== 'playing' || this.token !== sc.token || sc.waiting) return;
+    for (let guard = 0; guard < 64; guard++) {
+      if (this.stopAfterCurrent) return;
+      const k = sc.last + 1, q = this.queue[k]; if (!q) return;
+      const p = this.audio.get(this.keyFor(k));
+      if (!p || !p.done) return;
+      if (p.failed || !p.value) { sc.waiting = true; return; } // the normal path handles the failure when it gets there
+      const m = p.value;
+      this.played = k;
+      if (!m.audio.length) { sc.last = k; continue; }
+      this.scheduledAhead = true;
+      try { this.scheduleChunk(k, m, Math.round((q.gap || 0) * m.sampleRate / (this.opts.rate || 1))); } finally { this.scheduledAhead = false; }
+    }
+  }
+  scheduledEnded(item) {
+    const sc = this.sched;
+    if (!sc || item.token !== sc.token || this.token !== sc.token || this.state !== 'playing') return;
+    if (item.i < sc.last) return; // a later chunk is already scheduled right after this one
+    // last scheduled chunk ended and the next one is not rendered yet (or failed): continue the usual way
+    sc.waiting = true;
+    this.i = Math.max(this.i, sc.last);
+    this.advanceFromChunk(null);
+  }
+  /** follow the audio clock: this.i, the highlight and the sleep timer move at the scheduled chunk starts */
+  watchSchedule() {
+    const sc = this.sched; if (!sc || sc.watch) return;
+    const tick = () => {
+      if (this.sched !== sc) return;
+      sc.watch = null;
+      if (this.state !== 'playing' || this.token !== sc.token) return;
+      const now = this.ctx().currentTime;
+      for (const it of sc.items) {
+        if (it.shown || !(now - it.start >= -0.005)) continue;
+        it.shown = true;
+        if (!it.announced && it.i === sc.first) { it.announced = true; continue; } // speakCurrent already announced this chunk
+        if (this.stopAfterCurrent) { this.stopAfterCurrent = false; this.stop(); this.onSleepStop?.(); return; }
+        this.i = it.i; this.chunkStarted = performance.now();
+        const q = this.queue[it.i]; if (q) this.onSegment?.(q.si, q.frac, q);
+        const m = it.m;
+        if (globalThis.__proLog && q && m) globalThis.__proLog.push({ i: it.i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec: m.audio.length / m.sampleRate, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph, ahead: true });
+      }
+      sc.items = sc.items.filter(it => !(it.shown && it.end < now - 1));
+      sc.watch = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(tick) : setTimeout(tick, 40);
+    };
+    tick();
+  }
+  stopScheduled() {
+    const sc = this.sched; if (!sc) return;
+    if (sc.watch) { globalThis.cancelAnimationFrame?.(sc.watch); clearTimeout(sc.watch); }
+    for (const it of sc.items) { try { it.src.onended = null; it.src.stop(); } catch { /* not started or already stopped */ } }
+    this.sched = null;
+  }
+  cut() {
+    this.stopScheduled();
+    super.cut();
+    if (this.usesForegroundAudio() && this.el?.srcObject) { try { this.el.pause(); } catch { /* already paused */ } }
   }
   async skipFailed(q, token) {
     const m = await this.piperFallback(q, this.synthesisSettings(), () => this.token !== token);
@@ -671,7 +802,7 @@ export class ProSpeaker extends PiperSpeaker {
   }
   pause() { this.phAbort?.abort(); super.pause(); this.idle(); }
   stop(silent) { this.phAbort?.abort(); this.dropAudio(-1); super.stop(silent); this.idle(); }
-  finish() { this.idle(); super.finish(); }
+  finish() { this.stopScheduled(); this.idle(); super.finish(); if (this.usesForegroundAudio() && this.el?.srcObject) { try { this.el.pause(); } catch { /* already paused */ } } }
   fail(code) { this.phAbort?.abort(); this.idle(); super.fail(code === 'piper-play-failed' ? 'pro-play-failed' : code); }
 }
 /** the inline stress tags of compiled speech (acc.primary) follow a piece: each piece gets the tagged words it holds */
