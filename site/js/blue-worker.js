@@ -65,9 +65,9 @@ self.onmessage = async ({ data: m }) => {
       // the IPA and geresh checks (§4.1.7 C): never voice a written Tetragrammaton or output a geresh letter as a bare consonant
       assertSafeIPA(ipa, trace);
       const o = { voice: v, steps: m.steps || 4, final: m.final !== false, cont: m.final === false ? (m.cont || ',') : '', speed: m.speed || 1 };
-      let r = await blue.synth(ipa, { ...o, seed: m.seed }), chk = runtimeCheck(r.audio, SR, ipa);
+      let r = await blue.synth(ipa, { ...o, seed: m.seed }), chk = runtimeCheck(r.audio, SR, ipa, o.speed);
       // coarse runtime check (§4.2): internal silence / extreme length -> render once more with another seed
-      if (!chk.ok) { r = await blue.synth(ipa, { ...o, seed: ((m.seed ?? 0) + 7919) >>> 0 }); chk = runtimeCheck(r.audio, SR, ipa); }
+      if (!chk.ok) { r = await blue.synth(ipa, { ...o, seed: ((m.seed ?? 0) + 7919) >>> 0 }); chk = runtimeCheck(r.audio, SR, ipa, o.speed); }
       const suspect = !chk.ok ? chk.reason : (r.dropped?.length ? 'unknown-ipa' : false);
       self.postMessage({ type: 'audio', id: m.id, audio: r.audio, sampleRate: SR, ipa, ms: Math.round(performance.now() - t), suspect, unknown: r.unknown || [], dropped: r.dropped || [], guarded: g.guarded || 0 }, [r.audio.buffer]);
     } catch (e) { self.postMessage({ type: 'error', id: m.id, code: e.code || 'synth-failed', message: String(e?.message || e) }); }

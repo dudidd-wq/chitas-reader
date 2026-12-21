@@ -1,7 +1,7 @@
 // Pro read-aloud voice (plan §4.1–§4.2): BlueV3 on the device, analysed text (analyzer.js), optional Phonikud.
 // Hidden behind flags.js (pro: hidden) – nothing here runs, downloads or changes behaviour until the reader unlocks it,
 // installs the pack and passes the self-test. Files: 'voice-pro-v1' cache only (separate from Piper's 'voice-v1').
-import { PiperSpeaker, floatToWavBlob, synthWithPiper, voiceStatus } from './piper.js';
+import { PiperSpeaker, floatToWavBlob, synthWithPiper, timbreFor, voiceStatus } from './piper.js';
 import { PRO_PACK, VOCLEX, PHONIKUD_VOCAB, PHONIKUD_MODEL } from './pro-files.js';
 import { VOICE_FILES } from './voice-files.js';
 import { analyze, splitChunk, estSec, CUT_KINDS, phonikudInput, alignPhonikud, needsPhonikud, carryPrimary, skel } from './analyzer.js';
@@ -109,7 +109,18 @@ let lexP = null;
 export function loadVoclex() { lexP ??= caches.open(PRO_CACHE).then(c => c.match(abs(VOCLEX.url))).then(r => r ? r.json() : null).catch(() => null); return lexP; }
 
 // ---------------- workers ----------------
-let blue = null, blueReady = null, blueThreads = 0, blueIdleTimer, seq = 0; const pending = new Map();
+let blue = null, blueReady = null, blueThreads = 0, blueIdleTimer, blueInitTimer, blueStallTimer, seq = 0; const pending = new Map();
+/** Progress-based worker watchdogs (1.0.262): a hung WASM/pthread worker is terminated instead of freezing the app. */
+export const blueTimeouts = { initMs: 45000, stallMs: 30000 };
+/** Scheduler stall thresholds (1.0.262): detects a frozen/suspended AudioContext or dropped onended event on mobile. */
+export const schedTimeouts = { clockStallMs: 2500, endGraceMs: 3000 };
+function clearBlueTimers() { clearTimeout(blueInitTimer); blueInitTimer = null; clearTimeout(blueStallTimer); blueStallTimer = null; }
+function armBlueStall() {
+  clearTimeout(blueStallTimer); blueStallTimer = null;
+  if (!blue || !pending.size || !(blueTimeouts.stallMs > 0)) return;
+  blueStallTimer = setTimeout(() => { if (blue && pending.size) terminateBlue('timeout'); }, blueTimeouts.stallMs);
+  blueStallTimer.unref?.();
+}
 // The swap lock (§4.1.8): BlueV3 and Phonikud are never alive together. While a Phonikud pass runs, getBlue() waits
 // for it; runPhonikud() terminates BlueV3 before it loads.
 let phLock = null;
@@ -122,25 +133,30 @@ export function getBlue(threads = Math.min(selfTestResult()?.threads || 4, threa
   if (blue && blueThreads === threads) return blueReady;
   terminateBlue(); blueThreads = threads;
   sentinelWrite('blue-load');
-  blue = new Worker(new URL('./blue-worker.js', import.meta.url), { type: 'module' });
+  const w = blue = new Worker(new URL('./blue-worker.js', import.meta.url), { type: 'module' });
   blueReady = new Promise((res, rej) => {
-    blue.onmessage = ({ data: m }) => {
-      if (m.type === 'ready') { sentinelWrite(stageNow()); res(m); }
-      else if (m.type === 'error' && m.id == null) { rej(err(m.code, m.message)); terminateBlue('crashed'); }
-      else { const p = pending.get(m.id); if (!p) return; pending.delete(m.id); m.type === 'error' ? p.rej(err(m.code, m.message)) : p.res(m); }
+    if (blueTimeouts.initMs > 0) {
+      blueInitTimer = setTimeout(() => { if (blue === w) { rej(err('timeout', 'blue init timeout')); terminateBlue('timeout'); } }, blueTimeouts.initMs);
+      blueInitTimer.unref?.();
+    }
+    w.onmessage = ({ data: m }) => {
+      if (blue !== w) return;
+      if (m.type === 'ready') { clearTimeout(blueInitTimer); blueInitTimer = null; sentinelWrite(stageNow()); res(m); }
+      else if (m.type === 'error' && m.id == null) { clearTimeout(blueInitTimer); blueInitTimer = null; rej(err(m.code, m.message)); terminateBlue('crashed'); }
+      else { const p = pending.get(m.id); if (!p) return; pending.delete(m.id); armBlueStall(); m.type === 'error' ? p.rej(err(m.code, m.message)) : p.res(m); }
     };
     // a worker-level error (out of memory, a WASM abort) is a crash, never mistaken for a swap: recorded (K18), and the
     // pending requests fail with 'crashed' (fetchChunk does not resend those)
-    blue.onerror = e => { workerCrashes.n++; recordCrash('pro', 'worker'); rej(err('crashed', e.message || 'worker error')); terminateBlue('crashed'); };
+    w.onerror = e => { if (blue !== w) return; workerCrashes.n++; recordCrash('pro', 'worker'); rej(err('crashed', e.message || 'worker error')); terminateBlue('crashed'); };
   });
-  blue.postMessage({ type: 'init', threads });
+  w.postMessage({ type: 'init', threads });
   return blueReady;
 }
-/** code: why the worker goes – 'terminated-by-swap' (a Phonikud pass; requests are resent after it), 'crashed', or
- *  'released' (idle / page hidden / delete). */
-export function terminateBlue(code = 'released') { blue?.terminate(); blue = null; blueReady = null; blueThreads = 0; for (const p of pending.values()) p.rej(err(code)); pending.clear(); }
+/** code: why the worker goes – 'terminated-by-swap' (a Phonikud pass; requests are resent after it), 'crashed',
+ *  'timeout' (hung worker), or 'released' (idle / page hidden / delete). */
+export function terminateBlue(code = 'released') { clearBlueTimers(); blue?.terminate(); blue = null; blueReady = null; blueThreads = 0; for (const p of pending.values()) p.rej(err(code)); pending.clear(); }
 export const blueAlive = () => !!blue;
-function blueCall(msg) { const id = ++seq; return new Promise((res, rej) => { if (!blue) { rej(err('released')); return; } pending.set(id, { res, rej }); blue.postMessage({ ...msg, id }); }); }
+function blueCall(msg) { const id = ++seq; return new Promise((res, rej) => { if (!blue) { rej(err('released')); return; } pending.set(id, { res, rej }); armBlueStall(); blue.postMessage({ ...msg, id }); }); }
 export async function proIPA(text, opts = {}) { await getBlue(); return blueCall({ type: 'ipa', text, ...opts }); }
 // the sentinel stage shown by whoever owns the pro workers right now (a playing speaker sets its own)
 let stageOwner = null, activePhAbort = null;
@@ -370,7 +386,9 @@ export class ProSpeaker extends PiperSpeaker {
     if (!this.queue.length) return false;
     if (this.state === 'playing') return true;
     if (workerCrashes.n >= 2) { this.fail('pro-crashed'); return false; }
-    if (!this.usesForegroundAudio()) this.ctx();
+    this.ctxRecoveries = 0;
+    if (this.usesScheduler()) this.ctx();
+    if (this.usesForegroundAudio()) this.ensureAudioEl();
     this.state = 'playing'; this.onState?.('playing'); this.mediaSession(true); this.gov.reset();
     this.played = Math.min(this.played, this.i - 1); clearTimeout(blueIdleTimer); stageOwner = this;
     // the heartbeat writes this speaker's current stage (a swap's 'phonikud-run' is never overwritten with 'synth')
@@ -472,7 +490,7 @@ export class ProSpeaker extends PiperSpeaker {
           return blueCall({ type: 'synth', text, accents: acc, ...settings, final: q.final !== false, cont: ',' });
         };
         // only a request caught by a Phonikud swap is sent again after the swap; a crash is not retried (K18)
-        const once = async (text, acc = q.acc) => { for (let a = 0; ; a++) { try { return await call(text, acc); } catch (e) { if (e.code === 'crashed') this.crashRetried.add(q.entry + ':' + q.text); if (e.code !== 'terminated-by-swap' || a >= 2 || st.cancelled) throw e; while (this.swapping) await this.swapping.catch(() => {}); if (workerCrashes.n >= 2) throw err('crashed'); await getBlue(); } } };
+        const once = async (text, acc = q.acc) => { for (let a = 0; ; a++) { try { return await call(text, acc); } catch (e) { if (e.code === 'crashed') this.crashRetried.add(q.entry + ':' + q.text); const retryable = e.code === 'terminated-by-swap' ? a < 2 : e.code === 'timeout' ? a < 1 : false; if (!retryable || st.cancelled) throw e; while (this.swapping) await this.swapping.catch(() => {}); if (workerCrashes.n >= 2) throw err('crashed'); await getBlue(); } } };
         let m = await once(q.text);
         if (st.cancelled) throw err('replanned');
         if (m.guarded) this.guarded += m.guarded;
@@ -491,7 +509,7 @@ export class ProSpeaker extends PiperSpeaker {
    *  first); (2) without Piper, the chunk is rendered again in two halves; (3) if that is still suspect, the pro voice
    *  stops and the app continues with the existing engine (onError -> Piper / the browser's local voice). */
   async suspectChunk(q, m, once, settings, cancelled) {
-    const fb = await this.piperFallback(q, settings, cancelled); if (fb) return fb;
+    // 1.0.262: stay in the same pro voice first (split into two halves) before falling back to a different Piper voice
     const ws = q.text.split(/\s+/).filter(Boolean);
     if (ws.length >= 4) {
       const half = Math.floor(ws.length / 2);
@@ -503,6 +521,7 @@ export class ProSpeaker extends PiperSpeaker {
         return { ...b, audio, ipa: a.ipa + ' | ' + b.ipa, ms: a.ms + b.ms, split: true };
       }
     }
+    const fb = await this.piperFallback(q, settings, cancelled); if (fb) return fb;
     throw err('suspect', 'runtime check failed: ' + m.suspect);
   }
   async piperFallback(q, { voice, speed, havara } = this.synthesisSettings(), cancelled = () => false) {
@@ -513,10 +532,11 @@ export class ProSpeaker extends PiperSpeaker {
       const same = male ? (s.natural ? 'natural' : null) : (s.full ? 'full' : s.int8 ? 'int8' : null);
       const other = male ? (s.full ? 'full' : s.int8 ? 'int8' : null) : (s.natural ? 'natural' : null);
       const model = same || other; if (!model) return null;
-      if (isLowMem()) terminateBlue('released'); // one engine at a time on a low-memory phone
-      const r = await synthWithPiper(model, q.text, q.acc, speed, null, havara);
+      if (isLowMem()) terminateBlue('terminated-by-swap'); // one engine at a time; queued look-ahead retries cleanly
+      const timbre = male && !same ? timbreFor('male', 0) : null;
+      const r = await synthWithPiper(model, q.text, q.acc, speed, timbre, havara);
       if (cancelled()) return null;
-      this.fallbacks++; if (!same) this.onNotice?.('קטע זה בקול אחר.');
+      this.fallbacks++; if (!same && !male) this.onNotice?.('קטע זה בקול אחר.');
       return { ...r, fallback: 'piper' };
     } catch (e) {
       if (unsafePronunciation(e.code)) throw e;
@@ -553,14 +573,7 @@ export class ProSpeaker extends PiperSpeaker {
     // the step decision comes before the look-ahead, so the chunks requested next carry the steps they will play at
     const next = this.queue[i + 1];
     if (next) { const d = this.gov.decide({ paragraph: next.si !== q.si, buffered: this.queue.length - i - 1 <= 4 ? 99 : this.bufferedSec(i), next: estSec(next.text, this.opts.rate || 1, this.secPerPh) }); if (d === 'warn') this.onNotice?.('ההקראה עלולה להיקטע במכשיר הזה.'); }
-    // look-ahead by time (§4.2): >= 25 s of audio or 4 chunks buffered
-    // with Phonikud pending, buffer T + 6 s so a swap (BlueV3 out -> Phonikud -> BlueV3 in) fits without a gap (§4.1.8)
-    const pend = this.useSerialSwap && this.opts.phonikud && !this.phOff && this.queue.some((x, k) => k > i && x.ph === 'todo');
-    const T = pend ? swapPlan(this.swapStats || {}).T : Infinity, want = pend ? Math.max(25, T + 6) : 25;
-    let ahead = 0; for (let k = 1; k <= 24 && i + k < this.queue.length && (ahead < want || k <= 4); k++) {
-      if (ahead >= T && this.queue[i + k].ph === 'todo') break; // enough buffered for a swap: leave the rest for Phonikud
-      this.fetchChunk(i + k); ahead += estSec(this.queue[i + k].text, this.opts.rate || 1, this.secPerPh); }
-    for (const k of this.audio.keys()) if (parseInt(k) < i - 1) this.audio.delete(k);
+    this.prefetchAhead(i);
     if (!m.audio.length) { this.played = i; this.i++; this.speakCurrent(); return; }
     const pad = Math.round((q.gap || 0) * m.sampleRate / (this.opts.rate || 1));
     this.played = i;
@@ -569,9 +582,31 @@ export class ProSpeaker extends PiperSpeaker {
     this.maybeSwap(i);
     if (globalThis.__proLog) globalThis.__proLog.push({ i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph });
   }
-  // ---------------- 1.0.261: gapless scheduler ----------------
+  prefetchAhead(i) {
+    // look-ahead by time (§4.2): >= 25 s of audio or 4 chunks buffered
+    // with Phonikud pending, buffer T + 6 s so a swap (BlueV3 out -> Phonikud -> BlueV3 in) fits without a gap (§4.1.8)
+    const pend = this.useSerialSwap && this.opts.phonikud && !this.phOff && this.queue.some((x, k) => k > i && x.ph === 'todo');
+    const T = pend ? swapPlan(this.swapStats || {}).T : Infinity, want = pend ? Math.max(25, T + 6) : 25;
+    let ahead = 0; for (let k = 1; k <= 24 && i + k < this.queue.length && (ahead < want || k <= 4); k++) {
+      if (ahead >= T && this.queue[i + k].ph === 'todo') break; // enough buffered for a swap: leave the rest for Phonikud
+      this.fetchChunk(i + k); ahead += estSec(this.queue[i + k].text, this.opts.rate || 1, this.secPerPh); }
+    for (const k of this.audio.keys()) if (parseInt(k) < i - 1) this.audio.delete(k);
+  }
+  // ---------------- 1.0.261 / 1.0.262: gapless scheduler with stall recovery ----------------
   /** Web Audio scheduling for every chunk (desktop: straight to the speakers; phones: into one <audio> via MediaStream). */
   usesScheduler() { return !this.usesForegroundAudio() || (streamPlaybackSupported() && !this.streamFailed); }
+  fallbackToBlobAudio() {
+    this.streamFailed = true;
+    this.stopScheduled();
+    if (this.el?.srcObject) {
+      try { this.el.pause(); } catch { /* not playing */ }
+      try { this.el.srcObject = null; } catch { /* readonly in mocks */ }
+    }
+    if (this.state === 'playing') {
+      this.played = this.i - 1;
+      this.speakCurrent();
+    }
+  }
   streamOut() {
     const ac = this.ctx();
     if (!this.streamDest || this.streamDest.context !== ac) this.streamDest = ac.createMediaStreamDestination();
@@ -581,7 +616,15 @@ export class ProSpeaker extends PiperSpeaker {
       if (this.audioUrl) { URL.revokeObjectURL(this.audioUrl); this.audioUrl = null; }
       el.removeAttribute('src'); el.onended = null; el.srcObject = this.streamDest.stream;
     }
-    if (el.paused) { const p = el.play(); p?.catch?.(() => { if (this.state === 'playing') this.fail('pro-play-failed'); }); }
+    if (el.paused) {
+      const p = el.play();
+      p?.catch?.(() => {
+        if (this.state !== 'playing') return;
+        // 1.0.262: fall back to Blob WAV <audio> in the SAME pro voice instead of killing the pro voice
+        if (!this.streamFailed) this.fallbackToBlobAudio();
+        else this.fail('pro-play-failed');
+      });
+    }
     return this.streamDest;
   }
   playPcm(m, pad, token) {
@@ -589,7 +632,9 @@ export class ProSpeaker extends PiperSpeaker {
     const i = this.i;
     if (!this.sched || this.sched.token !== token) {
       this.stopScheduled();
-      this.sched = { token, items: [], nextAt: null, waiting: false, last: i, first: i, watch: null };
+      const ac = this.ctx();
+      const wall = performance.now();
+      this.sched = { token, items: [], nextAt: null, waiting: false, last: i, lastScheduled: -1, first: i, watch: null, lastClock: ac.currentTime, lastClockWall: wall, expectedEndWall: wall };
       this.onChunkSettled = () => this.scheduleAhead();
     }
     if (this.sched.items.some(x => x.i === i)) { this.sched.waiting = false; return; } // scheduled ahead already
@@ -609,7 +654,8 @@ export class ProSpeaker extends PiperSpeaker {
     const at = sc.nextAt != null && sc.nextAt >= now + 0.01 ? sc.nextAt : now + (sc.nextAt == null ? 0 : 0.005);
     src.start(at);
     const item = { i: k, src, start: at, end: at + buf.duration, token: sc.token, m };
-    sc.items.push(item); sc.nextAt = item.end; sc.last = k;
+    sc.items.push(item); sc.nextAt = item.end; sc.last = k; sc.lastScheduled = k;
+    sc.expectedEndWall = Math.max(sc.expectedEndWall, performance.now() + Math.max(0, item.end - now) * 1000);
     src.onended = () => this.scheduledEnded(item);
     this.watchSchedule();
   }
@@ -633,7 +679,7 @@ export class ProSpeaker extends PiperSpeaker {
   scheduledEnded(item) {
     const sc = this.sched;
     if (!sc || item.token !== sc.token || this.token !== sc.token || this.state !== 'playing') return;
-    if (item.i < sc.last) return; // a later chunk is already scheduled right after this one
+    if (item.i < sc.lastScheduled) return; // a later chunk is already scheduled right after this one
     // last scheduled chunk ended and the next one is not rendered yet (or failed): continue the usual way
     sc.waiting = true;
     this.i = Math.max(this.i, sc.last);
@@ -646,19 +692,43 @@ export class ProSpeaker extends PiperSpeaker {
       if (this.sched !== sc) return;
       sc.watch = null;
       if (this.state !== 'playing' || this.token !== sc.token) return;
-      const now = this.ctx().currentTime;
+      const ac = this.ctx(), now = ac.currentTime, wall = performance.now();
+      if (now > sc.lastClock + 1e-4) { sc.lastClock = now; sc.lastClockWall = wall; }
+      else if (sc.items.length && schedTimeouts.clockStallMs > 0 && wall - sc.lastClockWall > schedTimeouts.clockStallMs) {
+        // 1.0.262: AudioContext froze/suspended (e.g. mobile MediaStream stall or background interrupt) -> recover cleanly
+        if (this.usesForegroundAudio() && !this.streamFailed) { this.fallbackToBlobAudio(); return; }
+        if ((this.ctxRecoveries || 0) < 2) {
+          this.ctxRecoveries = (this.ctxRecoveries || 0) + 1;
+          this.stopScheduled();
+          try { PiperSpeaker.ac?.close?.(); } catch { /* ignore */ }
+          PiperSpeaker.ac = null;
+          this.played = this.i - 1;
+          this.speakCurrent();
+          return;
+        }
+      }
+      if (sc.items.length && !sc.waiting && schedTimeouts.endGraceMs > 0 && wall > sc.expectedEndWall + schedTimeouts.endGraceMs) {
+        // Browser dropped onended: advance cleanly instead of hanging forever
+        sc.waiting = true;
+        this.i = Math.max(this.i, sc.last);
+        this.advanceFromChunk(null);
+        return;
+      }
       for (const it of sc.items) {
         if (it.shown || !(now - it.start >= -0.005)) continue;
         it.shown = true;
         if (!it.announced && it.i === sc.first) { it.announced = true; continue; } // speakCurrent already announced this chunk
         if (this.stopAfterCurrent) { this.stopAfterCurrent = false; this.stop(); this.onSleepStop?.(); return; }
-        this.i = it.i; this.chunkStarted = performance.now();
+        this.i = it.i; this.chunkStarted = wall;
+        this.prefetchAhead(it.i);
         const q = this.queue[it.i]; if (q) this.onSegment?.(q.si, q.frac, q);
         const m = it.m;
         if (globalThis.__proLog && q && m) globalThis.__proLog.push({ i: it.i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec: m.audio.length / m.sampleRate, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph, ahead: true });
       }
       sc.items = sc.items.filter(it => !(it.shown && it.end < now - 1));
-      sc.watch = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(tick) : setTimeout(tick, 40);
+      const hidden = typeof document === 'object' && document.visibilityState === 'hidden';
+      sc.watch = (!hidden && typeof requestAnimationFrame === 'function') ? requestAnimationFrame(tick) : setTimeout(tick, hidden ? 120 : 40);
+      sc.watch?.unref?.();
     };
     tick();
   }
@@ -667,6 +737,7 @@ export class ProSpeaker extends PiperSpeaker {
     if (sc.watch) { globalThis.cancelAnimationFrame?.(sc.watch); clearTimeout(sc.watch); }
     for (const it of sc.items) { try { it.src.onended = null; it.src.stop(); } catch { /* not started or already stopped */ } }
     this.sched = null;
+    this.onChunkSettled = null;
   }
   cut() {
     this.stopScheduled();
@@ -801,7 +872,7 @@ export class ProSpeaker extends PiperSpeaker {
     blueIdleTimer.unref?.();
   }
   pause() { this.phAbort?.abort(); super.pause(); this.idle(); }
-  stop(silent) { this.phAbort?.abort(); this.dropAudio(-1); super.stop(silent); this.idle(); }
+  stop(silent) { this.phAbort?.abort(); this.dropAudio(-1); this.streamFailed = false; super.stop(silent); if (pending.size) terminateBlue('released'); this.idle(); }
   finish() { this.stopScheduled(); this.idle(); super.finish(); if (this.usesForegroundAudio() && this.el?.srcObject) { try { this.el.pause(); } catch { /* already paused */ } } }
   fail(code) { this.phAbort?.abort(); this.idle(); super.fail(code === 'piper-play-failed' ? 'pro-play-failed' : code); }
 }

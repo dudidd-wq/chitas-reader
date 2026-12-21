@@ -162,8 +162,9 @@ export class PiperSpeaker extends Speaker {
   }
   ctx() {
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (PiperSpeaker.ac && PiperSpeaker.ac.state === 'closed') PiperSpeaker.ac = null;
     if (!PiperSpeaker.ac) PiperSpeaker.ac = new AC();
-    if (PiperSpeaker.ac.state === 'suspended') PiperSpeaker.ac.resume().catch(() => {});
+    if (PiperSpeaker.ac.state === 'suspended' || PiperSpeaker.ac.state === 'interrupted') PiperSpeaker.ac.resume().catch(() => {});
     return PiperSpeaker.ac;
   }
   usesForegroundAudio() { return shouldUseAudioElement(this.opts); }

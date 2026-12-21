@@ -2333,7 +2333,7 @@ function bindReaderUi() {
     }
   });
   $('#t-play').onclick = () => ttsToggle();
-  $('#t-stop').onclick = () => { R.speaker?.stop(); };
+  $('#t-stop').onclick = () => { R.speaker?.stop(); R.speaker = null; R.proBroken = false; };
   $('#t-set').onclick = () => openSheet('tts');
   $('#t-back').onclick = () => R.speaker?.skip(-1);
   $('#t-fwd').onclick = () => R.speaker?.skip(1);
@@ -2769,7 +2769,8 @@ async function startReaderSpeech(resume, request) {
       // the pro / cloud voice failed: back to the existing engines (Piper, or the browser's local voice) – §4.4
       // (a cloud error never disables the on-device pro voice, and vice versa)
       if (/^(pro|cloud)-/.test(String(code))) {
-        if (String(code).startsWith('cloud-')) { if (code !== 'cloud-personal') R.cloudBroken = true; } else R.proBroken = true;
+        if (String(code).startsWith('cloud-')) { if (code !== 'cloud-personal') R.cloudBroken = true; }
+        else if (!/^pro-(play-failed|released|timeout)$/.test(String(code))) R.proBroken = true;
         toast(code === 'cloud-personal' ? 'טקסט אישי לא נשלח לענן – ממשיכים בקול שבמכשיר.' : `הקול המקצועי נעצר (${code}) – ממשיכים בקול הקיים.`);
         ttsToggle();
         return;

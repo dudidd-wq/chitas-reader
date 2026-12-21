@@ -3,10 +3,11 @@
 /** Coarse runtime check of one rendered chunk: an internal silence > 1.2 s, or a length far from the IPA's expected
  *  duration. (BlueV3 predicts one duration for the whole utterance, so this cannot detect a dropped word – that is the
  *  offline T-NEG-AUDIO gate's job.) */
-export function runtimeCheck(audio, sr, ipa) {
+export function runtimeCheck(audio, sr, ipa, speed = 1) {
   const n = audio?.length || 0, phon = String(ipa || '').replace(/[^a-zʔʁʃʒχˈɡ]/g, '').length;
   if (!phon) return { ok: true };
-  const sec = n / sr, exp = phon * 0.075;
+  const spd = Math.max(0.5, Math.min(3, Number(speed) || 1));
+  const sec = n / sr, exp = (phon * 0.075) / spd;
   if (sec < exp * 0.35) return { ok: false, reason: 'too-short' };
   if (sec > exp * 3 + 1) return { ok: false, reason: 'too-long' };
   const win = Math.round(sr * 0.02); let run = 0, maxRun = 0; const lead = Math.round(sr * 0.25);
