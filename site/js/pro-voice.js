@@ -119,7 +119,6 @@ function armBlueStall() {
   clearTimeout(blueStallTimer); blueStallTimer = null;
   if (!blue || !pending.size || !(blueTimeouts.stallMs > 0)) return;
   blueStallTimer = setTimeout(() => { if (blue && pending.size) terminateBlue('timeout'); }, blueTimeouts.stallMs);
-  blueStallTimer.unref?.();
 }
 // The swap lock (§4.1.8): BlueV3 and Phonikud are never alive together. While a Phonikud pass runs, getBlue() waits
 // for it; runPhonikud() terminates BlueV3 before it loads.
@@ -137,7 +136,6 @@ export function getBlue(threads = Math.min(selfTestResult()?.threads || 4, threa
   blueReady = new Promise((res, rej) => {
     if (blueTimeouts.initMs > 0) {
       blueInitTimer = setTimeout(() => { if (blue === w) { rej(err('timeout', 'blue init timeout')); terminateBlue('timeout'); } }, blueTimeouts.initMs);
-      blueInitTimer.unref?.();
     }
     w.onmessage = ({ data: m }) => {
       if (blue !== w) return;
