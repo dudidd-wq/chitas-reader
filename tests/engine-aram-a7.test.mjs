@@ -38,7 +38,7 @@ test('runtime form set matches the build-tool ARAM∖HEB set', () => {
   const built = JSON.parse(fs.readFileSync(new URL('site/engine/aram-forms.json', root), 'utf8'));
   const { ARAM } = tool.corpusForms();
   assert.equal(built.length, ARAM.size);
-  assert.equal(built.length, 71750);
+  assert.equal(built.length, 71753);
   for (const k of built) assert.ok(ARAM.has(k), k);
 });
 

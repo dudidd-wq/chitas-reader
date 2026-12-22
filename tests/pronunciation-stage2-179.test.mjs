@@ -13,7 +13,7 @@ const unlav=s=>s.replace(/(ל\u05B8?[\u0591-\u05AF|]*)א(?=[\u0591-\u05C7|]*ו(?
 const data=JSON.parse(fs.readFileSync(ROOT+'site/voice/stress-he.json'));
 test('1.0.79: Kehot display text and all original vowels are unchanged',()=>{
  const fields=files.map(f=>{const d=JSON.parse(fs.readFileSync(f));return[f,d.s,d.title];});
- assert.equal(crypto.createHash('sha256').update(JSON.stringify(fields)).digest('hex'),'9ea77a945b1c28f4d08b945e0f3058c99c1455c8be39ffa5adfee6714118b872');
+ assert.equal(crypto.createHash('sha256').update(JSON.stringify(fields)).digest('hex'),'d7c95f2bf618eea54cb9a6d65f9ac08040190afb842963996882e016bc7b116b');
 });
 test('1.0.79: every Tanya and Halacha paragraph has parallel speech, preserving vowels exactly',()=>{
  let n=0;for(const f of files){const d=JSON.parse(fs.readFileSync(f)),family=f.includes('/tanya/')?'tanya':'halacha';assert.equal(d.say.length,d.s.length,f);

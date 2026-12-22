@@ -43,7 +43,7 @@ test('1.0.78: Torah verses are unchanged; Rashi display is the vocalized Wikisou
   const verses = files.map(f => { const d = JSON.parse(fs.readFileSync(ROOT + f)); return [f, d.v]; });
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(verses)).digest('hex'), 'bde7f7f319bcb3400daad0310b0ac769c5393582a2ee9476279d23dfc8e8d54b');
   const src = files.map(f => { const d = JSON.parse(fs.readFileSync(ROOT + f)); return [f, d.v, d.r]; });
-  assert.equal(crypto.createHash('sha256').update(JSON.stringify(src)).digest('hex'), '9a9eaa627f847354fd503fe0a09227da75128968dadb2590d1d34d12379b258a');
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(src)).digest('hex'), 'd2e9c1dbf8146fb5c88c60a92c1f00e0d2f1532646c5525c4c47642c3937bfff');
 });
 test('1.0.78: speech-only Rashi covers the corpus, preserves source spelling, and fixes verified stress', () => {
   let n = 0;

@@ -1,6 +1,6 @@
 {
   "version": "1.0.102",
-  "rule": "score>9.5 from best official round (rambam=r6 9.287, mitzvot=r5 8.996); unreviewed and \u22649.5 left unchanged",
+  "rule": "score>9.5 from best official round (rambam=r6 9.287, mitzvot=r5 8.996); unreviewed and ≤9.5 left unchanged",
   "n_rambam": 334,
   "n_mitzvot": 6,
   "n_rows": 686,
@@ -9,37 +9,37 @@
       "file": "rambam/The_Chosen_Temple/1.json",
       "key": "s",
       "idx": 18,
-      "hash": "fb0bbcecfdbc883edd608450264f09b7c1bf3d64a9ad46e97856139ba9534034"
+      "hash": "62e1191627fe97cf518fe75051397f7edd198b049c51acc859f376bb50c53585"
     },
     {
       "file": "rambam/The_Chosen_Temple/1.json",
       "key": "say",
       "idx": 18,
-      "hash": "f802c0005d8f317f83da1cf12f080fd71ba87b055d0f5cf3b9f09e5ce37771b0"
+      "hash": "7566d07c5b5f9754007d365a590c3e8a0b16756f26d23cf8b5c94662b5bf29bd"
     },
     {
       "file": "rambam/Sabbath/20.json",
       "key": "s",
       "idx": 8,
-      "hash": "194912a6a5f79d774b61cff58e5025762d64166e106b4256c8d76d430cba3965"
+      "hash": "4886d33b59b4b5fcccf5ad846913f3d267cf46feaffe69ee48e5755bf66fe15d"
     },
     {
       "file": "rambam/Sabbath/20.json",
       "key": "say",
       "idx": 8,
-      "hash": "edbc6f74ddaf9ca9053fec7402355fb9c8eb30ffe79a0fcaf6b8737122958901"
+      "hash": "1261bc0e5201b727e3fff2095af74768d9c41a3bcc8fc038839976221f50675e"
     },
     {
       "file": "rambam/Oaths/2.json",
       "key": "s",
       "idx": 17,
-      "hash": "21e85736fcbb686037b33e93d8d919082cc8cd1272016b564c6149c5e173cfe3"
+      "hash": "5caa804eb477eaad92ec1f1d6b2a0669792be825938ba005d92b875041c751ea"
     },
     {
       "file": "rambam/Oaths/2.json",
       "key": "say",
       "idx": 17,
-      "hash": "bc78d2d44f6ef778861659cadb6bd43d7968fbdb5f2aa86f4bd0ac4b7cc9b675"
+      "hash": "4a768ba782a27ce9b87a1bf6ee3d2e9a73266f7bf3f6f59b441af8b08dd0b3bc"
     },
     {
       "file": "rambam/Oaths/3.json",
@@ -69,25 +69,25 @@
       "file": "rambam/Defilement_by_a_Corpse/14.json",
       "key": "s",
       "idx": 0,
-      "hash": "02a89eb6fae110603cad1ecab2a734dd98faef626948e47e94aeeb98a625b8d8"
+      "hash": "3520af0ec2a61e3f68c6ab5d0ef6dec3e1a6b605c8f74a1b844a18f50669b602"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/14.json",
       "key": "say",
       "idx": 0,
-      "hash": "6a8c634e6c848fb0c26f492bea68dcc62fa97f40abadc41a713113cafdc83350"
+      "hash": "c104245804bad5743797ceabaddd2291e84b03897972b032f6816c742f0512b2"
     },
     {
       "file": "rambam/Firstlings/7.json",
       "key": "s",
       "idx": 7,
-      "hash": "aa81fc24474a12b0cc6811493b2de27fba2d8fffac0a4fe6f6b1cf1ebe04d1a8"
+      "hash": "704b0381a4c9407854f24df8f53ba9144860be372b18096b9f3decf6590c68b0"
     },
     {
       "file": "rambam/Firstlings/7.json",
       "key": "say",
       "idx": 7,
-      "hash": "9b6de1c6af1b7b5e8d7100998dc42400e68cc42019e95708ab462617b5bc9389"
+      "hash": "e39413f2f0da2148d789aaf4a8250f19360cb9f377e680c12d547eaf237d0d1f"
     },
     {
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/1.json",
@@ -99,31 +99,31 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/1.json",
       "key": "say",
       "idx": 18,
-      "hash": "a870f599e8e6414f5fd73df04933063eac80a98293dd0c65b573e4e528db915d"
+      "hash": "7d740d9b23265f1e34e681a9717a35cbf2a837a21fdb655f12ce45d67fdbaa70"
     },
     {
       "file": "rambam/Forbidden_Intercourse/18.json",
       "key": "s",
       "idx": 2,
-      "hash": "c36ed19ad169184bf5a5fde1c8b99bf9e1704ea2e6e6991605e0b6f2d06d636f"
+      "hash": "8da0050fcc7333894e7c3050386b6281ae6190ff6126419dabe22aff945c2394"
     },
     {
       "file": "rambam/Forbidden_Intercourse/18.json",
       "key": "say",
       "idx": 2,
-      "hash": "077797fce20c1ab37c8b88254160a2f7c2116a85c01b24eae326dcd08b96349e"
+      "hash": "1fbe1a205fbdef707b81978dfd127b96a3fe6b9ec7a4f1b25c26997e2c0fc169"
     },
     {
       "file": "rambam/Sabbath/3.json",
       "key": "s",
       "idx": 5,
-      "hash": "009bce3f2753692cd779f79a90844e234144c0ca66f1a1e4d1942895b2c1fbe1"
+      "hash": "6934a8d5a2e6b7b25f6d5c1e8f722029952db400bc9888c9b66373b7bb65113a"
     },
     {
       "file": "rambam/Sabbath/3.json",
       "key": "say",
       "idx": 5,
-      "hash": "600352afc336df2b59b9e9071a73c0e2f48f6651112a9ec462316f388d513c3b"
+      "hash": "5386312c3deb1caae96a562e7d88c004b2c6bfe073ca6eca26aef8a2868048ef"
     },
     {
       "file": "rambam/Borrowing_and_Deposit/7.json",
@@ -141,25 +141,25 @@
       "file": "rambam/Borrowing_and_Deposit/7.json",
       "key": "s",
       "idx": 3,
-      "hash": "587a972db9fb8794c45dff611ae1e09d6329061c3872c870a21efe4abe02ad0d"
+      "hash": "a562b91889ba79232b2151e7eb46a12dc43cb81d865576dd6de24de5e8f0babe"
     },
     {
       "file": "rambam/Borrowing_and_Deposit/7.json",
       "key": "say",
       "idx": 3,
-      "hash": "ce5a8fecf254477cbf10fa589c73105e88ad8181cf87f5e6e0920597d7463f95"
+      "hash": "1167c9a3b7474cd0cbcaa5b0ca07c4336aa5d8ca0c7d5449bb702fee18e0e91e"
     },
     {
       "file": "rambam/Marriage/7.json",
       "key": "s",
       "idx": 6,
-      "hash": "06f666f746596de005012cfc684e1901d10494ef86c9e0d0e17eaa0ff175e660"
+      "hash": "e82e30251db91b248d4ac6cc67e00004d6b4694964108cbe0cce394124ec7696"
     },
     {
       "file": "rambam/Marriage/7.json",
       "key": "say",
       "idx": 6,
-      "hash": "13c714d2e340437e2d58e380c44c3bb733c926dae303873ed778c85c50a832bc"
+      "hash": "a071300b4b74d3d4f9f71a515df7cf823f2ebc66e1947e2a49f3331690611229"
     },
     {
       "file": "rambam/The_Order_of_Prayer/2.json",
@@ -189,37 +189,37 @@
       "file": "rambam/Tithes/3.json",
       "key": "s",
       "idx": 12,
-      "hash": "19e640976f4f93cc4069bfb652875593fb3615bd22c3bf4c55020629a4eb1e52"
+      "hash": "7ea1a58399b5a6724a5244602793a23bb113db82cd9c4bfcc282a73105c1526a"
     },
     {
       "file": "rambam/Tithes/3.json",
       "key": "say",
       "idx": 12,
-      "hash": "0ebdb66c3d5e4f702e3563b31ccf9c98f9b71b800e6773ba7083d76336966fe0"
+      "hash": "708b8a456a03b3d91dceb96a204a00164d5f9fa5cb8c507bbd1ff5ad2ef054c3"
     },
     {
       "file": "rambam/Kings_and_Wars/6.json",
       "key": "s",
       "idx": 3,
-      "hash": "6364b51389de71c17185cd750f1c528cb5c0d8e82499978dfa8a6e93572682cb"
+      "hash": "55fcc5dba74056b39a03c5b4d9883e59a99af5874e20bb5ed1611216d2418919"
     },
     {
       "file": "rambam/Kings_and_Wars/6.json",
       "key": "say",
       "idx": 3,
-      "hash": "750682c0667ac879d350e6c642772aa5bfe27824170255bcf61928619c18b46c"
+      "hash": "7de87540a4c2e164265526ba9c1340822231eec1e4b53626df306c8aa80cb17c"
     },
     {
       "file": "rambam/Prayer_and_the_Priestly_Blessing/15.json",
       "key": "s",
       "idx": 6,
-      "hash": "d188bdb48efc3e2f2310efad553dab26868244de45c17f4f60f05be1ad1cefa2"
+      "hash": "e8d3076c416794fd5b113641edafdaa74f2f8f2d748ec23896a666522348cd81"
     },
     {
       "file": "rambam/Prayer_and_the_Priestly_Blessing/15.json",
       "key": "say",
       "idx": 6,
-      "hash": "b9c7b6490e14941906ab5db9d96537236bbe0d48cafc8dc27135607e8d21a9d1"
+      "hash": "f8a8477753ca5641df3c864cb5bdcea038b852fd16c6496b756cd88611dbf6d7"
     },
     {
       "file": "rambam/Blessings/4.json",
@@ -243,31 +243,31 @@
       "file": "rambam/Blessings/4.json",
       "key": "say",
       "idx": 9,
-      "hash": "bc60a31b6306e3411c96da64dfda7c3e0aa311163f05104bf4aabb69d52af04e"
+      "hash": "485b42cfab27b616e857679ae29a67d52c9221698ac998058ed6ad30953bbd68"
     },
     {
       "file": "rambam/Firstlings/1.json",
       "key": "s",
       "idx": 7,
-      "hash": "829a09e96a9de68cc285d37d8538e6a40e90316413ce38825f056ade14b066d4"
+      "hash": "935c2707479fd4f3598efd9db4364060aadf8695886d0fe1c024b5affc947589"
     },
     {
       "file": "rambam/Firstlings/1.json",
       "key": "say",
       "idx": 7,
-      "hash": "c63bf36f5998eacb8bd34e9101584fee145199a2e327a81be72b2112b4b779ab"
+      "hash": "e44ddf5e468a82e9304aebf924297d2553f897fb090ae8290bd9c886b39e8248"
     },
     {
       "file": "rambam/Firstlings/1.json",
       "key": "s",
       "idx": 13,
-      "hash": "1024cc2830d6338595b8b6896bb1e63bcadbf0b6aee3385150bb7737e699e3a6"
+      "hash": "1daa0780ec67cfbecb1261b66132e883f6dc5a02b7fc9b7bfadf34138155543d"
     },
     {
       "file": "rambam/Firstlings/1.json",
       "key": "say",
       "idx": 13,
-      "hash": "8dc1c12794c5461274fbcc2d05f44f25f650455f6cc3b535d268ce5f8f88c258"
+      "hash": "443d73bbd22b56732afb14389fac58360a4ac29459c1d39164435089831d9679"
     },
     {
       "file": "rambam/The_Chosen_Temple/8.json",
@@ -285,25 +285,25 @@
       "file": "rambam/Ritual_Slaughter/9.json",
       "key": "s",
       "idx": 4,
-      "hash": "ead6874f404f6269cacd017ffcc222e1da1cab191ee5b0884e729662ed28b7a5"
+      "hash": "a9e54ecebbe16a6f37cf601d0bc8dfe71c263f754ff43140d2e96131bebabf6d"
     },
     {
       "file": "rambam/Ritual_Slaughter/9.json",
       "key": "say",
       "idx": 4,
-      "hash": "1ce61f0871794fcb604d123dbd74d6c1dcd534e239738176f119f81ed2e04c3e"
+      "hash": "92f18dbfd9fd9b8a3d92d307a8f75b4fb50eb5d1de9a3c554e6619acbdbc0831"
     },
     {
       "file": "rambam/Ritual_Slaughter/9.json",
       "key": "s",
       "idx": 7,
-      "hash": "b4f35a0919c6c9815a8caf044b2e6b3c8344de32b9b9bc7c592cbc4abb32f78f"
+      "hash": "9c509441104869c7aa76c2b744c49fb7f107c6b177cea152c31b1647786a7295"
     },
     {
       "file": "rambam/Ritual_Slaughter/9.json",
       "key": "say",
       "idx": 7,
-      "hash": "429f436f972b609d9622ad39425b96f68883be24fa3c821379f9d5fec9a2fa4f"
+      "hash": "629e634c1699edeb7b10e1fa9ce0277798ab1a9e699ba00b962c7f0040532f74"
     },
     {
       "file": "rambam/Vessels/23.json",
@@ -321,13 +321,13 @@
       "file": "rambam/Things_Forbidden_on_the_Altar/1.json",
       "key": "s",
       "idx": 2,
-      "hash": "ee80bc23158800aa256becd4404a43735432d8c0874e52c024a6fb96276060ec"
+      "hash": "59eed173f2b46b069946990027a873856e15b862eea5e2f867ef62c616d4d6cf"
     },
     {
       "file": "rambam/Things_Forbidden_on_the_Altar/1.json",
       "key": "say",
       "idx": 2,
-      "hash": "18e1a894940ce676e9e7b915fdb6942207ed1e07d42f4f6ba94dbe0c743827ce"
+      "hash": "70a5b6ef019dd982169a1213876151b79656cafbb275b5ec98d38195dc24233d"
     },
     {
       "file": "rambam/Circumcision/1.json",
@@ -345,13 +345,13 @@
       "file": "rambam/Neighbors/14.json",
       "key": "s",
       "idx": 2,
-      "hash": "d191670569476d56cf5b4c42a77b3caadd4edb60ae25ebd2b366a4752bca8823"
+      "hash": "0ee98e997e826781dcf1639ef255b4a9cf0c72782108531a4b30827078e5f7c9"
     },
     {
       "file": "rambam/Neighbors/14.json",
       "key": "say",
       "idx": 2,
-      "hash": "12601b868e1ec33f7c0ede44007dda3dc2e614ec9b28df4556eef6e0a01f0156"
+      "hash": "ac9ae1a28e9d2cbe68b2d85b6b92b34595f83136d96771f5b4acf05694606823"
     },
     {
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/5.json",
@@ -363,31 +363,31 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/5.json",
       "key": "say",
       "idx": 7,
-      "hash": "e00833a7180661139d612ebb4c087cc4067d8521d366bc577d2a56279c621c8c"
+      "hash": "c7ef60305a0a8261f05f266d4d565063f5b8cbb15a54fe2e490b10b7c05c099d"
     },
     {
       "file": "rambam/Marriage/9.json",
       "key": "s",
       "idx": 14,
-      "hash": "bc2cc65bfcb104f24eebd4d988d2016050d2fd2cb84933f96889f844c3522a68"
+      "hash": "3b44bf90f486d1c728006d57c94ac31f721074d5f40ae8df5cd4c3b73e2ea116"
     },
     {
       "file": "rambam/Marriage/9.json",
       "key": "say",
       "idx": 14,
-      "hash": "c039c23d28c5b5bdbf5a6da11902fcb48834225a0922e37963dec7f1ddfbf331"
+      "hash": "e9b18e8319e540958a3ab61723637afe9f1e4a934769e08c48c713119373819a"
     },
     {
       "file": "rambam/Marriage/24.json",
       "key": "s",
       "idx": 11,
-      "hash": "555a66bbbf9689868a4564a1293f6c15f41d17bf61e454b3d12a8e1e52262788"
+      "hash": "52b8a5c69bd3fb71932103285fabc76fe909e5ee68ef02058cbb717f10153635"
     },
     {
       "file": "rambam/Marriage/24.json",
       "key": "say",
       "idx": 11,
-      "hash": "402aa52ac1dd743ea8b8d980bb28fc5ce1f5febd41195ee71baad8c72e6ac476"
+      "hash": "634406ef1372e34f5e57f6d7c3c9e9db12852ec097f2d58d9691163636525589"
     },
     {
       "file": "rambam/Fringes/1.json",
@@ -399,7 +399,7 @@
       "file": "rambam/Fringes/1.json",
       "key": "say",
       "idx": 3,
-      "hash": "c29a5fba4341a97c9226a50055144b7a256eabbbd38f8f01c368df89be7e5c2c"
+      "hash": "7a9de399c1c68b76ca2b31f9abaffe6a1878e82b9d627124a3d28aaa44f36da8"
     },
     {
       "file": "rambam/Blessings/10.json",
@@ -411,7 +411,7 @@
       "file": "rambam/Blessings/10.json",
       "key": "say",
       "idx": 6,
-      "hash": "e466eed16bca2b880ba6e068de48e999b12446717a77a7237d57a3c5a5901c8d"
+      "hash": "af0fcee5217253d55c30c5e1d4da88ce985f177b5491aeab4a4c1cf4add1ea88"
     },
     {
       "file": "rambam/Blessings/3.json",
@@ -423,7 +423,7 @@
       "file": "rambam/Blessings/3.json",
       "key": "say",
       "idx": 6,
-      "hash": "21925ab254093b5101a967568e55b09214c0c5b5886e224ff63102cc5bc9d0b0"
+      "hash": "f9701b93ac5151fdaaac68e89af1081df78a116d292b2b37764a01b69476b7ea"
     },
     {
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/10.json",
@@ -435,103 +435,103 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/10.json",
       "key": "say",
       "idx": 0,
-      "hash": "72caee2a28f2d4df43425c1bfa68fc625a2a8d67c43ed03b0c17487bcac686e0"
+      "hash": "34757439d43ad701d36ad5b1a778e2029d4d9863c3f2040f9390a1535183e967"
     },
     {
       "file": "rambam/Foundations_of_the_Torah/4.json",
       "key": "s",
       "idx": 0,
-      "hash": "96ed8ae5827708634bd827d6c2e623d28a6a6dc452e0996776d00cf24580bbe5"
+      "hash": "55a34098837de356264782386e0d7e9fd8df9b7b7624c887f721c6ba483be709"
     },
     {
       "file": "rambam/Foundations_of_the_Torah/4.json",
       "key": "say",
       "idx": 0,
-      "hash": "5081eaca49ccf798cf45e345c0352fbc3c1e4e7eaee0b7145ee34c23aa4ee256"
+      "hash": "62935cc8ab520b0542eb9f03a1e38d79dd0207caa412f8e48475bf849d939eed"
     },
     {
       "file": "rambam/Shofar_Sukkah_and_Lulav/7.json",
       "key": "s",
       "idx": 13,
-      "hash": "2914c77990044446fef9d545910e31057ab15c108a7183e745c05f3c639bde3e"
+      "hash": "e514e5bc2ceb1e7719ddac4544eefc91d62dd418dc5618cf95e917d9c57cea1e"
     },
     {
       "file": "rambam/Shofar_Sukkah_and_Lulav/7.json",
       "key": "say",
       "idx": 13,
-      "hash": "a3687b87e30c6d5199d7580f205fedcf898dc4100cd601ac38f43d71515c6f9e"
+      "hash": "36a1a46df0c7117eb35141c564eff37042259bbbf4417e5c7e583966ca86e70a"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/17.json",
       "key": "s",
       "idx": 2,
-      "hash": "3f5d192db1c39f7bde1890bfab894346510b79e86b2c51cd67d9c8e8a8606c68"
+      "hash": "8b52e5fab5e24781e12efd795c6d1ca39e9bf269d9d5ccde3b32fb4a5d3847f9"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/17.json",
       "key": "say",
       "idx": 2,
-      "hash": "f73e40c97e2d692d73d5b4c59c8c557e905072203c231cc0b1bcc61ee8b28f3b"
+      "hash": "f373d9824cd435ca4eb462d1f9315a404c64d36f6d89c334c340602cfd8c87b9"
     },
     {
       "file": "rambam/Vessels/22.json",
       "key": "s",
       "idx": 15,
-      "hash": "5d8f318c23438c5fd8c245583fc7b280f04ef3faa665546215f6c2c1201dfe3f"
+      "hash": "75d47553bd75a819e54529227afd97c24fe4e275027671a46bede54d1c18e8da"
     },
     {
       "file": "rambam/Vessels/22.json",
       "key": "say",
       "idx": 15,
-      "hash": "ace754fc871874dfaf1ebbc0c240301b15e86f97459fcc7e3b487fc276180c32"
+      "hash": "2d6d979ba8446621bd35afe09692072a30fee26b85a399fdf66380ef26164fbb"
     },
     {
       "file": "rambam/Sabbath/19.json",
       "key": "s",
       "idx": 2,
-      "hash": "fc451300e84266348f345c99342d28f24aeeb2526feae0367c4bd448b9b8f30e"
+      "hash": "385558412f327c9f6c938cdb48fb6e02af9dab8cb35a0a36e9328253f96efdff"
     },
     {
       "file": "rambam/Sabbath/19.json",
       "key": "say",
       "idx": 2,
-      "hash": "5cda992c7ddd604d1f5113b4329f3ad52fad6e714b6e9134c06bdee0c516606c"
+      "hash": "c14aa50988df8b6408892386abce08dbe1a8bd8f0d876143b02210ed0ecc8916"
     },
     {
       "file": "rambam/Sales/23.json",
       "key": "s",
       "idx": 5,
-      "hash": "eca8d76dba9fde76ce7df0def9e05830cbb7e4fe4068bc58172a66245c9f3a64"
+      "hash": "72aed348d8cead8a0db39917e04018b7633357714007c776f1c7cf8fb7a1729c"
     },
     {
       "file": "rambam/Sales/23.json",
       "key": "say",
       "idx": 5,
-      "hash": "9863b15f8c8296276dcb6200683c3eb7b0f4f7b06f1117b448f557660643f260"
+      "hash": "0bc83ac895f8b9cd766746a68fd2a4494e351bc5a1c00f5822fb812649954340"
     },
     {
       "file": "rambam/Sales/23.json",
       "key": "s",
       "idx": 6,
-      "hash": "67f11dd919d2adddf576eacf554c031bbf2cd501582bd2545ed1e56c012828f4"
+      "hash": "572ec447c5ae9bf1e54f8d8bff6b622ed307216265e31b7173b1860058453226"
     },
     {
       "file": "rambam/Sales/23.json",
       "key": "say",
       "idx": 6,
-      "hash": "640eacaf690268f7c2bb2e7f614b2108cc53ed076285c757bfbd0244645e3804"
+      "hash": "5d9a12ecb8c89b6e7a314c41d076dea64a0f5db847d4e167c5cf1564551340e6"
     },
     {
       "file": "rambam/Marriage/14.json",
       "key": "s",
       "idx": 21,
-      "hash": "c6cbc29f7e0e80e90522c8e905e901ca5292b4b7139b3c69d4049ee5774cb048"
+      "hash": "2ea4a3ba27fbdc5c83c12c7c2a6819931beb3f95b004d6499e4fb640cc16f379"
     },
     {
       "file": "rambam/Marriage/14.json",
       "key": "say",
       "idx": 21,
-      "hash": "62b1906df9944de5929f4ea8f66c8f5f53f2ad19ac066ca66c37a9006e294f98"
+      "hash": "787030ce31525b629af6ba7c21b24276c7526326ba1ec20b58444f6824388acc"
     },
     {
       "file": "rambam/Marriage/15.json",
@@ -555,7 +555,7 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/8.json",
       "key": "say",
       "idx": 1,
-      "hash": "5bb3376b4c54467c0ee10481d2ad2a66194b05b751e3f60faf5d7bd4d4b5b357"
+      "hash": "e8ff6a3dc6fc206549551ded8c6fd7d0b88be66ba4c336946a1b318f98fc663c"
     },
     {
       "file": "rambam/Defilement_of_Foods/14.json",
@@ -591,79 +591,79 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/3.json",
       "key": "say",
       "idx": 15,
-      "hash": "3a16e734f9ee01fb334437dd94758c45a888ebb6d6894f68cfc412c05f757397"
+      "hash": "ad3c38db98d4877d788b04ceecb89c7d281e23c1877381ecb4731fe66719bb66"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/6.json",
       "key": "s",
       "idx": 15,
-      "hash": "620b570b7af0b6ea8271a524cd207f1fc0f5d52dd8a0b50c022634c90e2bb3e8"
+      "hash": "deffa1538a8eb67fd62accd8dc2728b677a64149a785b4b19c24403e48292776"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/6.json",
       "key": "say",
       "idx": 15,
-      "hash": "7c6ee19bfc5d28d73ba676e54bf632bdfc1d58568e64e08109bc39543a9f9b33"
+      "hash": "74ca6c0926bfbd8f3026b9e7bf8b109960ad73ac59ad7738315aa60e5b54f95e"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/7.json",
       "key": "s",
       "idx": 8,
-      "hash": "9338b062e920ce34ffd3ef7451efab752479dac57e3f435e010e90feaefa08f1"
+      "hash": "7d671dbcb8e4c46d6f522d8687a441bb82709b493af0b68e963834d9540a1161"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/7.json",
       "key": "say",
       "idx": 8,
-      "hash": "11c129cbd1be0ad5ce7201e7131a4859f97837d588cd88a472644c3b633b44bb"
+      "hash": "8be53cf7092c33081e8e43486ec8cc5900cd4cfb39bab9618256c153bcbdb864"
     },
     {
       "file": "rambam/Reading_the_Shema/3.json",
       "key": "s",
       "idx": 7,
-      "hash": "fa7af56803230ed047c5dd1cd14068ab2994663d81ca7791c5b35e8bd8982362"
+      "hash": "6cc358a44d0246ad5a403685fbbbdfe997954f747a3188b312a0e9c0c0fb23a2"
     },
     {
       "file": "rambam/Reading_the_Shema/3.json",
       "key": "say",
       "idx": 7,
-      "hash": "3d8d7cdbe180406998d751359cbd91290d6141d644aa0e57b563888c90df9176"
+      "hash": "7338dd5086c9a915c2e50753e7c126af7f574a9aff3628b7064445b2ff7f89cf"
     },
     {
       "file": "rambam/Creditor_and_Debtor/21.json",
       "key": "s",
       "idx": 2,
-      "hash": "18329b972017f2dbc9174158b07584c465e68aa9d68c45799a187cc21c81c914"
+      "hash": "9301b9245ee039fdbf5994b6f3173c7fb2c13ba25c1bc5d19d3cadd8ecc90be4"
     },
     {
       "file": "rambam/Creditor_and_Debtor/21.json",
       "key": "say",
       "idx": 2,
-      "hash": "21258de896a9716f9fdc11f5f9561c53fdbfec52e236aab7532a91c88d3e58af"
+      "hash": "ef99968663911071f2db8db43e2e82d7f5344f6b8234f0a89671938587b4087e"
     },
     {
       "file": "rambam/Eruvin/7.json",
       "key": "s",
       "idx": 2,
-      "hash": "1f3a75b80ae8e7655cc43e1f854120735e3f301deb05461764f2334af8d1d89d"
+      "hash": "9a640b8e85ded398aad8887572ddd7fe913dabd3c2441128ffe6b2baffeb14f2"
     },
     {
       "file": "rambam/Eruvin/7.json",
       "key": "say",
       "idx": 2,
-      "hash": "9ef07b163685b374f4bda5b8094b151eca289f6df5622ea8b320d7c3862ea15c"
+      "hash": "fd038c368bfd36f5b11e1429d342965b85ef65595e2ca9b00ddcccb7b94b335c"
     },
     {
       "file": "rambam/Ritual_Slaughter/10.json",
       "key": "s",
       "idx": 7,
-      "hash": "77e3f5b90606a0d1014b879ab6a2c347d12cf8d4fa3dab36134d7b2f9b001593"
+      "hash": "bb7eba693bcb1d65d6518b5d4a72366dba47f717fed860f5b3bd304fc359d0ad"
     },
     {
       "file": "rambam/Ritual_Slaughter/10.json",
       "key": "say",
       "idx": 7,
-      "hash": "6fef1ab0cb02effa07607c984394af9462ffc2398e3889c328ab79246a6347d5"
+      "hash": "e6603b3ddbfb3aea52baac0d0e8d47bf9b03e171d160f9ad2f5efd622c021278"
     },
     {
       "file": "rambam/Blessings/11.json",
@@ -675,67 +675,67 @@
       "file": "rambam/Blessings/11.json",
       "key": "say",
       "idx": 1,
-      "hash": "7ad02205136a59ed3820e5c7b9bdc62dd715f62048cfdfbd383c6c613dbb7a43"
+      "hash": "8ed66bf51512b351a98bd31df32df9d8af5787a4a40ada8708631b7a2b77558f"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/16.json",
       "key": "s",
       "idx": 5,
-      "hash": "ea10ad65839ffd6f536bf4e2b012941c2c130266585c489488a62b44fd0af84d"
+      "hash": "95a26ae9d1041b45165525e79204ae99afa2c5a5337e09b0dda9dbc9d7f91a1d"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/16.json",
       "key": "say",
       "idx": 5,
-      "hash": "87a6e67979ec5604db07ba4aec5ec7425f6952c80269a5274152e5deaa53afb3"
+      "hash": "9314ec391a1db1b626e3019722978422b389d5af69a4594de655e81629f6aa4c"
     },
     {
       "file": "rambam/Vessels/12.json",
       "key": "s",
       "idx": 1,
-      "hash": "e44a25ee08297b38bf85b41505eec1956a4913c53e9512bde3886aa7f0252866"
+      "hash": "c4cbce15ba21e1eb75a264ba647b8a7c19048cb72a5648283b5f5be53600ad2d"
     },
     {
       "file": "rambam/Vessels/12.json",
       "key": "say",
       "idx": 1,
-      "hash": "b31e7ec757cade5fd275ae29e2bfe181e256546b0e685584149b8786ee6d0dfd"
+      "hash": "caabf4b7530ea205a09c12bad8af1fb506184b56c985f5ba095d53f41ef6e79e"
     },
     {
       "file": "rambam/Admission_into_the_Sanctuary/2.json",
       "key": "s",
       "idx": 2,
-      "hash": "fd592844b71ad97f676a5c9242fb893b17f4c0f56741b6239ee220f1f2887aef"
+      "hash": "2aabac304978adae07d38a9ae8e9dcd5e13e1c5dd317877bd70afd26c4c714d7"
     },
     {
       "file": "rambam/Admission_into_the_Sanctuary/2.json",
       "key": "say",
       "idx": 2,
-      "hash": "31aacdee09303f209a67973428c636f280297b548fe1f3c99fb30b17b87f81be"
+      "hash": "1210919d0ae44210a91b44fbd66d446b774c7d30cf34efd5122360ce47a93375"
     },
     {
       "file": "rambam/Heave_Offerings/13.json",
       "key": "s",
       "idx": 3,
-      "hash": "c3dc7a92390819a2000c3794348c33417dbe19e1e989ec45cda1ef1276b58b5f"
+      "hash": "6c2153103117aa1e87ea2d3cf0e5c5f42a44f41b2039b6265483c9bb11c9b19f"
     },
     {
       "file": "rambam/Heave_Offerings/13.json",
       "key": "say",
       "idx": 3,
-      "hash": "6285486757f3d0644840be8ab41175118b23d8a5ed9f13b79f8c67540c43f496"
+      "hash": "814f7005fc3dd16785eb109046208257f5e6c72c46f62bdb9eacd3336ef45e1b"
     },
     {
       "file": "rambam/Rest_on_a_Holiday/1.json",
       "key": "s",
       "idx": 23,
-      "hash": "17f09a82a13da448425621f8df29b65f7ff7eec66d41bd8ec896d6bba9335cda"
+      "hash": "f1ca151ad353db6decf35d5ccf8386a56bc22ff62c85ce2b4f1a64c99bc3d3b8"
     },
     {
       "file": "rambam/Rest_on_a_Holiday/1.json",
       "key": "say",
       "idx": 23,
-      "hash": "20f08039d5e0c7663c18e036c96ff2262f5492d818d82fa88ac0fe8854f14c4a"
+      "hash": "b0e08a818cf3d3d9b70adf3fbaf0c2261861ac1dcab6a4264d5712d95eba32a4"
     },
     {
       "file": "rambam/Fringes/3.json",
@@ -747,31 +747,31 @@
       "file": "rambam/Fringes/3.json",
       "key": "say",
       "idx": 9,
-      "hash": "8148b75af950c1f3bf416716b99431f52362ae979f14cff1cd7ed773c58fb63b"
+      "hash": "325e6b587bc18e704b2e0f679d81404656994784bbe1331a76208b0a3552cb82"
     },
     {
       "file": "rambam/Ritual_Slaughter/13.json",
       "key": "s",
       "idx": 4,
-      "hash": "54af1a71e693b2604b5a2d5385788071a2761f56ded0d0e88910344de7ca8291"
+      "hash": "016803dffad412a965d903e342b89e0dd4cc0ef6b359452baa8a412fd68ef661"
     },
     {
       "file": "rambam/Ritual_Slaughter/13.json",
       "key": "say",
       "idx": 4,
-      "hash": "81cd1afdf2710a8404d09d159b30a7d72bb9531ade84dbbbcac50e1394afd5dc"
+      "hash": "63b23ce5f97830bbc181b139ba87993ea52813463a8e2473e56e5db0d230aed1"
     },
     {
       "file": "rambam/Sabbath/22.json",
       "key": "s",
       "idx": 15,
-      "hash": "21b2ce0e9ec0694a4567098602b0daf49bf80535da5c973bfc6f57798cd863ff"
+      "hash": "2e17b6dc23c11a328543cd48b382fa636e57a786031e62df62ff271d76e1d22a"
     },
     {
       "file": "rambam/Sabbath/22.json",
       "key": "say",
       "idx": 15,
-      "hash": "a74d300170d31fc11e59e464e5c2c22a9b55ca4377768fab7cd5c16a5fb910fe"
+      "hash": "8296a6d8de7f135a4634dc476fddbb493ad26d7bcd2918304d28b1c2b169b48b"
     },
     {
       "file": "rambam/Fringes/1.json",
@@ -783,175 +783,175 @@
       "file": "rambam/Fringes/1.json",
       "key": "say",
       "idx": 7,
-      "hash": "e2c87ea9b9778f0c55c1ba5a257c9c8642cb0df1ff5597a46ede2d7442b30045"
+      "hash": "4ac69b62856ad9a62523d12d943562f5aef45878cc523da4c125b23f69b17571"
     },
     {
       "file": "rambam/Inheritances/10.json",
       "key": "s",
       "idx": 1,
-      "hash": "1487a9faa2b4fb6a113511d5f5f1e4581dff177385ae8d21be21e8d340379c88"
+      "hash": "0dc90ed0fb57cc6c823cf2d1f2587033f53185968649a16edf442c0b886524c3"
     },
     {
       "file": "rambam/Inheritances/10.json",
       "key": "say",
       "idx": 1,
-      "hash": "5fd5ba5f69454ce1d8c2026f3cda4a2a724b6c10ff0eb8ef447116edd2148350"
+      "hash": "262477be1fd26a9198913a04322bfbc3f41977a8143a988b31d9bdb686d86507"
     },
     {
       "file": "rambam/Marriage/15.json",
       "key": "s",
       "idx": 13,
-      "hash": "75e6d491a7df847edc12028fc8b0520ac9e6f1982378368b37b7f048f721b436"
+      "hash": "31421e46f77c8d2b9aa46a5c3aadd46bd8e0143084f0fb3d18a2959ceb13ff24"
     },
     {
       "file": "rambam/Marriage/15.json",
       "key": "say",
       "idx": 13,
-      "hash": "e337fcdf52f3f2178b9658347731bd893a3d554add3f89a13d7a7fee6c0e8131"
+      "hash": "b98cc285ee1341de31586480c2bf379b13ed56c36d4152394888db471843a781"
     },
     {
       "file": "rambam/Woman_Suspected_of_Infidelity/2.json",
       "key": "s",
       "idx": 8,
-      "hash": "fecef7c61e07e8d4d817399955fb27726bf924e1cf7982e2c61e96b8af9742d3"
+      "hash": "c7fb1cd70ef5d8ac57ea12eaae84b7d917ebfd4cce22e6d57d3180e4a09592b7"
     },
     {
       "file": "rambam/Woman_Suspected_of_Infidelity/2.json",
       "key": "say",
       "idx": 8,
-      "hash": "c72d33a88c7199f8f03f952d5236c0d28e6c427479b0b510baf2c6d0878651b8"
+      "hash": "f50a6835c13698bf76c7104a24a626a1a2a821d3552f4143b3f3e26716c2ee39"
     },
     {
       "file": "rambam/Creditor_and_Debtor/8.json",
       "key": "s",
       "idx": 11,
-      "hash": "f9281bc3f3f7f7a9866c45be43256b96b672c6194ee9ef54bc4280170764ceb0"
+      "hash": "d6464c9e409acc737a3bf42fefb4b3ec68a2fb39ad6aa04ff197ff9689b864de"
     },
     {
       "file": "rambam/Creditor_and_Debtor/8.json",
       "key": "say",
       "idx": 11,
-      "hash": "851d6cf58d5c5b5248b6b9ae7c15d3b6503cd4a76d22bc72f92915610ddde6de"
+      "hash": "12f80522cdba56be7e1163e4dccde62f1c31f756699aee82909230c008a79e54"
     },
     {
       "file": "rambam/Repentance/3.json",
       "key": "s",
       "idx": 8,
-      "hash": "3669faa58a7ff2e03fcc5068736c5866b65f247773de5038263fa2e9e81c9cdd"
+      "hash": "2fff17fd13a3fbb05e23900c07cc77a669a3d531d5e2710e9a77e4bb0e90d1d5"
     },
     {
       "file": "rambam/Repentance/3.json",
       "key": "say",
       "idx": 8,
-      "hash": "826097122379f5261b3ffbc0943e6bdb63f442392f5cde14191926ece1a898d8"
+      "hash": "b3afb4fa027c7d215899e8418a40499312e20a3b726574e24bdd08460a048dcb"
     },
     {
       "file": "rambam/Hiring/5.json",
       "key": "s",
       "idx": 4,
-      "hash": "bfa3d665f074744533984182dc1d5e1efff975000e79b712b9555e62a70c002f"
+      "hash": "a5fd50650cedd343d31591774b8e4cc1af3a60864ad3c5a621aa7465c9c698ab"
     },
     {
       "file": "rambam/Hiring/5.json",
       "key": "say",
       "idx": 4,
-      "hash": "3712f178c1bed76cc5500327f9fcfbae36c0af010bc2fa4c7eeeb9141e1ff20b"
+      "hash": "8f1aa3bfb0521fe151815e338a20955c9709d07a4899e78c65428098f906afc8"
     },
     {
       "file": "rambam/Defilement_of_Foods/8.json",
       "key": "s",
       "idx": 8,
-      "hash": "64a478da487a55767404a5cfe1912372f7ccc851c2bc7025f3bab155829896b9"
+      "hash": "7d8176106f47540df12398b3edb1e6b7939ad54fccb6e497dfe425b1f40c5c6a"
     },
     {
       "file": "rambam/Defilement_of_Foods/8.json",
       "key": "say",
       "idx": 8,
-      "hash": "2907cd1d8c0f2f61fb49e303a8985bc0389bd44776cc62e021355ea7ce45a83e"
+      "hash": "f223f53cd854e2ad86bc060179dff6acde32d4b4db12d2e55dd2312836deb65c"
     },
     {
       "file": "rambam/Vessels_of_the_Sanctuary_and_Those_who_Serve_Therein/7.json",
       "key": "s",
       "idx": 0,
-      "hash": "ff3f52aece3e1a48e0a60a508723a3472b1ea5bb764eb72ba6c1fecacb8baf76"
+      "hash": "684e56c81581aeaf0694605ab3a983a250b51b55d8e0c501829ad4716f35a1c0"
     },
     {
       "file": "rambam/Vessels_of_the_Sanctuary_and_Those_who_Serve_Therein/7.json",
       "key": "say",
       "idx": 0,
-      "hash": "cd9245067643f1684d4150b1c01c35df1f40b8f80aa484bf587e42cb6a81a397"
+      "hash": "822b1df94855287c7be298de78531f6aa27f3d5c774926bd2657f51ac985ab3e"
     },
     {
       "file": "rambam/Heave_Offerings/7.json",
       "key": "s",
       "idx": 0,
-      "hash": "b2b8f7b93177eb3b89be2f08b8423c82c3bbac0ca9a3a11ff24ed81bdc90b829"
+      "hash": "b35a5649e731e54941c07ddbc52b4017a9fd220b528de656ad3d04450efc3210"
     },
     {
       "file": "rambam/Heave_Offerings/7.json",
       "key": "say",
       "idx": 0,
-      "hash": "8d73323f0b3e5fcc6cacb1ef116e5c9ae41e838e8fa15402f775918fe459c8ee"
+      "hash": "33e1bc8d361be42f0057ece984f41cc3384db8a888064770d4776e83793b8cce"
     },
     {
       "file": "rambam/Murderer_and_the_Preservation_of_Life/12.json",
       "key": "s",
       "idx": 1,
-      "hash": "3a3fcce6adf68e3891d1517a5d343fce40d4ae1665b0a1b4626039fda1e8c104"
+      "hash": "36d2f30b78e1e04e59c9f19f986ab88824266600f68afcbd9a6bad99ce622fab"
     },
     {
       "file": "rambam/Murderer_and_the_Preservation_of_Life/12.json",
       "key": "say",
       "idx": 1,
-      "hash": "8bdd15c618012c1d8ef49749e304ab46a42dbed408e07cf09fc9856519fc2525"
+      "hash": "4f8614fc537e1ee26541c91a56ddc3196a6e23a6e88bc0cf7fd0006961e722a8"
     },
     {
       "file": "rambam/Defilement_of_Foods/16.json",
       "key": "s",
       "idx": 7,
-      "hash": "a01b5c819c3cac3983f0802ab45f453f622ceadd3a819a94b131f0a627ab9628"
+      "hash": "b02f8f8fe50bcfc943c4b5a591f995047852cf74e76062e572bbfa08b5176f39"
     },
     {
       "file": "rambam/Defilement_of_Foods/16.json",
       "key": "say",
       "idx": 7,
-      "hash": "aa9cb7ad615370688d0bb8a99ea392dffd86997b9fc222c80f857988c2e743ad"
+      "hash": "a4ef098420046c02f2a7c878517401d93aa21e80b4c4c6c1e6772fe8642a71b2"
     },
     {
       "file": "rambam/Diverse_Species/1.json",
       "key": "s",
       "idx": 7,
-      "hash": "7a0bf708df8fe2fa6c85a970c809de0bc282f54549e93286ce885baf36a82015"
+      "hash": "0046ea3de04efa96da5845ca6429e28ee23f0000264afeb49af1bd75b7a79df9"
     },
     {
       "file": "rambam/Diverse_Species/1.json",
       "key": "say",
       "idx": 7,
-      "hash": "7dfceb7c1f8cd8069fa7c1cd9b64f01cc898997508af4d5aa6148599e1ae6ff6"
+      "hash": "07e51520c169bd1b4e697b57a975fd044b87167628d3583c6c8947fd36dfb23f"
     },
     {
       "file": "rambam/Creditor_and_Debtor/23.json",
       "key": "s",
       "idx": 6,
-      "hash": "f4be8e8bec292c936837b3ba9ebef2d87316d0851bd152e8813b655144b64a44"
+      "hash": "21ba378e9dec3d917d163a0f95abd764544a0eda4b6ceeec7c279eb11702c02b"
     },
     {
       "file": "rambam/Creditor_and_Debtor/23.json",
       "key": "say",
       "idx": 6,
-      "hash": "aeddf4f94f2dcf0637817c4366cc075b628712356448ec5537a0dadf79b3c07e"
+      "hash": "dc00616391f2e5281e8d2b5f09c7aa7a8f61660b984084831be65e9b1ebdfadb"
     },
     {
       "file": "rambam/Heave_Offerings/14.json",
       "key": "s",
       "idx": 5,
-      "hash": "30679c1c6a772d51bc9784fad6a9685e20d7a95b848d50f38ad4c1df6f975f4d"
+      "hash": "1d2ea752aacca8a94e1dc59cd4b880addaa073194afccff8fee2e8dc5704462e"
     },
     {
       "file": "rambam/Heave_Offerings/14.json",
       "key": "say",
       "idx": 5,
-      "hash": "84e0079d02de4c731befd640ef696e32da0b10495bc017f873846d4f51a8f78c"
+      "hash": "2c1e013a09bc3c94f7e923ee1758d9c39ed5991c5d73785a284d5166f759e50f"
     },
     {
       "file": "rambam/Ritual_Slaughter/5.json",
@@ -987,91 +987,91 @@
       "file": "rambam/Circumcision/1.json",
       "key": "say",
       "idx": 7,
-      "hash": "24ea13c23f8f5386965ee7064a4cb9bc70abb5990ce5f4468e31998f291a5bea"
+      "hash": "11d5df4a2a7a6e7f253428ddc1cba3d63f6d1403dc5b3a759ab0a7b3edd7d5ce"
     },
     {
       "file": "rambam/Leavened_and_Unleavened_Bread/2.json",
       "key": "s",
       "idx": 5,
-      "hash": "d0b215e81c8b42730cfc007cab9e8b56521d6607fae31f28c1dfa0de06e94e2f"
+      "hash": "5615534af3e67706601f7738743cd37006a1c750fb640035b7e2d68fc1abf6bd"
     },
     {
       "file": "rambam/Leavened_and_Unleavened_Bread/2.json",
       "key": "say",
       "idx": 5,
-      "hash": "576445f73642db6cf186ce590e044f93c6474ce62c23276da224b34c6afbea92"
+      "hash": "6c441be2fa7b82f82dda57a9c2ea06b00a6fc627f524e4c61933952299851306"
     },
     {
       "file": "rambam/Creditor_and_Debtor/3.json",
       "key": "s",
       "idx": 3,
-      "hash": "a09fe376104942025bcdf5baa8cd0b5864d39d0688e96dd53b8e3ae818df1ed0"
+      "hash": "897946cec0de3246c9600fb889b2b2cedf6ea92700c475ef322cc793897682e8"
     },
     {
       "file": "rambam/Creditor_and_Debtor/3.json",
       "key": "say",
       "idx": 3,
-      "hash": "6a30acb2c21b6727036b0db4a003cde5e2d8f1cbde01ccbfa5b1d9e6e12c298b"
+      "hash": "759d22a80929381796503ee0a9b44ece02478aa2517b97f8933bd9ec740d5463"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/1.json",
       "key": "s",
       "idx": 3,
-      "hash": "d271b2ccbf51336276b0dd807081ef036e76601775662b96846c44c7154c9564"
+      "hash": "67417abeecf7975443669ce54caecf70c82e9219b936dd8b95bfbab896f3a1a7"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/1.json",
       "key": "say",
       "idx": 3,
-      "hash": "515c7a7e7259a99a8404f127d17b71dbde64534ea690db86087a12dfbf2817b8"
+      "hash": "0543b06a2d59abe865863e13ee2f94e5c16d51ff42740ff732345489ffc7f0ac"
     },
     {
       "file": "rambam/Sacrificial_Procedure/3.json",
       "key": "s",
       "idx": 7,
-      "hash": "7cbc824704bb3dd328ebd2e5ba39e854318129bfc3ca22eff8a3b105b339cae8"
+      "hash": "44146d8aff794f77daab9b21ef09bb1b14ac1fedacea17301985742ad23aa16d"
     },
     {
       "file": "rambam/Sacrificial_Procedure/3.json",
       "key": "say",
       "idx": 7,
-      "hash": "298239c7cb26ddebfc0b3b5cca8da5d8dce46649644da2349bc15074525b4d6e"
+      "hash": "4f95b1da1400c228689a09e25f582b7bf4c3c22e624e1b064c937fcf176c73f9"
     },
     {
       "file": "rambam/Ritual_Slaughter/3.json",
       "key": "s",
       "idx": 3,
-      "hash": "b6b74ce69533466e64587f8452265e13101918f792352eca8a073c0e116f1ee5"
+      "hash": "929ad61f51fac91f179de64397a30ae57e3115f9773e7e8377218c90ad668db5"
     },
     {
       "file": "rambam/Ritual_Slaughter/3.json",
       "key": "say",
       "idx": 3,
-      "hash": "8cf654640339a35d6bf728c28624c4ef0579c29357cf0c767cef44e0c3eb109d"
+      "hash": "20931dee2959ddf82b6b6951c46ef18a00fee7e56acccb32cbbbac8237529f4f"
     },
     {
       "file": "rambam/Shofar_Sukkah_and_Lulav/8.json",
       "key": "s",
       "idx": 6,
-      "hash": "5843b03dcf9e50c44629e187cc75f2aec85dcfa83cc8ae8ec84fa65c390c7ce1"
+      "hash": "34986d61e901979c4b9b0db19828baf4aab9a23f263bc5edddc546caaae50dfb"
     },
     {
       "file": "rambam/Shofar_Sukkah_and_Lulav/8.json",
       "key": "say",
       "idx": 6,
-      "hash": "1d055bac89c036f199d2f436c6049570a533633413d084c422437951f75bd629"
+      "hash": "130e2b91d605edc23a59b8df8a185c86e81e1c58cc79c7ce60afb6d5fb8aafef"
     },
     {
       "file": "rambam/Defilement_of_Foods/4.json",
       "key": "s",
       "idx": 11,
-      "hash": "e3233a16d0d37e78a5b521bf1d4bc48929ef6d6c47f52cac968f602276c1889a"
+      "hash": "a63949ab8fa46330394b0ee6335106cebda503957db672658bb59f5e9d2056fd"
     },
     {
       "file": "rambam/Defilement_of_Foods/4.json",
       "key": "say",
       "idx": 11,
-      "hash": "ea41a47d853389df20c0874743fbf71079ea6580388e21f673f5daf72fc30b36"
+      "hash": "697fe33185f47a62e8a8d017fa6a54985c573a9e75490226a2b8344780c66923"
     },
     {
       "file": "rambam/Blessings/4.json",
@@ -1083,55 +1083,55 @@
       "file": "rambam/Blessings/4.json",
       "key": "say",
       "idx": 5,
-      "hash": "05f6adfd875ab97975282bd1bce819dfb50df60d2c5d29efdf9305cfb4db3a57"
+      "hash": "6c2de8905bcf74b3f325003c277ce53b7dd0b6020ba35020772fe5e4b48e610f"
     },
     {
       "file": "rambam/Divorce/1.json",
       "key": "s",
       "idx": 1,
-      "hash": "65fc108ba1a62411487e990109bd9860d9562833a6eaa8ee829b9169b276fc15"
+      "hash": "e90fcc8fb9514082d533e25c76e0ba53f2b50c698dd7303365072fc776477a9c"
     },
     {
       "file": "rambam/Divorce/1.json",
       "key": "say",
       "idx": 1,
-      "hash": "c91636e065baa9af799282d32845c99edb1e48ff272908f55468da2d2c6b6c26"
+      "hash": "d172d7fa1683ca1ff57d598736bc2781af5cb148a5db5b78229865d190d7cd24"
     },
     {
       "file": "rambam/Sheqel_Dues/3.json",
       "key": "s",
       "idx": 8,
-      "hash": "9e3102ebe753f5952edd578ea67d0d0b62ef3b087cf46af82a9ff8e56ca27c94"
+      "hash": "c53a0942c94d9667f04c1af9209b7b4fa6dbdecfe4b5fdbb12997d7fb99cc448"
     },
     {
       "file": "rambam/Sheqel_Dues/3.json",
       "key": "say",
       "idx": 8,
-      "hash": "ceda4d8886762773d893e5dcbef7161b35a33db937e0c37f0872c00acfff540b"
+      "hash": "5377209f244adf600c06c9627a9c27a54d2bb9512ae2d62a875a558e96965d4b"
     },
     {
       "file": "rambam/Forbidden_Intercourse/20.json",
       "key": "s",
       "idx": 19,
-      "hash": "5e2020586d2ce0d217a278c297afcb1545964f2dd0000066fef7be6862e15caa"
+      "hash": "108088cb68b58e4a2e3f5db4beaee0fb953e55b7ca732426f9923dc0b2e5520f"
     },
     {
       "file": "rambam/Forbidden_Intercourse/20.json",
       "key": "say",
       "idx": 19,
-      "hash": "a33930d6ea3160170ae2cea9e54b222e23c24a6d15e1dbe474b62744742be641"
+      "hash": "e1632e1500876943502a9bab180b93e2905678bb975807359400622a1d8f0662"
     },
     {
       "file": "rambam/Mourning/4.json",
       "key": "s",
       "idx": 8,
-      "hash": "4bff2df1a3dd0eeca868250965568d730e87d64f15ef7a8556b18875d9ec6edc"
+      "hash": "4eb7e5722e304de3f1c3d048a4039833d8e675b27b46642b0e07d606693a8a50"
     },
     {
       "file": "rambam/Mourning/4.json",
       "key": "say",
       "idx": 8,
-      "hash": "4c6a3f952a6584f7f0416e8150ae4fdeb16809a427a17364f0864b8649a31673"
+      "hash": "ec0ea4a630cfcbba393c1bd8968a7b021f393e86c8087f3a8e2e322ad256de56"
     },
     {
       "file": "rambam/Creditor_and_Debtor/18.json",
@@ -1149,61 +1149,61 @@
       "file": "rambam/Forbidden_Foods/6.json",
       "key": "s",
       "idx": 18,
-      "hash": "fe3aa72cae6a08bab66a652ba0870dc4224f6922d8fa610f627b503b687d734a"
+      "hash": "b239357a40d5e2fe9e9700d2507362666569ef3cf0fe235d0e078fbe99eb23ea"
     },
     {
       "file": "rambam/Forbidden_Foods/6.json",
       "key": "say",
       "idx": 18,
-      "hash": "df8b9a27ea172fc5565e3b812e5757870d033a8c984740cf12a01f225bb077dd"
+      "hash": "8167205fdfaa1e546ac6552c1a88cb85f0430aa8b28615a63fdde56a5aea5045"
     },
     {
       "file": "rambam/Festival_Offering/1.json",
       "key": "s",
       "idx": 2,
-      "hash": "357c9b34e6fb66f4e91e0e79fedf6c62791872c184ab5f66041afe2b6643b44b"
+      "hash": "ed1ca128fa751394100035f92948078555cd365a4e491aa1c0fb5d0614ecc9f5"
     },
     {
       "file": "rambam/Festival_Offering/1.json",
       "key": "say",
       "idx": 2,
-      "hash": "cd8847c28d696c1cbead26e222909a65a2793242690d60d120f9e6a7915c5b23"
+      "hash": "a62cd198c151ca0f80cbfc4d7164540a3ca50d3aa67e3df559eee4dddc2e71e7"
     },
     {
       "file": "rambam/Sacrifices_Rendered_Unfit/18.json",
       "key": "s",
       "idx": 9,
-      "hash": "c701bd5218f2c8df82404a6a261b089c67bde6ef7e46a66b782a2fc9745632f9"
+      "hash": "c68c966d6670b81319c5cfc77a835f603db295214d5c649fad30dc8452810a30"
     },
     {
       "file": "rambam/Sacrifices_Rendered_Unfit/18.json",
       "key": "say",
       "idx": 9,
-      "hash": "9f4c199f5f455b996e45931f976cc06e5dfb3df1c5c9b21db184333cb0988622"
+      "hash": "5df0280db20d18780c2d514a65f9d2e26c78c8671450e8301abad2d5f0d170d0"
     },
     {
       "file": "rambam/Sacrifices_Rendered_Unfit/18.json",
       "key": "s",
       "idx": 12,
-      "hash": "68a5ae8c37ba6c81c8de4eb609c9b0406e44f61fdaa3080f6962c3df75961eac"
+      "hash": "f47f117cc60e43571b2aa8b20176f4e92f6b5abdbac6ab22a8d848aaaf17ac5b"
     },
     {
       "file": "rambam/Sacrifices_Rendered_Unfit/18.json",
       "key": "say",
       "idx": 12,
-      "hash": "398c233b42ac671f68ddb82202133e1db4d742397e243ecc14b9df727561d02b"
+      "hash": "1cc710bd943027eadc93971c4ecd8f33511648944919b0c49798645a35d33a3d"
     },
     {
       "file": "rambam/Mourning/1.json",
       "key": "s",
       "idx": 10,
-      "hash": "54b98376690e5a00d15e62af7c5085c28a3d51847016f598f0f09c23fd605270"
+      "hash": "803d79ab6a4453aaeba007fef7cf78a23139bfcb9aaa869899b8b2afa7218447"
     },
     {
       "file": "rambam/Mourning/1.json",
       "key": "say",
       "idx": 10,
-      "hash": "6aeaa7c88652784d7b058d3d92aca73c4d00195edfaf3a72857706a5998e4fe1"
+      "hash": "b66ae394abe042e185a1b4e8117cf35b322e417b784752c46205ae33f4c0962f"
     },
     {
       "file": "rambam/Blessings/5.json",
@@ -1221,37 +1221,37 @@
       "file": "rambam/Festival_Offering/3.json",
       "key": "s",
       "idx": 2,
-      "hash": "8be31703bd4825091f6464b8d6e680d598808a905bd6de715677b85ce6ec2ff7"
+      "hash": "45f8681ad672cd6d1c0348ce89848cf2811881b57a3d151753e0e6a7b26d5c2b"
     },
     {
       "file": "rambam/Festival_Offering/3.json",
       "key": "say",
       "idx": 2,
-      "hash": "5bf52bd90efd242a3e5f81b84cff3d3e4eb53b89cb8a83bf4a0bcf7628fbe5f7"
+      "hash": "05e54988f1666961d55cd7b738358232031e8f2b610b6f86572952fd2aed88c7"
     },
     {
       "file": "rambam/Marriage/10.json",
       "key": "s",
       "idx": 17,
-      "hash": "430fd4a4ddd226a12d99cc4ee57016504a6a86aba9594d5112b8eb8d925df030"
+      "hash": "5a6155d3395bb210ec06b1608fc0b98aee210fd6a09330b63b3d0c2905d66046"
     },
     {
       "file": "rambam/Marriage/10.json",
       "key": "say",
       "idx": 17,
-      "hash": "bd0a8bfad8ae012d779c89b08b1856670a465a210e2c5b7a33de11f1f461bd7f"
+      "hash": "c132a6d2c1f7393a1011d6bbaeb94806f92637954fe62716a469da1a159898c9"
     },
     {
       "file": "rambam/Marriage/4.json",
       "key": "s",
       "idx": 16,
-      "hash": "235626eadc0f91ce8da2c4553c93de490d5ed8b9a77ec6c345579f49a74d2264"
+      "hash": "07fda5144a6c5b0199be5f1b8a70c7d165985e4973e4a2f647a7001466b877a3"
     },
     {
       "file": "rambam/Marriage/4.json",
       "key": "say",
       "idx": 16,
-      "hash": "37242f903d33d83e64ed80fd3591105104668cad574049708136cfa89fbcd5a0"
+      "hash": "164115a5322637dc6355d4cfcd9755f0a9c8bd5fe9f73bcdfee348f77b9a345a"
     },
     {
       "file": "rambam/The_Order_of_Prayer/2.json",
@@ -1269,25 +1269,25 @@
       "file": "rambam/Sabbath/11.json",
       "key": "s",
       "idx": 9,
-      "hash": "c942b58a01c0932f6c1251c7627b784972f61d3698bb5f233f38df1d9ff0b9ba"
+      "hash": "c8c0fda82d6a193d6a9872a277ae6707e5f35b59dc8be07bca6ffe1ded252b83"
     },
     {
       "file": "rambam/Sabbath/11.json",
       "key": "say",
       "idx": 9,
-      "hash": "ed99dcf5a13ad10b5e5410c09a66713c16affcf472ee0dfef35e6f16029d3617"
+      "hash": "873c299f7318de27ea5a9646a7695a2fa6809e9df7085681c002ec58009a4a8a"
     },
     {
       "file": "rambam/Nazariteship/9.json",
       "key": "s",
       "idx": 7,
-      "hash": "97314a211d9c32465000e3f4eece8710f5db658c4d75795f76190e6ed6c26df1"
+      "hash": "b9569eb1a509569074e41c448cb8880edb5b396396a1b7a4a005afa8f03ef4b2"
     },
     {
       "file": "rambam/Nazariteship/9.json",
       "key": "say",
       "idx": 7,
-      "hash": "2944f202a53fb6c220bb03242407555a722dfb0c2d10ae3af5081adfc5c87785"
+      "hash": "7295ceb587dee7a0bdfa3f60747de150258e41bbd071d6ba920fed27790be2cd"
     },
     {
       "file": "rambam/Vessels/20.json",
@@ -1305,13 +1305,13 @@
       "file": "rambam/Sabbatical_Year_and_the_Jubilee/13.json",
       "key": "s",
       "idx": 11,
-      "hash": "b17c3aa0afd092d4a5ef4dbb6c00462b0242aac88c18a49ed6af486032062e6d"
+      "hash": "6de22f7a80c9e7a382da41e96f79fde96c67a8d2e2493f9bb9a7ed91fc00521e"
     },
     {
       "file": "rambam/Sabbatical_Year_and_the_Jubilee/13.json",
       "key": "say",
       "idx": 11,
-      "hash": "43c68412cb17513628757a4ca1853f597fc344cf1f8a8d1ba43b48aec5756bac"
+      "hash": "b3f811a5367119259f245ba10c8f15d4d3c886f897c773d7735abf10be439718"
     },
     {
       "file": "rambam/Sacrificial_Procedure/17.json",
@@ -1329,61 +1329,61 @@
       "file": "rambam/Red_Heifer/11.json",
       "key": "s",
       "idx": 0,
-      "hash": "cac19f1f2defc175bc4c7cd7f28674bee9ecd95e6c0938b6ee68a9d4f9a3384f"
+      "hash": "681c978fb7c312edebf276454eb8a2e63eecb085cb8603fb3b380d17087129b1"
     },
     {
       "file": "rambam/Red_Heifer/11.json",
       "key": "say",
       "idx": 0,
-      "hash": "75848b5a06dc087110eccefb7ce564597e852195b10f8494013fc22c6830fdf1"
+      "hash": "71d67718e8e5c2654d5f37d55027bc0a43127f4a8d87370a9246ec1bdf6a32c0"
     },
     {
       "file": "rambam/Sabbath/1.json",
       "key": "s",
       "idx": 16,
-      "hash": "0a5a91868e8ace380166d75a85a1706c517faa140ee4f351876b9e5aab3dbab4"
+      "hash": "21ac89db038db798c0c0b68167093584c187ce2bd8c65ff1d6306eb56c10f515"
     },
     {
       "file": "rambam/Sabbath/1.json",
       "key": "say",
       "idx": 16,
-      "hash": "9d06cc6c3341340448bc093bdcfb084415d230ca9520cd1ab8a91366e4bbb2bf"
+      "hash": "ce76792cb6dea5953c2c1ffd7ea5017533e2b71c6329515a0c755b6c0891eaa8"
     },
     {
       "file": "rambam/Forbidden_Intercourse/18.json",
       "key": "s",
       "idx": 12,
-      "hash": "e14649cf9651b62d07a0d21ade9883a36230d1522cc4f6a0db8402958eeb08b8"
+      "hash": "30c0217283a87993f20c21ae0dcb5d4275772bee1f38ac2a1341409f6a4f5b69"
     },
     {
       "file": "rambam/Forbidden_Intercourse/18.json",
       "key": "say",
       "idx": 12,
-      "hash": "a4f7f9bd78cb1d4d673fd1538598c56557c28f8beda3c3bbe2dc252114030425"
+      "hash": "04ec030acd93f6939ea6679bab8af6968f9aab3e30f0cbcf8c9398d0c7ac9356"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/13.json",
       "key": "s",
       "idx": 1,
-      "hash": "1c2da13753ff03cb2a1c41089028b95c89cd3254bfd67cfcf88f115a614181fc"
+      "hash": "41e0c6f0d4fd8368d87a8873fb6f58090d9d456c4a2eabb2880fbc1ff273aa1c"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/13.json",
       "key": "say",
       "idx": 1,
-      "hash": "a3b19b32f3fcdfb991e863df33f175a1d32b8d57d9d4eb1421441f7469881d05"
+      "hash": "7314de4b428cf6b5168b42305618caac847607522b6699a4b63435f8f3ff4747"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/12.json",
       "key": "s",
       "idx": 5,
-      "hash": "f84928ae619696ed8e22ffec253ed2dab47220d12b73091b8707d76a55e41270"
+      "hash": "5d511cb7fac5eb6a9a54d4d3937702d52ff2311b9b171745fa40b868bb3ea7b0"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/12.json",
       "key": "say",
       "idx": 5,
-      "hash": "277f8c0cd1cac46fc362bcdf842294094b1ae36b31fa12f0e2ea9dad8d8bbe1c"
+      "hash": "a0b74da32e8d82760abeb42c377f2c3285538807c5202f2ff53a136a6c05ac6b"
     },
     {
       "file": "rambam/Forbidden_Intercourse/9.json",
@@ -1413,49 +1413,49 @@
       "file": "rambam/Those_Who_Defile_Bed_or_Seat/6.json",
       "key": "s",
       "idx": 0,
-      "hash": "1fc0ff05d1c65fbe5df38b054fec7f404854791ebca1d9bc899a975d26ff4088"
+      "hash": "e5471e1c46732d81f3aab5305e66136771391f1b35a32292dcf032ac0e975c0d"
     },
     {
       "file": "rambam/Those_Who_Defile_Bed_or_Seat/6.json",
       "key": "say",
       "idx": 0,
-      "hash": "8087b3b29c67b1f5e0de1075d0cbbf004c84133bb080bfacb9ecf9c9b7b1baae"
+      "hash": "5f59bd8bb1c8b39ffcd820af7803aeceea578332cf504bbf73ceb9da38e0b4a3"
     },
     {
       "file": "rambam/Forbidden_Intercourse/9.json",
       "key": "s",
       "idx": 22,
-      "hash": "f5927031742a7ea2845289534e0c7773b2995e4acf357499d358b60a6973427f"
+      "hash": "b3fb429de8af2fa5b8b4ac8d8ebdf82d2ef132546b5d5d74fab71ccce2f21159"
     },
     {
       "file": "rambam/Forbidden_Intercourse/9.json",
       "key": "say",
       "idx": 22,
-      "hash": "1f3e791e839daecd23ed5c9e0832c62f4040145a99b94281472dba659aebb0cc"
+      "hash": "0f86cf64d7b80b5fe596a58dd12fce13f4bca87404deb17ab664e704ef8ea50d"
     },
     {
       "file": "rambam/Vessels/21.json",
       "key": "s",
       "idx": 5,
-      "hash": "e46f8e7a241623bc1fbe71d30bac5a1d549a9caabbb9cf9067f651f334a75f73"
+      "hash": "e1c4da68bbcc68b2891fbe8e72eff1db0da81f134e4029e58a0f42d3a760a299"
     },
     {
       "file": "rambam/Vessels/21.json",
       "key": "say",
       "idx": 5,
-      "hash": "0912da5bf1c916469ee4ee82e7435957be424f9e50233a572494b81184d16e2b"
+      "hash": "0fab6d0633b3a60c643d6aacc8b20558468e4b3539f35e5907b8aad979b82333"
     },
     {
       "file": "rambam/Things_Forbidden_on_the_Altar/6.json",
       "key": "s",
       "idx": 7,
-      "hash": "5353680b8172ccfc7e8dbb4cc249c6453f3ca3279093cfc0c9094bb63af3d5e8"
+      "hash": "de37ba0ef5a064caaa0ea36a1b2e3524891beb78754160c0fa629a053f1e3d46"
     },
     {
       "file": "rambam/Things_Forbidden_on_the_Altar/6.json",
       "key": "say",
       "idx": 7,
-      "hash": "18f055711e4dae159be6fc3c476097373c51faa9bc3d4482a8b7a9530a82ac47"
+      "hash": "583122cfb1508646568f2e5cb464ed0b7089889bc316237d7099c5d912dd1121"
     },
     {
       "file": "rambam/Blessings/9.json",
@@ -1467,19 +1467,19 @@
       "file": "rambam/Blessings/9.json",
       "key": "say",
       "idx": 0,
-      "hash": "505b76602a8e9009e67b7be3a6727942ff799cf235dcbfd1911e7ae54b0fc7f2"
+      "hash": "0cea15a208bb776f0acceb86baa1d4925f6c456d039847adcd52d855a3ae9245"
     },
     {
       "file": "rambam/First_Fruits_and_other_Gifts_to_Priests_Outside_the_Sanctuary/12.json",
       "key": "s",
       "idx": 6,
-      "hash": "ae6d67ecb65f12880163ddae1287a2a3d14813b6d50cd60a75fe8ad3e4bf816e"
+      "hash": "0e230cc40e0c4f68bd9fa56530a5fffe220277713d70f1d7a459e4af7e048420"
     },
     {
       "file": "rambam/First_Fruits_and_other_Gifts_to_Priests_Outside_the_Sanctuary/12.json",
       "key": "say",
       "idx": 6,
-      "hash": "fd816d858f1b393e9a3d1df370f298fa379158050865272579a43198d26cab75"
+      "hash": "ffa37ba804699b4e2ee20c75433a3f3413d87911a2b1b657891c9e097ec35ee8"
     },
     {
       "file": "rambam/Blessings/2.json",
@@ -1491,7 +1491,7 @@
       "file": "rambam/Blessings/2.json",
       "key": "say",
       "idx": 8,
-      "hash": "3ac1c31bbc151b8a503cf7b7d86d60114444df9137386893a4f17031face48dc"
+      "hash": "6f1275f5bd72e7d3adbc41a7cde55ff1e8e2d1e2b5cad12bf5e55cc778b57c30"
     },
     {
       "file": "rambam/Gifts_to_the_Poor/7.json",
@@ -1509,37 +1509,37 @@
       "file": "rambam/Inheritances/5.json",
       "key": "s",
       "idx": 5,
-      "hash": "fa1066e873c9112ab9f525fe6e8accf9c9adeda7fa77ce409fbab0e512afa996"
+      "hash": "10869b9bd4e8ed2b9a12ffa5ac09a2a05c9efaba3da23e360bd539374d4bd038"
     },
     {
       "file": "rambam/Inheritances/5.json",
       "key": "say",
       "idx": 5,
-      "hash": "0ae2e9f7cfe5ab4d5f43428def8da561ec98de8ec446573d8d342a57ef99560f"
+      "hash": "6d3bbd5207fb778e315453a8161740b6b2aa988f55c8f449a9b8f5727e252705"
     },
     {
       "file": "rambam/Ritual_Slaughter/12.json",
       "key": "s",
       "idx": 5,
-      "hash": "b183367c751be4d542ec5fb99f8316fdac27913fc8bd1983a61e57a29b97e798"
+      "hash": "744ed7f901f24a7ff47ca67a89a604bcd86704528d03ab89f608b1bf3273d2c9"
     },
     {
       "file": "rambam/Ritual_Slaughter/12.json",
       "key": "say",
       "idx": 5,
-      "hash": "196c8c77a679fc199f70a3c3e1a956e9d1073818001f7d97bed628da2adf50a7"
+      "hash": "b6ba608eb2d097849cb6fcf9043d6c68989db8d5440ed3093e2425c5008639e0"
     },
     {
       "file": "rambam/Service_on_the_Day_of_Atonement/3.json",
       "key": "s",
       "idx": 9,
-      "hash": "a5fa14e166dadaf2542a51c42ea6b325297c49632bca28813bf01b0a32ff1c01"
+      "hash": "97593ddab37a3e9e9a66aed72153fb4257045b17734c748cc01d62e788348a03"
     },
     {
       "file": "rambam/Service_on_the_Day_of_Atonement/3.json",
       "key": "say",
       "idx": 9,
-      "hash": "ba60f28ab4206e1953b9db94cd3d952a03d3d0e067cf2ca0a28966033d525389"
+      "hash": "0acea00ec431fa39805247e58b7b890d1d38659a810bcdd32fc774f2bc1e3c09"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/20.json",
@@ -1557,13 +1557,13 @@
       "file": "rambam/The_Sanhedrin_and_the_Penalties_within_their_Jurisdiction/6.json",
       "key": "s",
       "idx": 5,
-      "hash": "00c9e7f68c5994e09e7db4d8393e648536ee14b682f37608f4c94fad612909ff"
+      "hash": "56e45de3526b15183626bf1ec0251c0b0bc89411267c878639793f6b46046608"
     },
     {
       "file": "rambam/The_Sanhedrin_and_the_Penalties_within_their_Jurisdiction/6.json",
       "key": "say",
       "idx": 5,
-      "hash": "99d55a56d34966ec1d74139cacfad17203a736d48d10fcaca5b9d0fce0a0a33a"
+      "hash": "e4f1bec8aca0d0d4aa8447d280a9c3c567d52d158bab26969bf2154e37b6d77d"
     },
     {
       "file": "rambam/The_Order_of_Prayer/2.json",
@@ -1593,73 +1593,73 @@
       "file": "rambam/Creditor_and_Debtor/27.json",
       "key": "s",
       "idx": 13,
-      "hash": "95928b9f84284be862406afe677dbf722e1e4d4b36174d5feb2189b6a62ef40f"
+      "hash": "22e08e4dd47886130663fe1382d385bfb2956f3aea50777b160054f986dfa574"
     },
     {
       "file": "rambam/Creditor_and_Debtor/27.json",
       "key": "say",
       "idx": 13,
-      "hash": "1c7beb0db1283e27c9f9c8be8381df955dc19936bf86ad56e9382638e83a9a89"
+      "hash": "23f0767699d937af2d76b5b7d234ca0c7675d1bb89390b9727ce4a5a58d571cf"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/11.json",
       "key": "s",
       "idx": 1,
-      "hash": "e2e7e1c3ff4952801b2601817b22a880b557d7328b4dc82ead15229fc63f5b01"
+      "hash": "59777b35ee7fa9d5bf90e52dfcf0c55509728847d27630a9e45680ffea822c82"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/11.json",
       "key": "say",
       "idx": 1,
-      "hash": "b030f896046d2323e2bd82c1659ae140b25374ed90263d2af30ba1d665102010"
+      "hash": "bb3fc318cf88aed25ad97ddb7072cb6031fd129ef2b05961ab3f0bea01b7f7f9"
     },
     {
       "file": "rambam/Foreign_Worship_and_Customs_of_the_Nations/8.json",
       "key": "s",
       "idx": 0,
-      "hash": "147626ca94856561a026c5fe883d11217d34a823d916d3c405200551f6ddf6e9"
+      "hash": "ffe2f292ebaecbb11964596d764eafb9869006060e3117307c7a0f5c4c49f3ba"
     },
     {
       "file": "rambam/Foreign_Worship_and_Customs_of_the_Nations/8.json",
       "key": "say",
       "idx": 0,
-      "hash": "4ae6a894d4cccc72bea23448e2f6de36ce99dbea62d138b3cd7af69068801e11"
+      "hash": "476911591bef297a28f2178dbc3f9be6eae692c3f496ed87be965fb67969326a"
     },
     {
       "file": "rambam/Creditor_and_Debtor/12.json",
       "key": "s",
       "idx": 10,
-      "hash": "9a029c5984db38e43044c6f655e7375e64eca730c436584d571fd3a8eb2f4fb9"
+      "hash": "088a9b972a8e22aa00e07edbcad09d584b70f11e5aa8497e3901efba4080b696"
     },
     {
       "file": "rambam/Creditor_and_Debtor/12.json",
       "key": "say",
       "idx": 10,
-      "hash": "9de4c60f750ef8d2868c3f1ab3817e1c7906923720201e06a3819e76cb357b8d"
+      "hash": "d263a29f5ce30f0ca1fc1db61e373f8c9d5e24f55a31f93aeb254353cf63839e"
     },
     {
       "file": "rambam/Forbidden_Foods/6.json",
       "key": "s",
       "idx": 9,
-      "hash": "024a9b558ed14587d9f0bfcb168209d4fd9e7414d0138310abdacc7ca337309f"
+      "hash": "9c4fa95499d28b659161a66000762e0ea1c36d6d077239cdbeec063d2f2f6f9e"
     },
     {
       "file": "rambam/Forbidden_Foods/6.json",
       "key": "say",
       "idx": 9,
-      "hash": "8c3a692ffe371fc023854ed44bd79e92a4858c7412f26eb31870829f2212035b"
+      "hash": "94f69a28b2a75363b8bb77404ca63be91ae6d3f00c15ec4c62215fc84a323dcf"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/6.json",
       "key": "s",
       "idx": 6,
-      "hash": "f6f238d4b18e583d4c575e48bc0b3503b64928656c25d9b1b4d1c31ce4126b7a"
+      "hash": "2c79f987baad46bf8418ec79c41e710323b9a36c6abc6e50fffff335277e3716"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/6.json",
       "key": "say",
       "idx": 6,
-      "hash": "37d9e05dab222fb74c77c75213a6e0ed159ee8a536d4c864126283ae57ad4e52"
+      "hash": "744997c04c4b9d2676bba147785f7580bc50b4cbae33c7d6ffa508e985974071"
     },
     {
       "file": "rambam/Blessings/1.json",
@@ -1671,127 +1671,127 @@
       "file": "rambam/Blessings/1.json",
       "key": "say",
       "idx": 18,
-      "hash": "a0a3bfcef9a3e4f08aef5a3f5552006dde537c1946326605b90081b10f5bd871"
+      "hash": "b352ee781a0b8747b1db44bdff0295afef1b9e512a67b4e1d82a129e79594ea4"
     },
     {
       "file": "rambam/Diverse_Species/10.json",
       "key": "s",
       "idx": 26,
-      "hash": "60ee2a72fd88d29423e4d551f82dd9c6fc3bd04c03e9454332f9c0ccb959f50c"
+      "hash": "da44837e893cb791163520330946572f226aff619b883dbd0e1ae93b2626a04a"
     },
     {
       "file": "rambam/Diverse_Species/10.json",
       "key": "say",
       "idx": 26,
-      "hash": "09b1ef43a558d6cadb1ca7478bd54742204eb2fbd7688b9e1fcbc8d9419f02ec"
+      "hash": "d7d13082c8270c0bda2fdd64f1ca0198c6264570bba97c73bda03aa4c5759ce5"
     },
     {
       "file": "rambam/Borrowing_and_Deposit/7.json",
       "key": "s",
       "idx": 5,
-      "hash": "547838a698de69e9f077e7286c4512e5b2e4d8109abf34de24feacbb5577efdf"
+      "hash": "498f40e953d9fda15ecd62bb60cf002ccd396f247702d9a999c8c374466786d7"
     },
     {
       "file": "rambam/Borrowing_and_Deposit/7.json",
       "key": "say",
       "idx": 5,
-      "hash": "03dc1c07d886bf441a3869f37bf5382b7c63dc83138ef0825d9a220bbcf34d0c"
+      "hash": "d5fc1d151418c015628c70e6a2ed3def0e8d8447232e6c4443d0d11d35bd32ac"
     },
     {
       "file": "rambam/Divorce/10.json",
       "key": "s",
       "idx": 8,
-      "hash": "e4ea1b3e0ed4a1bc83474f5f13ed0a8a15d7f636a884a3d87c61f6dcf7654c8d"
+      "hash": "db08f5b1e528249a8ac28943682b822cc90e03a3075c349b3a73f91ecd680e16"
     },
     {
       "file": "rambam/Divorce/10.json",
       "key": "say",
       "idx": 8,
-      "hash": "02308cddcae1e973d8f45fa9e547f4211423da49dcf65f02da03744b80c53916"
+      "hash": "0721c48c15eda1ff71cdb8cf6f14d7cc3ee321f9b955af2f1d2fa1ac07a297b1"
     },
     {
       "file": "rambam/Divorce/10.json",
       "key": "s",
       "idx": 12,
-      "hash": "0d3fc77252668c7b55f1f5e28e2e3d266b4b18378481c60d0976a25b038c8df7"
+      "hash": "ff5a19c39c2712a19c146644abf51bafe5e1adb7a9119ce809bc19d2836a6327"
     },
     {
       "file": "rambam/Divorce/10.json",
       "key": "say",
       "idx": 12,
-      "hash": "d0cba7dc9b8ec59a998139b801622bcfb3b482b97a8fe3d8560179f2c6785bde"
+      "hash": "d4dc98d31627ee9698af6bea4d50325d631f546adb0f6ab189d8b4be2f9cb68a"
     },
     {
       "file": "rambam/Forbidden_Foods/2.json",
       "key": "s",
       "idx": 4,
-      "hash": "2ca0f777026052745b4611222d73dd776b1a519633bfc4ced27a46bd78379d94"
+      "hash": "08680311592e301fda35e1156602e992394e66e9f72b12ca62c26c4f4c435229"
     },
     {
       "file": "rambam/Forbidden_Foods/2.json",
       "key": "say",
       "idx": 4,
-      "hash": "62322ba9bd413dbcaed1e5a7fc1346364f5ed4a3d7cfa6e734320ec32c388fca"
+      "hash": "d9b7816a9370b7fe6bbb8dcfce6cfc26038fee45f231a6bbce1d6688f3a667bc"
     },
     {
       "file": "rambam/Forbidden_Foods/2.json",
       "key": "s",
       "idx": 5,
-      "hash": "fbe53ed89041fc0046880baa609bc57f1b375a381382d29b737416e57d6d75a5"
+      "hash": "379747513d02a0c5d120d63a45007c0dadfba13fc677c58dbf62a3cc30c64ed3"
     },
     {
       "file": "rambam/Forbidden_Foods/2.json",
       "key": "say",
       "idx": 5,
-      "hash": "75e726db6b368c83e423a0b63762f6ad4c3f8d9d1820bfbb5a3c17d9a80ea415"
+      "hash": "76c7d25f5e80669eb594bbcaee21ac1cbcca86db474501de4d1c462fad1a3fc0"
     },
     {
       "file": "rambam/Vessels/17.json",
       "key": "s",
       "idx": 5,
-      "hash": "162e9cc295e4b57480c88890b2db9475e9cbc1363ef7f3d7a785c458b04698a8"
+      "hash": "55961e5e40eacd9926a0e1ed1bc62326b85538635fea187795da62a62995287b"
     },
     {
       "file": "rambam/Vessels/17.json",
       "key": "say",
       "idx": 5,
-      "hash": "b970c0e7d142558e433b920ecd1fb5ece06d27b164b3be7d785b752ad990ff20"
+      "hash": "985b810e9a3f52963080fc4e39e97c6e51c61a56ccd95598bb94836c8e556461"
     },
     {
       "file": "rambam/Gifts_to_the_Poor/4.json",
       "key": "s",
       "idx": 4,
-      "hash": "54b4d5dbb6cd24e61539d3f5ba3bfd0d9ec3882b3d1268aa2580df04aca5225a"
+      "hash": "a3933b6c756233c7a6dc9975095d5deeebf9e8a856f93fa47c111d44d9b37e18"
     },
     {
       "file": "rambam/Gifts_to_the_Poor/4.json",
       "key": "say",
       "idx": 4,
-      "hash": "2f1d0b58848f2951fccb78d56dd5ba980a1965981a020ec1cfc58179f175c216"
+      "hash": "698b153d1005504c70c5018b69d3b86e3592fe869d2761d66cd8003a54d0dcea"
     },
     {
       "file": "rambam/Vessels/13.json",
       "key": "s",
       "idx": 5,
-      "hash": "174c867ff3fe65fa796ccbade560330d279d07ba0a6e184da79d1c9868e685b7"
+      "hash": "62cf0bbe2adf82fdce2b9614b5ad97bc6915710ed99390f5c42b21668d586ccd"
     },
     {
       "file": "rambam/Vessels/13.json",
       "key": "say",
       "idx": 5,
-      "hash": "ca6158b79d208d258103d400402937bfe80d1805f7447bf54aef520b99475db3"
+      "hash": "aa0d4bd5b6924b7d161c663a68c4a2f712af764006b32807faef7e368c3f90d8"
     },
     {
       "file": "rambam/Sabbath/13.json",
       "key": "s",
       "idx": 9,
-      "hash": "7ea1f2a2afa8278b99008669508ef8a727bcd5c046b7083cddd5b6852f4116a1"
+      "hash": "a56cea86b567dca7ab816230f7aa3e99af5c6110301fda1c1f0b7d365d02b18f"
     },
     {
       "file": "rambam/Sabbath/13.json",
       "key": "say",
       "idx": 9,
-      "hash": "ae3d6cbe31743810661fdc1af1ee5ce8da78815b18d49985e96a10fa8948ef22"
+      "hash": "3ba59e8b20e760f814182673d8b9cb87d37c3c16df662626daf2de01a8e4a9e9"
     },
     {
       "file": "rambam/Blessings/7.json",
@@ -1803,19 +1803,19 @@
       "file": "rambam/Blessings/7.json",
       "key": "say",
       "idx": 5,
-      "hash": "3e6581836b83f0278b4ff5ad90e3de51f5b67e213bd759d9ccd245223d2b2519"
+      "hash": "d0de6fbe00adbf0bb24e19c4e95b5ea7126bfdbeebbda27985424d46ed40200f"
     },
     {
       "file": "rambam/Tithes/14.json",
       "key": "s",
       "idx": 7,
-      "hash": "23848991d485181bf8ba9d3e08abf6c95ff5966c12c917e81a6a2298a279a22c"
+      "hash": "e9e91ef27bee22ee3be9bcb05c1b9abc912aae9b47e071aa744d95b0d383dea1"
     },
     {
       "file": "rambam/Tithes/14.json",
       "key": "say",
       "idx": 7,
-      "hash": "e58bf24e188284dedc2fd3146d982cf772f7c34dacb8aa631ab64f0a8c705cc5"
+      "hash": "a091099b8e26e20dea955166898d9b7ddcc5b577904d6f6b97cdc32059c4fc7b"
     },
     {
       "file": "rambam/Blessings/11.json",
@@ -1827,7 +1827,7 @@
       "file": "rambam/Blessings/11.json",
       "key": "say",
       "idx": 12,
-      "hash": "df5dbbb3c29f9a271c9df1504e9961c17f3d70f942f564c7ef3600cf625fb5b2"
+      "hash": "91066250e1a377a22c3e8320186a4eb7a94598f0c7e32f2cfb13a97a42883a14"
     },
     {
       "file": "rambam/Blessings/7.json",
@@ -1839,7 +1839,7 @@
       "file": "rambam/Blessings/7.json",
       "key": "say",
       "idx": 7,
-      "hash": "5a32820a8bf54ecbd96d1f6fe4dd8999cafd5ec6e8ca76595db8ea9bc54f5e0c"
+      "hash": "48c08d2c31333174d2fcf5dd055d83476859eab9e555db23b9a4293e2142019a"
     },
     {
       "file": "rambam/Sacrifices_Rendered_Unfit/7.json",
@@ -1857,73 +1857,73 @@
       "file": "rambam/Foreign_Worship_and_Customs_of_the_Nations/9.json",
       "key": "s",
       "idx": 9,
-      "hash": "1a41b43ce73550add62f724ca3f9f18d91312209f0e6504f97edbb60736a71c7"
+      "hash": "a7a019ddd37ab6b6318b45d04826ec44119a608d4dc02483c6a830c7c98df019"
     },
     {
       "file": "rambam/Foreign_Worship_and_Customs_of_the_Nations/9.json",
       "key": "say",
       "idx": 9,
-      "hash": "5be7ca76bf4b4145898eeb95e3f014293162a34d1bd746e54f6d08b97797fa0d"
+      "hash": "598f0edde8656d642783635ff05918f46901b6bec73c5d23e600c562ca5d9056"
     },
     {
       "file": "rambam/Rest_on_a_Holiday/6.json",
       "key": "s",
       "idx": 23,
-      "hash": "af6877cf898160de6a01ea9533b44dea1dd7701b7722d00ca7b20bc6a166f669"
+      "hash": "0a13a8667f59da53bea8acb8ae1d5575a0a0cfaaac97fa387fa3088cf76c818b"
     },
     {
       "file": "rambam/Rest_on_a_Holiday/6.json",
       "key": "say",
       "idx": 23,
-      "hash": "6bec41b887528a7afc68e5a40c961118ff143205ea49b63ae2f905423f2bd6ea"
+      "hash": "55ca2be6ee0357a44515fa929103a25e906b953f7df4ff4784fac39f5bff9f52"
     },
     {
       "file": "rambam/Prayer_and_the_Priestly_Blessing/1.json",
       "key": "s",
       "idx": 0,
-      "hash": "2a3da1b3f8237b64af19647e1c50a4158c16fbe2ef710dab2f94b443233c231c"
+      "hash": "30f193e2939d5eef0a08a5258f2fc6411f2096a96445f1344725d3c2f693ac82"
     },
     {
       "file": "rambam/Prayer_and_the_Priestly_Blessing/1.json",
       "key": "say",
       "idx": 0,
-      "hash": "c1f187786ebad4d5a2a4bd072d98e47f0bb98b265a79646b6b8578ff511ad6a1"
+      "hash": "63306b254028d0109c19f19ae9b35e8046fe94d623366bc3d95afe428d6ebaad"
     },
     {
       "file": "rambam/Mourning/3.json",
       "key": "s",
       "idx": 13,
-      "hash": "dd1b4006b6bb3cf38fade98e802aa139c388f563b9480b274db7f79a75326535"
+      "hash": "94f9b2a004acc88edd8bc7c5fc91e4b1fae39634ad26e9744f5b08bfc4c97835"
     },
     {
       "file": "rambam/Mourning/3.json",
       "key": "say",
       "idx": 13,
-      "hash": "c6dc3fdb9e1a0dc92cbb28e6b12b2c3796657be43d4ef66bb6b755737e2179f4"
+      "hash": "5af856a6bdf9c58488c89b3cb8d4fcfe6f8079b309b324aeab430c02de610e4b"
     },
     {
       "file": "rambam/Offerings_for_Unintentional_Transgressions/5.json",
       "key": "s",
       "idx": 6,
-      "hash": "2e2be986f71688062906bb486d80c3084f4e67bb887de8b8dc50b561e17e3d5c"
+      "hash": "c0357280610de9ad42b7c6d435e05dd3e5d8b0d97327d7e57b85bc551f02e33d"
     },
     {
       "file": "rambam/Offerings_for_Unintentional_Transgressions/5.json",
       "key": "say",
       "idx": 6,
-      "hash": "c96106547eedf95953f5771d5c5d69d8525bfefe1eca5372e58eaa6c8249c0a0"
+      "hash": "483cfe2f56f3cbc8e2cdf0b9878b494922c0e09518df914bd71c72ef6b82d6b2"
     },
     {
       "file": "rambam/Oaths/10.json",
       "key": "s",
       "idx": 7,
-      "hash": "cdefbcb1aeae35254a5a47c3caacb7c494acf071b65b43614f9c53e5a2c04071"
+      "hash": "0b1fe096d55ebedcef5b8db65ce5260fb5e43962a54c1eac25f275ba8068389f"
     },
     {
       "file": "rambam/Oaths/10.json",
       "key": "say",
       "idx": 7,
-      "hash": "53cbc7b9dc7c10e9d2a6b251627b71dbec2e2047da2d360f609d330a5421f1c6"
+      "hash": "d20171803491e3d69cd186ff35a6972e10e44a1d5e4077145262009efad05654"
     },
     {
       "file": "rambam/Blessings/8.json",
@@ -1935,7 +1935,7 @@
       "file": "rambam/Blessings/8.json",
       "key": "say",
       "idx": 10,
-      "hash": "f27dee962ba3523a98856729b4caa81cbfadb8a6fc211fd95e3f2d37b9f29845"
+      "hash": "4816c39b6414b3d9935baecf7a59f566c5c7203715791802303caabba7031308"
     },
     {
       "file": "rambam/Blessings/8.json",
@@ -1947,7 +1947,7 @@
       "file": "rambam/Blessings/8.json",
       "key": "say",
       "idx": 12,
-      "hash": "28dc8091ccc79e7f898676f4c2f4a079ec8712dbf5e0d1e6e0dacaef6d7cb7e4"
+      "hash": "36ae029f2f4b8b7dcba195739f3de3ec0cfe9169918871bc90501dd2fd5f43fb"
     },
     {
       "file": "rambam/Blessings/8.json",
@@ -1959,79 +1959,79 @@
       "file": "rambam/Blessings/8.json",
       "key": "say",
       "idx": 13,
-      "hash": "571197a9c44928ef1628e5fb579ddb53019dfc7d287d8770f1ef117220e68588"
+      "hash": "668f18ee5456eb210ea743e82eb8e87f15ea8046efd01565b0ac8636848c661b"
     },
     {
       "file": "rambam/Agents_and_Partners/2.json",
       "key": "s",
       "idx": 7,
-      "hash": "767ea269847055c2856ef97dd11d1a7d93a468c191b1b0e10fc8c3eba39a3230"
+      "hash": "ece69fec114c9ee0ec88530802017c2265b214503e4e0553266cad9e2392cd16"
     },
     {
       "file": "rambam/Agents_and_Partners/2.json",
       "key": "say",
       "idx": 7,
-      "hash": "b37e5e5039dd9bc778132f893cf3f460e95185b0d522c7da29c1f93e6338a9e4"
+      "hash": "125919868df9bf55af4977c248ab306915ad3b8eb9c8a70d9b6c4119a7d2ed6d"
     },
     {
       "file": "rambam/Repentance/4.json",
       "key": "s",
       "idx": 3,
-      "hash": "e658c8a751ac1ecd4af9343e10a11a7ee367279cf4a029fdb7554a1868d6747a"
+      "hash": "4b9b55853794e049a9314fc9d3cf551d60aa2c0765a784404fa76ecfbeef50f6"
     },
     {
       "file": "rambam/Repentance/4.json",
       "key": "say",
       "idx": 3,
-      "hash": "25bf6b0a507270d19fbf3b9c90997929b918f1b56bb6d0aaa7530fcda112c0f1"
+      "hash": "510616a43804add4ec588690a86679b316578875a77bc5b604f578cc0abedc13"
     },
     {
       "file": "rambam/Nazariteship/4.json",
       "key": "s",
       "idx": 2,
-      "hash": "cdcb52913ef33258f76aa7155ee4d849eaaba59ba732c6a767d5fcf0469be838"
+      "hash": "452ed3670e5feebfae947129aa68588fbc3cae6a782e639df7d268d34c82cab6"
     },
     {
       "file": "rambam/Nazariteship/4.json",
       "key": "say",
       "idx": 2,
-      "hash": "e9975f8cd88b522416940f9efc8479589ee971e9fb87d129b973a690ffeab72f"
+      "hash": "d138af8bc401fdfca3fbacc7cfc1885c490ae80588fc7bc887691da2bd5c6ea9"
     },
     {
       "file": "rambam/Sacrificial_Procedure/8.json",
       "key": "s",
       "idx": 18,
-      "hash": "9e2089ccd469b8cf5d8217fdbcb0bdc915eca54573332891ce715778b74e2fe9"
+      "hash": "dcae7f676f6c3c303bbc505c5e6e256a1ff075189763916b54250d545edcf536"
     },
     {
       "file": "rambam/Sacrificial_Procedure/8.json",
       "key": "say",
       "idx": 18,
-      "hash": "4fbe22b7357d91ce8a733d458bb0817fc873e9b29740f9ff36e487c9e970f525"
+      "hash": "fd802f5950abb75a948bad1565eee7bda6cc5c660853a026fa7742d350e2481c"
     },
     {
       "file": "rambam/Human_Dispositions/6.json",
       "key": "s",
       "idx": 1,
-      "hash": "d9af933012a4569ecc8d441e1f455cfc9930e256b70a051c81735e2c1e566069"
+      "hash": "085742ec2c287f6f6220961535d77409db05a813929e2524349db18d266aa90d"
     },
     {
       "file": "rambam/Human_Dispositions/6.json",
       "key": "say",
       "idx": 1,
-      "hash": "8064cae34d11c4b160d6bfdb890b80ed59960e01b5af485f1706574ca4c49ac4"
+      "hash": "170245aabc1f09fe25cb0bbb34751192fc615c464b09551463da0fa00ccf50ba"
     },
     {
       "file": "rambam/Marriage/11.json",
       "key": "s",
       "idx": 11,
-      "hash": "a0bea43f852c6b85f83f9eab4e48e904f33fc270d11e3ba497eda7f45031ddac"
+      "hash": "5dc72028b32bd80fb42fc6570468d8fc886d454feb6190b3ef859b0ca834fda2"
     },
     {
       "file": "rambam/Marriage/11.json",
       "key": "say",
       "idx": 11,
-      "hash": "d64fa874ba3ff14a78c98e3561cd032f679598ac675b939812f18f59c2fd8429"
+      "hash": "6bd6594e06efe7fe66c125b4c4b0a05e93f760512b78197de74886bc490cf3c0"
     },
     {
       "file": "rambam/Levirate_Marriage_and_Release/4.json",
@@ -2049,25 +2049,25 @@
       "file": "rambam/Immersion_Pools/10.json",
       "key": "s",
       "idx": 1,
-      "hash": "4adc60dce5da9ee418c1b1c5fa2027be2322d89c215747916f938c2471d0b798"
+      "hash": "fceb00bcf6354ed07ece002ea9e1753671be2ed35a310df1c95be840419358a2"
     },
     {
       "file": "rambam/Immersion_Pools/10.json",
       "key": "say",
       "idx": 1,
-      "hash": "e094d5854c4aba5f64e73a85d9ea0a4dfeea9c5fb40b86a10f9cb96025a5f0ea"
+      "hash": "98c4de3eddb71f1432de9c8f6da136b3d9ceb50f0bd5cc09f4ffae0074c8188c"
     },
     {
       "file": "rambam/Immersion_Pools/10.json",
       "key": "s",
       "idx": 3,
-      "hash": "447e1ebdc0a8e7351d30bba0ccb8a104585a5b3535ab3b91c6cef103beac6c4e"
+      "hash": "f812f76e3811ce820ea0088b0bf0b293324abf185b8756d233ee2e3bf154ffea"
     },
     {
       "file": "rambam/Immersion_Pools/10.json",
       "key": "say",
       "idx": 3,
-      "hash": "1c258cdee0d3007d13c1dfb5cef5657cec06ce7f52a17bd8f89fe762ae37105f"
+      "hash": "3c848129babc245461e067fda4a31235b43b1f7654dc8a139a2e575e31583dee"
     },
     {
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/1.json",
@@ -2079,43 +2079,43 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/1.json",
       "key": "say",
       "idx": 2,
-      "hash": "ebd2f809050a60272e086442b47fb93583132ec704c020ba83e460749e470be4"
+      "hash": "76e3e1c0e97b47fa01f3d1e74b70c27cbc50f8e5b878a696aeb76f3ec0d24348"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/9.json",
       "key": "s",
       "idx": 5,
-      "hash": "21269567903c32765f0bad466f24e945328c16a3dff0c9da7c3929d996904fdc"
+      "hash": "6a9349ba782581c2213436ff177a5da8760775647139563c83a4378c54ecea6b"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/9.json",
       "key": "say",
       "idx": 5,
-      "hash": "94285d994cfe79e6fc3f64b54290725836ea042728391030561db9361af4e808"
+      "hash": "0e49fa6dee0d25e022175cf3bed4802a5e2cc3b8bb2a9d04252311a55e67b2b6"
     },
     {
       "file": "rambam/Leavened_and_Unleavened_Bread/5.json",
       "key": "s",
       "idx": 11,
-      "hash": "2e3a6eb94006e067d2368f8c2806c24c76c62554d721e7c0dcaad25096cc7335"
+      "hash": "0e136da552c369f0686d69a8e2473365c867169c64ebfdbeb241bec8df32dcad"
     },
     {
       "file": "rambam/Leavened_and_Unleavened_Bread/5.json",
       "key": "say",
       "idx": 11,
-      "hash": "8aa68f15e334b95d25864a727ad649eae67598dfbd7eb2d8ba534576e244b710"
+      "hash": "e48ad5cc862d1102eb4da66b7b0132d4eb74f1f40ba77cb90fa4f4d7d09332d5"
     },
     {
       "file": "rambam/Oaths/6.json",
       "key": "s",
       "idx": 10,
-      "hash": "925eb7018d0fd1a99ff771bbec10cd8b673067ea3804df5e3004348971386233"
+      "hash": "2292332af707b8368177a906be629422394eff02c6d5453a54bdc721bbcca416"
     },
     {
       "file": "rambam/Oaths/6.json",
       "key": "say",
       "idx": 10,
-      "hash": "37676e5ed247009b574d144f7292e06148cc0c146997f9e37ee4dfa48ceb2f4c"
+      "hash": "6ed36dc07ff8afd75d3beed4802dea012e564e2cc902796fd7dff7d88122dff9"
     },
     {
       "file": "rambam/Blessings/6.json",
@@ -2139,547 +2139,547 @@
       "file": "rambam/Blessings/6.json",
       "key": "say",
       "idx": 7,
-      "hash": "46448d675d67232a35ca21781fa2ebfd532c3670a9716c98f3a25fcfd333287d"
+      "hash": "54428921487cf5ac90c805ce8884bc2a5e8b446553a809b82a180aaa8c8f0463"
     },
     {
       "file": "rambam/First_Fruits_and_other_Gifts_to_Priests_Outside_the_Sanctuary/8.json",
       "key": "s",
       "idx": 1,
-      "hash": "4403cd2853354453128ef0276b1600ee6dd57b1e66f5e06094c74f1ed11c3cd8"
+      "hash": "12105e863dc926614713847ac9a78c968f69f49b61269f43b607ad755d7c6a10"
     },
     {
       "file": "rambam/First_Fruits_and_other_Gifts_to_Priests_Outside_the_Sanctuary/8.json",
       "key": "say",
       "idx": 1,
-      "hash": "587bc51c10caff4e7de42980f16dffbcc3409123376f45e712d5a064f254ed9d"
+      "hash": "81de85a5f0e3166089e6a1b2c68789e3b9d50791b2f8ef50f1075b87e3e976db"
     },
     {
       "file": "rambam/Daily_Offerings_and_Additional_Offerings/5.json",
       "key": "s",
       "idx": 3,
-      "hash": "cba73f48897c5ec92d44ec743fbac064e5b7448847e6a0fcd9b47bfc10a4b9b5"
+      "hash": "3993eefd05a504b6fdfe8acb82de64c8480f3b6d4220a8260fdd68a0f78f1750"
     },
     {
       "file": "rambam/Daily_Offerings_and_Additional_Offerings/5.json",
       "key": "say",
       "idx": 3,
-      "hash": "168c350b00cc71b00572bbf26632074e74067adb760f8dfb1fe50a13e760248b"
+      "hash": "d9b94e34dd6460891373a87090d53f011f0fd48b3950892aa10221825cfa36d6"
     },
     {
       "file": "rambam/Heave_Offerings/15.json",
       "key": "s",
       "idx": 7,
-      "hash": "efdfcc4df17ec53f3ba08a9d9277e7f598ca680ccc627a64ca4c816cdaa9185a"
+      "hash": "6b55e18915082c78d3bc0466a25358f4b28bad201aacfa5ad1c5bf3aa7d39d72"
     },
     {
       "file": "rambam/Heave_Offerings/15.json",
       "key": "say",
       "idx": 7,
-      "hash": "e4009a10d02289157dbc16ce5664bccc80aaa05839a429186adebe806a43d93c"
+      "hash": "b0e3699df705066edd9e43e9f5b85ee604a98e77b355117d6fe66d91d6f18fb2"
     },
     {
       "file": "rambam/Appraisals_and_Devoted_Property/5.json",
       "key": "s",
       "idx": 0,
-      "hash": "5a633ebc90c3f2e5e32a35be7601efc746cb8bd4e5267779f0d5f251365d436b"
+      "hash": "a2623331c868a2059341271be7cb20429e2d8f3e505da29c423c70e41d572b27"
     },
     {
       "file": "rambam/Appraisals_and_Devoted_Property/5.json",
       "key": "say",
       "idx": 0,
-      "hash": "edaa8111e3e4ddb7f100d366ceb1ec90104a7a230422c6e9c444c0239b058156"
+      "hash": "cf4eefbdd93ce28e058ce01ad73fcbac82c8e3be13a81b55f0894e2ba4275a26"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/3.json",
       "key": "s",
       "idx": 5,
-      "hash": "81dbb9c0204e417de2980caeeb02a1ed170e2927ceb32c33eb4afedb145c459c"
+      "hash": "ee8553662379efeb2e27a71c5dd0a79177a02adb0e38c54b1f94861cf02b17de"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/3.json",
       "key": "say",
       "idx": 5,
-      "hash": "9180f4ee08ca1705e629e8e86ab220361955c6dca280d6171ccc0d57f3d0f8f7"
+      "hash": "cd9529c61ce64e2a43b21e1d51e74d1ce3af25bcfc4a7783ef0a29e15b8dad53"
     },
     {
       "file": "rambam/Oaths/4.json",
       "key": "s",
       "idx": 20,
-      "hash": "a92e00b86f77f0fb2ed51a46aef589b11f81aa9ee7c743efd2ed2d8393179c74"
+      "hash": "ec15466def597aa287e81cce78cf45dad69e9c4d55d32ab9dd9ea68007363526"
     },
     {
       "file": "rambam/Oaths/4.json",
       "key": "say",
       "idx": 20,
-      "hash": "da00ff1b80eef27ca7bb38c0b843fa9e3787a95f2df84a1c438017b953758bcc"
+      "hash": "e3d6f51d4578bea206214ae233b79e09402afd8ec84b0d1ab3b121873ca226b3"
     },
     {
       "file": "rambam/Oaths/5.json",
       "key": "s",
       "idx": 1,
-      "hash": "072f5e38dd66cddeb970679322bd08125bc5d8fd1dd3091e63eb520df716272b"
+      "hash": "be87c4b04ea8265ee3de60b95da615bda98fac24960d2d9bd3955df3fe934fed"
     },
     {
       "file": "rambam/Oaths/5.json",
       "key": "say",
       "idx": 1,
-      "hash": "9a6e6b4ad703141ac583b53d8c9b99a4f3dc00fee5aa37f97b1d88ae615113d7"
+      "hash": "460f0f117f46a3719fc0912fef8aaf769e61d104dd87250b34482db24ebcec1c"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/14.json",
       "key": "s",
       "idx": 6,
-      "hash": "bf424ad3723d29d6959b67c0a025e7d9dcdc55d2aa3f670350fbc2015659d4eb"
+      "hash": "b2f319434996ef367076fd40c67a8a645875bb32131c6caf285a948c5d6454ad"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/14.json",
       "key": "say",
       "idx": 6,
-      "hash": "d70ff3b4f85083a8b542e71b11f141dab883ecf0ee5035a8d58b20710ceb7e4f"
+      "hash": "e0d3055aad44917f70918861f9ad0a304c5f0b69523704e306624d7f2d14b541"
     },
     {
       "file": "rambam/The_Sanhedrin_and_the_Penalties_within_their_Jurisdiction/10.json",
       "key": "s",
       "idx": 1,
-      "hash": "b7a1e1b6fdcd6fa2e123cb58f30b6a804f1078ee0e0fbd8b05cfc7ba39c76203"
+      "hash": "67421786d8f4b53ccac42bf996472feab33d910b31174e64a9a5b9b18d41d69e"
     },
     {
       "file": "rambam/The_Sanhedrin_and_the_Penalties_within_their_Jurisdiction/10.json",
       "key": "say",
       "idx": 1,
-      "hash": "0e731f96f0068e8e3c9d182c0c6a52161f2b647d48ffd36590f23bff4632b2e9"
+      "hash": "63950e98f123fab464f16db74b34b3c361535d1ad3fd71e20760eb62e90e852f"
     },
     {
       "file": "rambam/Sabbath/5.json",
       "key": "s",
       "idx": 7,
-      "hash": "1bab26543a97bdd9c3ad4c1b89d53fbe1bfe65b13699654e6a0fb8cc8875c7c0"
+      "hash": "e45a45e49b2640e5b977c96426c778da79f70c7f17d93380b30118b2d65ec80b"
     },
     {
       "file": "rambam/Sabbath/5.json",
       "key": "say",
       "idx": 7,
-      "hash": "b3a7e4eaeb522e5cc5a381483c376a22cc752a129eb12fe19b8b18240a8c4856"
+      "hash": "95871316c444ae41b4cdb55c527df6ae27fc6611304040ff1f22ce3747729256"
     },
     {
       "file": "rambam/Inheritances/7.json",
       "key": "s",
       "idx": 7,
-      "hash": "c14adaad18498a6f4fb6af18e1a3207a9ce861adf5f89f99b410f501e90f686c"
+      "hash": "63ff5b1965bc75989f7262da48c036ec2ca85e1bb16374561331995f374f9d28"
     },
     {
       "file": "rambam/Inheritances/7.json",
       "key": "say",
       "idx": 7,
-      "hash": "ce6df69f2fa7f409d88918dc1412f27f8e7a6c72b503d1cefa23429c11536f81"
+      "hash": "2282f032e1aa58ed23ddf92d82d958bd926e908b4f16b950ecd7aed5607e74f3"
     },
     {
       "file": "rambam/Creditor_and_Debtor/6.json",
       "key": "s",
       "idx": 4,
-      "hash": "cc230600e1fea4c820f96de07b4b1a57d1ce78c586f8066478f5785a4ad2682d"
+      "hash": "d7fa9972117e06d63333b7138715f1e7241755f03e20551957c129c866774fc2"
     },
     {
       "file": "rambam/Creditor_and_Debtor/6.json",
       "key": "say",
       "idx": 4,
-      "hash": "74fe5d2e3120120b820db73f9e8d44f82743915b273d20e1ba82851b68f8c4ea"
+      "hash": "f14848aefd6218e9431cbe7eb7da5612cd7e10f6d62078ae4a8782b8e4f15d25"
     },
     {
       "file": "rambam/Forbidden_Foods/4.json",
       "key": "s",
       "idx": 15,
-      "hash": "01b621753545771a8cfab54b967a6d4a10f24cb9dce4955057f5b7fabef9f25e"
+      "hash": "f2fe0667bea6804cf6b7394b59e3c2a1d6423aeb0c98e05792bc8970918c6394"
     },
     {
       "file": "rambam/Forbidden_Foods/4.json",
       "key": "say",
       "idx": 15,
-      "hash": "de9eeb9cbdc1dfc22b5f317189810800574fd41956a95b5d4b4fbe48819052ca"
+      "hash": "577b54d5ec24c1450a0882f3c31c505d683a65aeb4fcd44febce7892880239c7"
     },
     {
       "file": "rambam/Paschal_Offering/10.json",
       "key": "s",
       "idx": 11,
-      "hash": "184bdf2bf80a4e54775fba5d583946937ee998c319a8c0b34f73a61a02e333d9"
+      "hash": "535562c2323ddf50141ac0c91240c10cfab2303cf0450e1e8eee916a88a8b962"
     },
     {
       "file": "rambam/Paschal_Offering/10.json",
       "key": "say",
       "idx": 11,
-      "hash": "0685f24580370cefaeff5b681b36ff79e20f9de6bcc6a2b4651eee86565f347e"
+      "hash": "3b29aad99c55893c2fafe3a50797e4737842393ae0b211de77c0a15bb285671e"
     },
     {
       "file": "rambam/Divorce/9.json",
       "key": "s",
       "idx": 17,
-      "hash": "ccfd4bf7906991ec1f19fc178d1e1eb96f8d6e77c2ec11b0ef563fcf1e216ee5"
+      "hash": "d32c6ec60da7c102d65beb2d65b7b64c08a3f5c80ef9119ddca7be5839f45097"
     },
     {
       "file": "rambam/Divorce/9.json",
       "key": "say",
       "idx": 17,
-      "hash": "bc390c6b3ce663adcf720facc3e095ea96dd22150a68abd95d12f67efb10a487"
+      "hash": "6863a255298027b952fdfa9de86d3200cbcfbac42442fe20578ca0fc94ccfc9a"
     },
     {
       "file": "rambam/Shofar_Sukkah_and_Lulav/8.json",
       "key": "s",
       "idx": 11,
-      "hash": "1128e8bccdaa4afc06a0d236cc5542d0d5afe37fb2710ba9c825b1bacb1050bb"
+      "hash": "36f9998d5e5a2994f8483bcc20c9f9a302329955bca04aa4205b07876eb78f69"
     },
     {
       "file": "rambam/Shofar_Sukkah_and_Lulav/8.json",
       "key": "say",
       "idx": 11,
-      "hash": "c2b13dce71fad3959c247c57ea1f58d82e03fbca451422c47d6fc3d2b3769436"
+      "hash": "1e847965e2b8fab3e56892064bea80a8469ae939eb5a92245c519c0a1f047499"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/20.json",
       "key": "s",
       "idx": 6,
-      "hash": "b125dc958a47a37bff7a83ab3305a97369036654ef99edfe37b33f4be7a2670e"
+      "hash": "5e8941201572eb177497d71ffe270d4c430d09268a4414ceea2436dee65217c7"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/20.json",
       "key": "say",
       "idx": 6,
-      "hash": "b99caa7ed204f37d103b8ebbff03391a3bfeb04b90479025b9a0f2ae16950cc8"
+      "hash": "0ea822426e309087a64d0398cf85e90d9b3224debdaa5028d7e86928ecbdf290"
     },
     {
       "file": "rambam/Ownerless_Property_and_Gifts/10.json",
       "key": "s",
       "idx": 1,
-      "hash": "bedcc6ef0fec97336249d4d30e56dcce1a1aa7da1e86265b445794eda124ceec"
+      "hash": "2c6ade16107a360e1762c57baec09066eeb3fb3b685b4c1be12538d93bc48dbb"
     },
     {
       "file": "rambam/Ownerless_Property_and_Gifts/10.json",
       "key": "say",
       "idx": 1,
-      "hash": "b9c0c4ba724f08bac5d0c5756e5528d9f6c1e92920abb8dae670201d17e29738"
+      "hash": "2e58857ec29848c6295f5393309e06e38aace6764e8c33114bd40595ba1c04fc"
     },
     {
       "file": "rambam/Robbery_and_Lost_Property/1.json",
       "key": "s",
       "idx": 2,
-      "hash": "42d73cd8ca0058124d77e89df67eecbc2f07b1b18ed2dad157a90028ba5afdbf"
+      "hash": "a8b15442b38e2b659b701a51c4292718f8317bd24658faabd15c40b2ca066b9a"
     },
     {
       "file": "rambam/Robbery_and_Lost_Property/1.json",
       "key": "say",
       "idx": 2,
-      "hash": "9db0c82409b82efd38f68f9637d35c29c3dcc46cfc059c3fd890b4c3520ea204"
+      "hash": "53287cbd7856c1bab06df0c227a5913558057dbe61dfcf4476f721bdf2555c0f"
     },
     {
       "file": "rambam/Robbery_and_Lost_Property/1.json",
       "key": "s",
       "idx": 3,
-      "hash": "c9ff4352505678aad03918971e932e33260d19d1c2a8dde0286117d912870757"
+      "hash": "8ab02b2f349b3a976e354d2918d9b6d0919f56626c6a2999c3cee759326227cc"
     },
     {
       "file": "rambam/Robbery_and_Lost_Property/1.json",
       "key": "say",
       "idx": 3,
-      "hash": "2e08e756f13c9945d6648a39a88ea69d8d71a94ce17eb503cbb5751a2f65192c"
+      "hash": "b5ed02c685e85619429c5d30a1e8ffc9dedc3d509c9b67abbf70716437361e52"
     },
     {
       "file": "rambam/Mourning/5.json",
       "key": "s",
       "idx": 18,
-      "hash": "1375d01bf95cfeb36e93d73698eec1261027ae41a03cb1fc9eddcf4ecec1ed2e"
+      "hash": "c0788d5e3d31a6f321ec6d34a9ba89e85b96e9b458abf6b7c7325c634fd68a89"
     },
     {
       "file": "rambam/Mourning/5.json",
       "key": "say",
       "idx": 18,
-      "hash": "45c200fa41eb183ca815c322333d834c1ad56f70881dddc90e6bd7535bf647e1"
+      "hash": "cdc8a97d79b85f2faf8b6fb3cc959321560f092db50902066d0dc6b8b878f5af"
     },
     {
       "file": "rambam/Vows/4.json",
       "key": "s",
       "idx": 3,
-      "hash": "a2f08f897aa0b9790f1a97df5cc0002b6e69c41ca5f3a9cdb013ed7ea3baf5e4"
+      "hash": "5e6614fa05802a876b9c6422f33c98ffdd7c503e65cb87cf6048ec287ac18e16"
     },
     {
       "file": "rambam/Vows/4.json",
       "key": "say",
       "idx": 3,
-      "hash": "662b8bc06b122d2dd3041b091a565f35c13458e8913e10a1401d103ac2c13396"
+      "hash": "2a5729057f17cf99e9071e87389dc731f46af38f8be33e6495e0c2bb66a852be"
     },
     {
       "file": "rambam/Damages_to_Property/14.json",
       "key": "s",
       "idx": 14,
-      "hash": "0d8fff3b021ad455bfb0b04f5dcc7e400976ed285e8885ed1ef321ee9147604f"
+      "hash": "7b8e2a0bc899233a4cbdf7cdec85b77cb0242fcca88f9adf6d38a4b080928d1c"
     },
     {
       "file": "rambam/Damages_to_Property/14.json",
       "key": "say",
       "idx": 14,
-      "hash": "c5a04c66ac8bde9c5c24fe9018203f58ffbdf8b00e3120a5bf83a6140eb0c4da"
+      "hash": "076bfc823d5108e36df770191e53943696e3d5ff11488a7999482cc220b25ce2"
     },
     {
       "file": "rambam/Damages_to_Property/2.json",
       "key": "s",
       "idx": 0,
-      "hash": "845ee18c6193c62d82c6c34779bcbd391ebbb9914c8cd5ff366bb1eec5da5b13"
+      "hash": "d5873a97a00d95c19c54d453ba63b3551515b2b7fd655f92309ae30ebe52a660"
     },
     {
       "file": "rambam/Damages_to_Property/2.json",
       "key": "say",
       "idx": 0,
-      "hash": "bb63d4830ebf184b68a014524780e2aad96c4fffdd6a293a1c315d57603a91fe"
+      "hash": "0f1f1cd9bed08725ca092082c80b18a43ad9bad67e289d012b24d8611c4ae636"
     },
     {
       "file": "rambam/Levirate_Marriage_and_Release/7.json",
       "key": "s",
       "idx": 13,
-      "hash": "7ac974ee33a3d659fcd4e74b139238ea77d3a08112fbf5d95e42ffbf9eb37431"
+      "hash": "cee83f59857706b9f2afa00baa192f1e9ebce045d66c73858d2c4a34b370283d"
     },
     {
       "file": "rambam/Levirate_Marriage_and_Release/7.json",
       "key": "say",
       "idx": 13,
-      "hash": "d5310c18f30216cc8505a2a3eddcd5b5af9006bf4839c09763ccdf83bac91ea8"
+      "hash": "c0a094877287ff113d949e18be79cc76b1fdf850d119822708e94719f432c2ac"
     },
     {
       "file": "rambam/Divorce/2.json",
       "key": "s",
       "idx": 9,
-      "hash": "7e01698a9036280f90fe3de49456d63bc3dbdf2936457a1ded941e37e937b5cc"
+      "hash": "d5d2b094aa8b8e18489ab424a54f328ff47e17fa9fac2ddcb89a22ab055b9ca2"
     },
     {
       "file": "rambam/Divorce/2.json",
       "key": "say",
       "idx": 9,
-      "hash": "278b84f6f8dc26ef11cff5bf82de0eccb6390527659a51631e4d891c1a05cfea"
+      "hash": "f380e243ab89dd0934de1bb6ce2a8cfbf9ff7fbbe16bbfff84b2d54a53517cc2"
     },
     {
       "file": "rambam/Inheritances/11.json",
       "key": "s",
       "idx": 9,
-      "hash": "be81de0f1748cd3f2251f0404bf540a77902bc38e20c22ee9b02a0a09cfb264a"
+      "hash": "c97ed8d9599dbb2d852cc98c9b39eff0fb4d639fe251144cc13661717633daa1"
     },
     {
       "file": "rambam/Inheritances/11.json",
       "key": "say",
       "idx": 9,
-      "hash": "b38edc55d9bc988cae36cb4d6a60a182e19624cdb1f9a8832eaf5c3bdb552b6e"
+      "hash": "e4cc0f349cce786a30dec0b3473f1671a8faf6187d8072d4d66f039fda59ef39"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/2.json",
       "key": "s",
       "idx": 4,
-      "hash": "1f2759d6bd33229be5a7ec0e7a3ede134042a693cb93af0cb5ce68f954fdc744"
+      "hash": "1d1e8bb1154231ce7ddf7708ee356fd7540c0149dc00317a568313ce9f7ead68"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/2.json",
       "key": "say",
       "idx": 4,
-      "hash": "f740ff88d9a3a8a9e078da4e432a0efefcb5f955d35643d5e0cbc0e805f79dad"
+      "hash": "7f044f7c4a65317425c2a40e0045d400a2f3e1a026659b86841be0ed9e99f38d"
     },
     {
       "file": "rambam/Sabbath/11.json",
       "key": "s",
       "idx": 3,
-      "hash": "01decde6a631504cd5a40450168825e3c8a01e3edab06be8e9e8a4ada0874163"
+      "hash": "1be8e63fc64a025e2a95b63bdb668a833e140b47baf8f862f44185e334b08eb4"
     },
     {
       "file": "rambam/Sabbath/11.json",
       "key": "say",
       "idx": 3,
-      "hash": "35a9e278e396020232265956e56af0e9927c10b7a26689602c07257999b11ece"
+      "hash": "d678181984dd708c5a2bed1791c8ef2765cef26d9291ccb7e171cc0e278dcdeb"
     },
     {
       "file": "rambam/Vows/11.json",
       "key": "s",
       "idx": 7,
-      "hash": "8c72d55e6bd4cb6b72a3f03395cc111b1ae314cc2359072e96068598f7e61373"
+      "hash": "10a26ffae0e794431a2e1579e777d3c11b3b934527b467a0334d0a8b9d156205"
     },
     {
       "file": "rambam/Vows/11.json",
       "key": "say",
       "idx": 7,
-      "hash": "64d3ff7c17f2a890402bb2935875c86da84feca0db6acee885b2e008884126d1"
+      "hash": "457bccfca96c0db4b51957cc1dec9bd761c154132e35f692656bf22496782b0b"
     },
     {
       "file": "rambam/Murderer_and_the_Preservation_of_Life/2.json",
       "key": "s",
       "idx": 11,
-      "hash": "af2579fb98df6e29e1b39eaf0e3a4c890ec428b7a08aaed80d157f0c1995cf53"
+      "hash": "f357b263444b16e4e0a0e2497df9eab6dfa0847c325ff2a2ecf8114ef383ad7e"
     },
     {
       "file": "rambam/Murderer_and_the_Preservation_of_Life/2.json",
       "key": "say",
       "idx": 11,
-      "hash": "2f4d34164a64f6d4d4f5c62459133b11389fbdc419e8fa03d4632214ca195571"
+      "hash": "5d661d2038f0a692616ee276131d678ab609a4951522e5d76552936b231bef83"
     },
     {
       "file": "rambam/Leavened_and_Unleavened_Bread/7.json",
       "key": "s",
       "idx": 10,
-      "hash": "71d589bc9dcfb6fc526676e1d8bdbc09af11d129a5de8aa26475c72a54369693"
+      "hash": "5255e1c52d913c2b658453be6be2c807411a9dbdccb13c5cfb12e271a360c08a"
     },
     {
       "file": "rambam/Leavened_and_Unleavened_Bread/7.json",
       "key": "say",
       "idx": 10,
-      "hash": "c7b4e8ab9ee32e7bd9996c9e7ccd062f82001865d5a8dcb08309827edd40ec0c"
+      "hash": "2c9ea26eda793d68b0e4cfffde503533fdd5860167a3a18dfdb3fdd495bfc10d"
     },
     {
       "file": "rambam/First_Fruits_and_other_Gifts_to_Priests_Outside_the_Sanctuary/5.json",
       "key": "s",
       "idx": 9,
-      "hash": "a148875e30c86c515e13f3ca49d34096de09d4def25f45b1b3ffe60c2a70ae7b"
+      "hash": "200f654ff3ac2935a85a16febbe1ad6c88f6005f72ea0fa3e5526bd0104278e0"
     },
     {
       "file": "rambam/First_Fruits_and_other_Gifts_to_Priests_Outside_the_Sanctuary/5.json",
       "key": "say",
       "idx": 9,
-      "hash": "07a7310f31ee1b0a385ca102bbb493c2c6025927c5d0520a1ee63f50b943fe5d"
+      "hash": "50d11f88ef5ad9e7bd73912bdc5dee7aca9580078241630d8b527518aba2a69b"
     },
     {
       "file": "rambam/Scroll_of_Esther_and_Hanukkah/1.json",
       "key": "s",
       "idx": 3,
-      "hash": "61bc1c2a71abf20e0dc7e76d176b6dd2cbf1e1b5f6d90833eb5b7c38af0ea794"
+      "hash": "73c220cfadca498b3822d2959f5bbfbe4cd91cf2ffe7068ee46a7386dd8274fe"
     },
     {
       "file": "rambam/Scroll_of_Esther_and_Hanukkah/1.json",
       "key": "say",
       "idx": 3,
-      "hash": "29dbccd301dfd56fa3f826673909f9021e780f8a66224194b022e74d2717bc1a"
+      "hash": "90713934a44d6aa257415dc60c5dd970175efe06e32fa6e599934219f100f3d6"
     },
     {
       "file": "rambam/Scroll_of_Esther_and_Hanukkah/1.json",
       "key": "s",
       "idx": 5,
-      "hash": "5e0355a27ad7832945c64c39cd7514ce2af402d6a427860f02d7349ea2923b38"
+      "hash": "45b040432b3038b106d48cb27a79973b6f86c1c78322f7dc28e605faa968d65b"
     },
     {
       "file": "rambam/Scroll_of_Esther_and_Hanukkah/1.json",
       "key": "say",
       "idx": 5,
-      "hash": "6e46d6f7e98f011b2a576fd7d7f360dd173d4de466942766025079ead202af65"
+      "hash": "bdf39e2d8eb57d956eb623aa6797123f35bb7d506daee650461365417ce910f7"
     },
     {
       "file": "rambam/Rest_on_the_Tenth_of_Tishrei/2.json",
       "key": "s",
       "idx": 0,
-      "hash": "5368d69e90a5f98f78338898ba2c45159d8cc5088b0da1b30e2888f4b8083298"
+      "hash": "fe6319b2dee14eb88d098eadfa07de8cf8824afc1e65778cfcb71807cf5a8f81"
     },
     {
       "file": "rambam/Rest_on_the_Tenth_of_Tishrei/2.json",
       "key": "say",
       "idx": 0,
-      "hash": "a4644e8004e46df9cc724553ac6ff5c7c5614dbd6314bb65ff9cb290a552f662"
+      "hash": "4d596a72b50d5e3a8718f98c547b1e735ca7e6f4aa831b8a23bc93479b21bea4"
     },
     {
       "file": "rambam/Sabbath/15.json",
       "key": "s",
       "idx": 2,
-      "hash": "d8adb0dc3af68289e311bc3b34064426583535d22f858daea99776974db23954"
+      "hash": "29e516b07511544a5e89d92947260c904ad5cfce199c2d8e0d531432dce1c7f1"
     },
     {
       "file": "rambam/Sabbath/15.json",
       "key": "say",
       "idx": 2,
-      "hash": "6f8b5fb675d13fbc87ec186d1862c45c9ab4fd11428ea1d59b3f45a70ad9614d"
+      "hash": "38084610a4b0b38adda0ed426db4c97d0365797081ff768967583ff624bda55f"
     },
     {
       "file": "rambam/Forbidden_Foods/13.json",
       "key": "s",
       "idx": 9,
-      "hash": "ff2e2e510529851b473daa2a8fc158a65c582c9b4cfa73eb778a6c281c9ab1d7"
+      "hash": "9ff1b739eabacc41860e7bb4ca11213f37293b7f70db255d8c34e40ec2566f00"
     },
     {
       "file": "rambam/Forbidden_Foods/13.json",
       "key": "say",
       "idx": 9,
-      "hash": "38ba17f585fdbb88b57f3857f9b07414ceacf33ac5a80b5a550af17154e030f3"
+      "hash": "c1ead100ea45270d3c828e44a9f3fe7cda08f43353c9a12ff8388f05e472439b"
     },
     {
       "file": "rambam/Vows/2.json",
       "key": "s",
       "idx": 17,
-      "hash": "83687e3a1abda2ceb0a58c9ca7fca919b9d47e6d4d7db31e4f336d2f9f409fad"
+      "hash": "10758fa28b2928f5518a52b186dfc045cb9f99be5cbded1df95ca946ab865b68"
     },
     {
       "file": "rambam/Vows/2.json",
       "key": "say",
       "idx": 17,
-      "hash": "802ef5129930cba8887a465c38512c03517387c5d77d9face55945cebd0a1c2f"
+      "hash": "5e15427ef9368678862f896b82615e829d13cfcb87e35021a19fd8dc6fa0c721"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/6.json",
       "key": "s",
       "idx": 7,
-      "hash": "b1fc962a461732b3ea93d4e877b62a9e039f78b275888514860250c23e1ce16d"
+      "hash": "b3d221a20e2ab4fa6c0741874212bd1cdbf8db1066078fe3570c3e094ac1ffde"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/6.json",
       "key": "say",
       "idx": 7,
-      "hash": "854e31cfe1f2775e2e480d9fc31c31bd28a8c7c3134b3c1a66b9c03709a4fcd2"
+      "hash": "d60854f1253725cb408c9a7446578d1345c3019e843f6ed7cca695f7af30ea87"
     },
     {
       "file": "rambam/Testimony/10.json",
       "key": "s",
       "idx": 1,
-      "hash": "d5bebc6103d56ac6591cb72515b85dc863ea6619dca7748ccbb1784712d78359"
+      "hash": "82e9fabd21c444b377532da738c3ec33fdf07e156cdf68d154bd20ebd04cfd23"
     },
     {
       "file": "rambam/Testimony/10.json",
       "key": "say",
       "idx": 1,
-      "hash": "678a047dbbde4c4fc4c59eae2d867b0bbdad6fd5a37bd8c047351e5c74817684"
+      "hash": "4877c80f68d1129a079f54e77c115d100177586b4948b52fbddcc0e9894275db"
     },
     {
       "file": "rambam/Red_Heifer/15.json",
       "key": "s",
       "idx": 0,
-      "hash": "5f8182fc1f06ce989ee85fef33c46794f30da74082022750840cc62184b70824"
+      "hash": "2155a1772acac05ca38350194056ff991f547a4fbee2cd678e953a666b81441f"
     },
     {
       "file": "rambam/Red_Heifer/15.json",
       "key": "say",
       "idx": 0,
-      "hash": "d3cfb0b3f255b9b42a1e339e5f9a706f6648a0dbc761fd2281257f16fcde3e42"
+      "hash": "8a07061c2087a58b5eedda398dab05a106864eeeaec6b9d807f73816bdfc533e"
     },
     {
       "file": "rambam/Human_Dispositions/4.json",
       "key": "s",
       "idx": 12,
-      "hash": "ade34a20483667ea8924653471ad54b6dd0025de9fd97f49c22079ae9c683de9"
+      "hash": "4a89756475158c8d0e55e66a8f2229f20d85dc75ddf9b0ed7212e47289f5bc92"
     },
     {
       "file": "rambam/Human_Dispositions/4.json",
       "key": "say",
       "idx": 12,
-      "hash": "e5ddf546854c6b5d6ad5435f0c7220a9b4a51bb2249f7b261e39417ff756ebc6"
+      "hash": "fc1b7db77d4481f3198da5763d0290694741c19c6015bdc1c72ae323acf29df2"
     },
     {
       "file": "rambam/Damages_to_Property/6.json",
       "key": "s",
       "idx": 5,
-      "hash": "4eb554eec7a1180812abec436eea003933ffd10a330129f7f6db28ca13581f49"
+      "hash": "e7f48c8bcb63056a075953e493fba1cfbb78184e26d842771a59114ba8c37af1"
     },
     {
       "file": "rambam/Damages_to_Property/6.json",
       "key": "say",
       "idx": 5,
-      "hash": "d5426c775e58c776c0a8ac173eeff72f5fbd3f0b13597ca50b880214ee67a26b"
+      "hash": "b63d868d98b38b1ef0d95b08a5d41d7400786164464a003c22192944ed3bb052"
     },
     {
       "file": "rambam/Damages_to_Property/6.json",
       "key": "s",
       "idx": 7,
-      "hash": "bae99c77eff56e3e598bfaa9a916cf9feba3c569d138e85f179f03d5acaeb501"
+      "hash": "9055ae1abf98329209af7b6c2c0dcdb4d9325795476f29a12cc3f898e3188905"
     },
     {
       "file": "rambam/Damages_to_Property/6.json",
       "key": "say",
       "idx": 7,
-      "hash": "963dd89e7681c5e47de1313e4861b4f03f013eb6f5ed34d1467c2efff2c4790b"
+      "hash": "a3d501fc37947bbe98f2cb45478ebd566efb6b8b223fb8e139e3b640f95607ce"
     },
     {
       "file": "rambam/Prayer_and_the_Priestly_Blessing/2.json",
@@ -2697,169 +2697,169 @@
       "file": "rambam/Hiring/4.json",
       "key": "s",
       "idx": 0,
-      "hash": "218ceee92ffc54c119a55f05d0eb859e83ba681af05e0ddbe322186e457cf786"
+      "hash": "5facbbd3a3ceda2e5ea77950d435f3550c316e452c8d8b319bf0ce159182fec3"
     },
     {
       "file": "rambam/Hiring/4.json",
       "key": "say",
       "idx": 0,
-      "hash": "4bb088124711317b2857ff2532b53904d28bfc487c57a3e0ca72f8e439016fd5"
+      "hash": "855871dbe248072c950f0d454140be6411bf88ce5e43a2aa4f226a4cad0c7132"
     },
     {
       "file": "rambam/Sacrifices_Rendered_Unfit/6.json",
       "key": "s",
       "idx": 5,
-      "hash": "970b85303ea2947c5e2a78793dbfe89106bc92f702fbbde7daef22c6a001360b"
+      "hash": "1b4e3eeec03a29f94a2d0c14a454ce9e7e1e39ce2eaa248c2d0bdbd8e989f285"
     },
     {
       "file": "rambam/Sacrifices_Rendered_Unfit/6.json",
       "key": "say",
       "idx": 5,
-      "hash": "9321feba6ef27c09532bb5635a83248d475930df5c243476df365c73a112b2ba"
+      "hash": "62391a1d10040ea6a431005bb002754edc27442b01905d7f5d0115e92ea8613e"
     },
     {
       "file": "rambam/Diverse_Species/2.json",
       "key": "s",
       "idx": 9,
-      "hash": "76a365c74dbe79cf7cd491dda8f26ba13c7df151449bf5d21f02f90952717d23"
+      "hash": "381e92f5cac2462cf52f98880b603e607378b8bc7e1f7269693878375eb4a3e4"
     },
     {
       "file": "rambam/Diverse_Species/2.json",
       "key": "say",
       "idx": 9,
-      "hash": "94a3b103ad4af51f67c8f08f892f97cb478bf0ea6a6daf5252e4bf578e32f529"
+      "hash": "bc073be2ea636f39552a1bb8f6908448495a4b5cdcaa32b481da4b1a52144fd2"
     },
     {
       "file": "rambam/Marriage/9.json",
       "key": "s",
       "idx": 21,
-      "hash": "607c3db22cd68caf54b76eb6a304ce79faf012c0eab62c470ea11913e2d56646"
+      "hash": "af95e54844f7e7afa3d6978f5bd15287969125c2e53089e9447c2b6b34bf02d0"
     },
     {
       "file": "rambam/Marriage/9.json",
       "key": "say",
       "idx": 21,
-      "hash": "838e09b728e1def43c9431cae8e3cab95dfbcaca8fb30d4ad51e5c2874f6f363"
+      "hash": "791cd950eca1ebf498a15e7342d34bfdc5463007d5bea650a7ba2a99099c6fee"
     },
     {
       "file": "rambam/Leavened_and_Unleavened_Bread/3.json",
       "key": "s",
       "idx": 8,
-      "hash": "08c6f327079a727943855e6f45aa70ce6a96a1d0f3c340fd1d5ff785b1ce0da5"
+      "hash": "86e5cb91e1ab70ba71382f8721161c027c912bd70a4630e8f8b313dd44dcf306"
     },
     {
       "file": "rambam/Leavened_and_Unleavened_Bread/3.json",
       "key": "say",
       "idx": 8,
-      "hash": "c92ddb5f0c2884b5089279dbb31b1183a3a2bf514c4e9d628054d4039f0383fd"
+      "hash": "951d4313ad1c70bf5c514b363010ef19794b73766499f0eac4cd7e8b238b6896"
     },
     {
       "file": "rambam/Agents_and_Partners/2.json",
       "key": "s",
       "idx": 8,
-      "hash": "ace45ebe74d1a0b3eab5d39af4fc5dfb6fe7210a841d9ba5fb16d11b24aa7870"
+      "hash": "28e94a7478d37e91829e7f70593b8ffbdca42d9619db547eed2a4dd0a06ce61a"
     },
     {
       "file": "rambam/Agents_and_Partners/2.json",
       "key": "say",
       "idx": 8,
-      "hash": "5f2b576411a9d0a3a70f66eefd486642b558958129170bad990b198a99277b7e"
+      "hash": "580037109e3adceff0cdebc2be8ecae14c94b707f3891cac8a3d2f472147a102"
     },
     {
       "file": "rambam/Vessels/13.json",
       "key": "s",
       "idx": 11,
-      "hash": "97a66b378082c44694b97935dd55ed4869c97dd7c06683dd745b50946a09ce55"
+      "hash": "dbe553cd4ad79431b07135a43c6192a3b6c8c97a95bd4e5437ee03d6e91a8861"
     },
     {
       "file": "rambam/Vessels/13.json",
       "key": "say",
       "idx": 11,
-      "hash": "a07fb3aeaf2f7575ddc3344a08ecc3cb4712832fb8fccd1b8159ee246d87d5a3"
+      "hash": "e7f4c679a346798baf14b847f25e9c4a605f9b937eed6eba76257ea61e33bfa3"
     },
     {
       "file": "rambam/Nazariteship/2.json",
       "key": "s",
       "idx": 14,
-      "hash": "f0f2b0a22f88668a160d35d7877917561e868ce2e168fc12f259edf906049f11"
+      "hash": "2127585d0edcd8d16cef0c8e6fc7b79d286da8daf9340b00a15a84ca9350dc92"
     },
     {
       "file": "rambam/Nazariteship/2.json",
       "key": "say",
       "idx": 14,
-      "hash": "0cffff191e416faa125124c896bab4b514bb084d5bab8c73abc7d6d5b881eac7"
+      "hash": "c70bb3a7a365239aeb0351bb58f6569c5f68b11d6348375942f82cae2b266957"
     },
     {
       "file": "rambam/Offerings_for_Those_with_Incomplete_Atonement/5.json",
       "key": "s",
       "idx": 0,
-      "hash": "fff9cd5b033e915ba2b5d6d7166232fe69c298dfc97376e17a0c7bb6630d7263"
+      "hash": "9d4ce89019a423c763143abc3aea9e76ab87429b87001d5d510eaa465773c23d"
     },
     {
       "file": "rambam/Offerings_for_Those_with_Incomplete_Atonement/5.json",
       "key": "say",
       "idx": 0,
-      "hash": "249087798a6fc4785b7f3ae645ce04d857f3754350a2d479965eeeb45a96ad05"
+      "hash": "73935b8f16b08868212fb72f5479a5c2172fcd9a3ee60d5703126fc6656964fd"
     },
     {
       "file": "rambam/Foreign_Worship_and_Customs_of_the_Nations/7.json",
       "key": "s",
       "idx": 15,
-      "hash": "f4e0b3add454227563dbda2c8291361942af9e4433de0e7337ce112d3f564ff9"
+      "hash": "f06139e48824b38cd84da6ce5aa83702e385cea5f81d82b49f806ced2df1305b"
     },
     {
       "file": "rambam/Foreign_Worship_and_Customs_of_the_Nations/7.json",
       "key": "say",
       "idx": 15,
-      "hash": "b100cf1064d37d5d2fa453bded8b404d75752e486d5d2d26e4cede3611c14fcd"
+      "hash": "f0639b7975324112c9eae12c519dc40df01ba2133e4c4fc09c06db766e9555bc"
     },
     {
       "file": "rambam/Neighbors/12.json",
       "key": "s",
       "idx": 9,
-      "hash": "8c0cdc008d1d80073b88180dc7374e90e55b714d44af1351071969ed2ddfd737"
+      "hash": "7f839cfada360cf57e731d6f498674a8260a79a4c3dc5af7b18d694d1e4b7aab"
     },
     {
       "file": "rambam/Neighbors/12.json",
       "key": "say",
       "idx": 9,
-      "hash": "dad67b67a6827f8c3beac369f8560a90c8804dbed1aea852cf7c2ef6122a4069"
+      "hash": "419fbae6f8e2274e7168ac93c4939dcb55f0b7a67c00f72831348cb764f4487c"
     },
     {
       "file": "rambam/Hiring/8.json",
       "key": "s",
       "idx": 6,
-      "hash": "345b98fe160350703a4166d627a9ea455ee769ff7f15e23cc839daadb9bc1df6"
+      "hash": "64903af694c76cd803c6e2822b89e4dba7a52f55153bc6bc6238b85eeda180e3"
     },
     {
       "file": "rambam/Hiring/8.json",
       "key": "say",
       "idx": 6,
-      "hash": "fe98718e4aa45602ac081b3986687b3980708a6ab23aa1d0d27cf29386b6f337"
+      "hash": "d0e00db5d8e54c90297f182554edb94c2710884a53ae38394ca5e3d3699c53c7"
     },
     {
       "file": "rambam/Hiring/8.json",
       "key": "s",
       "idx": 7,
-      "hash": "0b557c46d5a5617929eb95d960fabb880fe6b5f8aab621d501d81bfa8289a6a7"
+      "hash": "8869c3298c0affd8398bf4630a812f882998881d39c80344859fd24463afb575"
     },
     {
       "file": "rambam/Hiring/8.json",
       "key": "say",
       "idx": 7,
-      "hash": "e350e7ff37144efe775e3dad498b430a99ef4d4b4f5f4bcb8335c30b5bf5b6be"
+      "hash": "e1aea749cee3a3e72e72cf3b6b56495c87ab7f15cdb3a04ecfaaac3bbe77c77b"
     },
     {
       "file": "rambam/Diverse_Species/5.json",
       "key": "s",
       "idx": 3,
-      "hash": "6d4fd81b533f17c95d5163a42a8560034dd5577e39d98bfdfc0baae60728bc71"
+      "hash": "11a248a1832a1ff25108bfec85a786ee217c8187426d40064764d82e1b4ad511"
     },
     {
       "file": "rambam/Diverse_Species/5.json",
       "key": "say",
       "idx": 3,
-      "hash": "812a513a08a4f35abda44766c6f465533bb5b3024ec1433c6756903778f932a7"
+      "hash": "d90add924bcdc7214735398bc23beceafb5a41cb08dbc2dc8362566f1bf9f2f5"
     },
     {
       "file": "rambam/Blessings/5.json",
@@ -2871,43 +2871,43 @@
       "file": "rambam/Blessings/5.json",
       "key": "say",
       "idx": 14,
-      "hash": "4a9c9ed2f810c660e95589bd743c692d826631cb79d54cb68b94a7cb02a44716"
+      "hash": "2f98ff60edf162ffda84fe9fe66943b65fc9b08280131805a5ee6145135cdcc6"
     },
     {
       "file": "rambam/Forbidden_Intercourse/5.json",
       "key": "s",
       "idx": 1,
-      "hash": "8e039ae1aa7eb67ebd9fc21a989cd9e5c816b2e1fe8332b37adb9f98a2f92303"
+      "hash": "9ddac58085e5287b1b9d334fdfff9a2ccff88dc7f4d337d4f459e3fe94d74e3e"
     },
     {
       "file": "rambam/Forbidden_Intercourse/5.json",
       "key": "say",
       "idx": 1,
-      "hash": "b053f83f9c928bfa8d3b4f3054e6782f47abc81e0dfea7ccd6557cced4001081"
+      "hash": "e29d2c4548163df7e5ba25fff57dad997805520b65dad4ac83ce1d91369e2ffd"
     },
     {
       "file": "rambam/Torah_Study/1.json",
       "key": "s",
       "idx": 9,
-      "hash": "fb4084a808e9cb704845a6ddbca528748886b38c84efde92be1590ecb03a1228"
+      "hash": "0aaf111fef415fabd181f9adbcc3b2aa57de4bb3f3543a17c636b96a20410cb5"
     },
     {
       "file": "rambam/Torah_Study/1.json",
       "key": "say",
       "idx": 9,
-      "hash": "22549ee750c9b8a7d59b7769084586e11b92c10c50c2ba5e370fcc98b4808434"
+      "hash": "8094fc413655317caedb693312e5479126b51d6570c36af710291562fb3b3552"
     },
     {
       "file": "rambam/Sabbath/21.json",
       "key": "s",
       "idx": 27,
-      "hash": "4c346d0630d9a4b9fe91fba3d992bd0b706f6939dfd7762278eb194a208beb6e"
+      "hash": "6db3437a7e01ff2e18778e1416ff9ab2c2df7b928da60475ff3aef46332b81c7"
     },
     {
       "file": "rambam/Sabbath/21.json",
       "key": "say",
       "idx": 27,
-      "hash": "75f20f82bd31a5ecd5dc925021dc13a8f06de62c2efb285d5cce3f2c0f4ca12c"
+      "hash": "315458ac86cdc198f061618d3288b29788de25c7960df800da319fc2b0b07135"
     },
     {
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/2.json",
@@ -2949,13 +2949,13 @@
       "file": "rambam/Theft/9.json",
       "key": "s",
       "idx": 6,
-      "hash": "a51abcc72d2259cf45a80efe5226d6ec5a6d3236a3c1e61f777a2174a264beef"
+      "hash": "696e53f0d1437dd6d5f67891c48449652e1fc54bfb92ae25d2e4fc49c224100b"
     },
     {
       "file": "rambam/Theft/9.json",
       "key": "say",
       "idx": 6,
-      "hash": "7b3f093e59f2c414702d553b130a170a20926223633da5dca813178cb40b35a3"
+      "hash": "a2ac88de19f6ca9c2615733f15e85f6dfb9f651e0c3c090496ad08aecf7c4340"
     },
     {
       "file": "rambam/Circumcision/3.json",
@@ -2967,7 +2967,7 @@
       "file": "rambam/Circumcision/3.json",
       "key": "say",
       "idx": 0,
-      "hash": "3235f4ef704d0799a6713ea15b0b1f19286462a11256e99887a16f5792a1fdc0"
+      "hash": "537bf4ab79e034c51ab049026c60b0ef57a9b691cd7c43c70fa9802702ff904b"
     },
     {
       "file": "rambam/Blessings/11.json",
@@ -2979,7 +2979,7 @@
       "file": "rambam/Blessings/11.json",
       "key": "say",
       "idx": 7,
-      "hash": "b1da6e07cf01fb94a8c8dcd4f580d7bf836437e0aac065a56e7050066c1b5eb6"
+      "hash": "ed39a05b0fcfb85e18668e21dec80252e3abfda289c0ca64bd2fd25ecdae0b40"
     },
     {
       "file": "rambam/Fringes/1.json",
@@ -2991,7 +2991,7 @@
       "file": "rambam/Fringes/1.json",
       "key": "say",
       "idx": 10,
-      "hash": "0673d9011e5d27b5acad667293ec7ac8ce56e4066b3a02dc38603342c47d0f99"
+      "hash": "aa22030e434bd56d816e4c593d4f3063401da391afa9bf57c6a860512c7fad43"
     },
     {
       "file": "rambam/Fringes/1.json",
@@ -3003,7 +3003,7 @@
       "file": "rambam/Fringes/1.json",
       "key": "say",
       "idx": 12,
-      "hash": "0a06db6702519ccb741ee0b798c7063ddbfbed9da1428b94f23a74ddcb4a4221"
+      "hash": "92a65513960f8a956a116442bc0ab544bdac3477d44e8c1b1bec29df6ae38ca8"
     },
     {
       "file": "rambam/Fringes/1.json",
@@ -3021,109 +3021,109 @@
       "file": "rambam/Heave_Offerings/11.json",
       "key": "s",
       "idx": 9,
-      "hash": "0f372cad9314a10f3743049f84f5950217e6cc14f3b2e2895f6f60e1af9cad24"
+      "hash": "812bb8113746a26e9ff6d152bec08053bcabcf9453606a20fb2672a906c7b1ed"
     },
     {
       "file": "rambam/Heave_Offerings/11.json",
       "key": "say",
       "idx": 9,
-      "hash": "8aa7a9dc997a8e92d6380e647f6915d7a1ac5c56d992c2272df8fa49577b3234"
+      "hash": "ea94800cda92a9f3e5717600539a38e1eac919ad361e9a08c6f0a3ba90a917e8"
     },
     {
       "file": "rambam/Damages_to_Property/13.json",
       "key": "s",
       "idx": 8,
-      "hash": "6199ba5ff5ca289da9115d08e68982e654b4dfc99d50f1e75815f151ba53db69"
+      "hash": "60a1c6381af7a72e2ac7abfc64bf0f03b9a52a919659f9163923abb50ba42786"
     },
     {
       "file": "rambam/Damages_to_Property/13.json",
       "key": "say",
       "idx": 8,
-      "hash": "fda0a8d9a275eaa04b18664b88d2680a67eb88ad9bc44595f41a978eed3d83bd"
+      "hash": "e9cc8fc8e5307a26202d801e3616230bf32aabd12263546ebd150a741649e808"
     },
     {
       "file": "rambam/Creditor_and_Debtor/18.json",
       "key": "s",
       "idx": 0,
-      "hash": "d528b6d48c3defe5c42a5e889961ce04aa885728056b8dc83f4fd0452c0119a5"
+      "hash": "e27365a101d6102dff5dac96d93260cc7d85d663f1888d4de16107bd359e2286"
     },
     {
       "file": "rambam/Creditor_and_Debtor/18.json",
       "key": "say",
       "idx": 0,
-      "hash": "35278273ca4e2c3a22d60f46dc20366b81e4f2e647acd42b9c3a078e4b08ff45"
+      "hash": "8e07fca017523708507e0520fa7ddaeaf6abce2861b4ea4fcb23a965d22e0c59"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/2.json",
       "key": "s",
       "idx": 5,
-      "hash": "4e85f537d7805c57db0c6c3e86ea648df130e372fc63407a81bf47214b2c8576"
+      "hash": "076170d0357e7a9a0349bfce7a05c88091fff6135d3aacb11cc4867c50c09edb"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/2.json",
       "key": "say",
       "idx": 5,
-      "hash": "f1b84bb0815d95526965a449ef24ba1dd90f83a4b1bbcdd1adbbccf932dc338d"
+      "hash": "03092cb959f94d07f5c6a9cdc09ba16514eb7bdfe7abb8439f761fb20b3863a4"
     },
     {
       "file": "rambam/Creditor_and_Debtor/27.json",
       "key": "s",
       "idx": 1,
-      "hash": "94ebf2f9c906c77ac6446c2c27a5940261925bd39b5716bc6250296196c355b7"
+      "hash": "370014692cf416ddfde2ef0f8e78dec616f7f454025707921853aafa1b2e061c"
     },
     {
       "file": "rambam/Creditor_and_Debtor/27.json",
       "key": "say",
       "idx": 1,
-      "hash": "9bbc442f551cc7ea3479f7164dcb488b997e5f2f536abc39c80cb96e9e72d53d"
+      "hash": "d7096df406ec1c4c5a0190af438fd4d46d28874359c3ab3d696d93de5398953b"
     },
     {
       "file": "rambam/Shofar_Sukkah_and_Lulav/2.json",
       "key": "s",
       "idx": 8,
-      "hash": "1f5b688c490e9cd3bf13c0c1e7fb72c947113857c9d4c609f828572b22c56ca0"
+      "hash": "5818d2f7a16c60597c37cb1c35ac302cd5f2e801aa55166174d2fab70ed21d98"
     },
     {
       "file": "rambam/Shofar_Sukkah_and_Lulav/2.json",
       "key": "say",
       "idx": 8,
-      "hash": "0e524e1061f797ea0d22d57c5f786a3bc800333921391199a16edcda81870c46"
+      "hash": "64228509b4efce96ff8ea6326e02b5b3e4e812c71510095fc4465d82cb316b5e"
     },
     {
       "file": "rambam/Offerings_for_Unintentional_Transgressions/4.json",
       "key": "s",
       "idx": 4,
-      "hash": "86ef4ae773b9f60c3cd18575a102fea88de03443a02eea7fe973564a0a4b5800"
+      "hash": "a4fab73fa94a6c6c203919a3dc979a233b76698ce5cd6686cb2deb2cda7e11ac"
     },
     {
       "file": "rambam/Offerings_for_Unintentional_Transgressions/4.json",
       "key": "say",
       "idx": 4,
-      "hash": "960cf28a299b2b1e4b86a92383b7cb631aa1f706697b36a11c702b4894cb9738"
+      "hash": "ab5f3756f446006b76fe080b5582a206ad49a605f616e34b30c0da5b8d53f85d"
     },
     {
       "file": "rambam/Offerings_for_Unintentional_Transgressions/5.json",
       "key": "s",
       "idx": 2,
-      "hash": "58e137531beb1b68ad519ba03c719a75a33967dda2d4387079a712d279a97197"
+      "hash": "d4e94a6e3d90768c311101b571942f35b4b8d0f75510da8746783d2cef61e154"
     },
     {
       "file": "rambam/Offerings_for_Unintentional_Transgressions/5.json",
       "key": "say",
       "idx": 2,
-      "hash": "c414ceeccac9e69f0b10a577f9ee9135127a5beabfb6d083be2f873921c7623f"
+      "hash": "d2a18f1a947442c1047f5f0c4808756149444c48655b1ebd2e97993b599c0b85"
     },
     {
       "file": "rambam/Robbery_and_Lost_Property/6.json",
       "key": "s",
       "idx": 2,
-      "hash": "11f8c5bd2e5d9bb22646906b54acddac1b1ad523a64030dbe7c7c7215b67753e"
+      "hash": "70409af404d0f004d2fa63f731d6c0d1e79c7cbcf730e85cce574471241b0b3d"
     },
     {
       "file": "rambam/Robbery_and_Lost_Property/6.json",
       "key": "say",
       "idx": 2,
-      "hash": "3e9b52c051260cce93617f4ee1494fc9235fbf9c996e2e9a836b819b30342c9d"
+      "hash": "8e56065c7f822f5ed88223462b00fdca4399fe747ace4e9a571c9acf9b5844dc"
     },
     {
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/7.json",
@@ -3135,7 +3135,7 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/7.json",
       "key": "say",
       "idx": 7,
-      "hash": "7ddeb1a80ab953ac075be8bd1d84fd29a5e6d92961600acbae53f3117bcd1fdd"
+      "hash": "6dcfd7939987e3c7fb80edfef42fa2ac4b1a36153685fd61a6315ef0cc3b2f46"
     },
     {
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/7.json",
@@ -3147,31 +3147,31 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/7.json",
       "key": "say",
       "idx": 10,
-      "hash": "220ba116af4c6eb8ed646dd0db98f71a645aae7997b277b65145d72f460af194"
+      "hash": "d0a87854e3a754921a45ac0ae272196775d3a37653b9b2152966e05e0c321ccc"
     },
     {
       "file": "rambam/Oaths/8.json",
       "key": "s",
       "idx": 7,
-      "hash": "fd2231b86f721be30f08c23e5e482c691224d1683dc00a2af4180d9fbf98bf38"
+      "hash": "ad27056544a5263f02fb295764438688825e4a10de01a651c2b6c9f0078d659a"
     },
     {
       "file": "rambam/Oaths/8.json",
       "key": "say",
       "idx": 7,
-      "hash": "0283bf455251fea06a0a5f2bc15202e9f4453ad6bcd3c64e7ce216ee003e4145"
+      "hash": "978e1f6ca11d2ce28cc687da65b3f1ba6ffa52bd71b8a3b74f8f482808401d53"
     },
     {
       "file": "rambam/Oaths/8.json",
       "key": "s",
       "idx": 9,
-      "hash": "8c9f35891e7b2ae0525d14af5ba143519da99aefb3ecca50e2b9de7f9cc95072"
+      "hash": "038ec8be5e477debd0c0c4bdebba76a8e0a4fa4dd195ee0709a65b501762ac8a"
     },
     {
       "file": "rambam/Oaths/8.json",
       "key": "say",
       "idx": 9,
-      "hash": "45302366db1fc4769181331e3682b034eb4fb1045c36b23524c890ce84107cf7"
+      "hash": "58bf2cff4919ffe3960fba808922b1d57375ad69c2749edbb15c2c9bf804b0eb"
     },
     {
       "file": "rambam/Ritual_Slaughter/2.json",
@@ -3189,37 +3189,37 @@
       "file": "rambam/Divorce/11.json",
       "key": "s",
       "idx": 19,
-      "hash": "7a7b4ff2a9b1f34596966221e8af675ee76e2fdf90788bfda519d981aa499df7"
+      "hash": "32ce55592a66c292cf0be7bdadbb31b3edaed88b5f6bdccebc7d9c2e0505dfd7"
     },
     {
       "file": "rambam/Divorce/11.json",
       "key": "say",
       "idx": 19,
-      "hash": "f16c1129ca23f43199ff83ff62cacbefaddd83b6310bcc1f9c40bd05ade14d91"
+      "hash": "0c5a92c84efd7a771aa57930701bf65f9c0717811cc1b54544602028f1aa2873"
     },
     {
       "file": "rambam/Foreign_Worship_and_Customs_of_the_Nations/11.json",
       "key": "s",
       "idx": 12,
-      "hash": "8eb7e8dab598dda39639eb011c99fe156cd0ebc07b4a05e43d503494e0a3f859"
+      "hash": "23c3bd01ea9c7a9834f4d1486ef4c46479000d63f44f0c2cbd08a2139123fadf"
     },
     {
       "file": "rambam/Foreign_Worship_and_Customs_of_the_Nations/11.json",
       "key": "say",
       "idx": 12,
-      "hash": "d660057454dc17e070054b9acbd03353b3d2a332c78c4e16dd86eeb7571faf6c"
+      "hash": "17ac897aa4055a4833fa46aa5a2e85b01562ab7459b54533e90e924bd5629639"
     },
     {
       "file": "rambam/Vessels_of_the_Sanctuary_and_Those_who_Serve_Therein/6.json",
       "key": "s",
       "idx": 2,
-      "hash": "b890f7bbd16b5c12de1c085553b41eb38329e3a1779bbba44e547a1742d2d5ae"
+      "hash": "5019e42046c9a66a05746b7b311b8770ea9812b336d7469c9ec059ff0544b5ea"
     },
     {
       "file": "rambam/Vessels_of_the_Sanctuary_and_Those_who_Serve_Therein/6.json",
       "key": "say",
       "idx": 2,
-      "hash": "7f28214ff9d961e7b6e05ed32213dc4bd837acb71cd8c4a8714e8904994ca93f"
+      "hash": "81734b60651208b4c11f1b3ba377d251ccc1d33ee51bbb73dbb5ec20fa8c86a1"
     },
     {
       "file": "rambam/Blessings/1.json",
@@ -3231,7 +3231,7 @@
       "file": "rambam/Blessings/1.json",
       "key": "say",
       "idx": 7,
-      "hash": "c55e1f593b6539137c765d3c2e9aa35c2a0507a66eb415ddada2f4f4924e4af6"
+      "hash": "58d483cb3dee23271eaad0bdccd2bdd8216b7f621a585481cb87d852c349e836"
     },
     {
       "file": "rambam/Repentance/2.json",
@@ -3249,13 +3249,13 @@
       "file": "rambam/Offerings_for_Unintentional_Transgressions/13.json",
       "key": "s",
       "idx": 3,
-      "hash": "056489cecd2936d4baa6f5fa9d7f1737018afde8a0ab6954bd933729f294799c"
+      "hash": "50b0cb9b7fba678eeb672a578c4f03cda31f1e20c7577783d876809def96e459"
     },
     {
       "file": "rambam/Offerings_for_Unintentional_Transgressions/13.json",
       "key": "say",
       "idx": 3,
-      "hash": "e5412a7119c29cad58b05bc57a74fe4b8de8be45ea83849e2d983a2607d4819e"
+      "hash": "519f7e12ba379ab400e266d0a1d10ba1c0cf537d28af08f670faf92612d1b901"
     },
     {
       "file": "rambam/Blessings/8.json",
@@ -3267,31 +3267,31 @@
       "file": "rambam/Blessings/8.json",
       "key": "say",
       "idx": 7,
-      "hash": "be66b1dc61d2fa8e4c40420efb280a0d7f2f983221c4497da440612fc223bf7f"
+      "hash": "fd7abcfe55e8a63a6f3c10ee14dcdc39217d9845936e60e37fba7135a7712782"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/3.json",
       "key": "s",
       "idx": 0,
-      "hash": "21e94dac34ea19a52956c6ab6bdfd27c7d203c1e4c76ae7b146417817451dc70"
+      "hash": "fdd815d3c5289ae5258d3f89384cbf966d949b7e463a2d7fcd37251532fde244"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/3.json",
       "key": "say",
       "idx": 0,
-      "hash": "0a61590ec24c66d865e9f35e7b787697648a4659669f7753475a66845468ba0d"
+      "hash": "ba7823e90dd16514458bfb64c0ffb7c165ca80612c2c823a98e990fde24a818a"
     },
     {
       "file": "rambam/Woman_Suspected_of_Infidelity/4.json",
       "key": "s",
       "idx": 4,
-      "hash": "29c34cc1802be1781271be6ac1e18cd89652cf1c121a99fc806f30444268e33f"
+      "hash": "e1ed486f8cf54daf7533b826bf0991fe87d18c4bc06d92c3547f04cd0fc2cd34"
     },
     {
       "file": "rambam/Woman_Suspected_of_Infidelity/4.json",
       "key": "say",
       "idx": 4,
-      "hash": "739d0f7352fb109653a90e2e1dc5f37930449fc31176eb89392dbad4e42c70b3"
+      "hash": "7d8769e9e6b148c1cac5aa11d1f577b35b20452c83b4ce1e7cb3cdce78899962"
     },
     {
       "file": "rambam/Appraisals_and_Devoted_Property/2.json",
@@ -3309,121 +3309,121 @@
       "file": "rambam/Murderer_and_the_Preservation_of_Life/4.json",
       "key": "s",
       "idx": 11,
-      "hash": "ce3c24609b297440a9f35a0f9e0dd3de1ccab3dd12203606e92ddd296781c53f"
+      "hash": "150ba3c80e4f2d63b41829161f9adfd07f413abc28f6b3b0edcb8b10c664a869"
     },
     {
       "file": "rambam/Murderer_and_the_Preservation_of_Life/4.json",
       "key": "say",
       "idx": 11,
-      "hash": "b0855970748569c241c92b865d7069e60dc157a13c7e07e9a155579681bfca5c"
+      "hash": "376775cec3c694786404daf7fea6815ee962c87f3324932676f22d98bf8ae3a0"
     },
     {
       "file": "rambam/Those_Who_Defile_Bed_or_Seat/3.json",
       "key": "s",
       "idx": 3,
-      "hash": "2f269d5ae82f9f0026ec9792390cb88aa8ca1470a08e446344320e8eb3423d42"
+      "hash": "46bde66cac269fc4abe6f64422efb42f74c675bf19c68814fa3cc945ddbad8bc"
     },
     {
       "file": "rambam/Those_Who_Defile_Bed_or_Seat/3.json",
       "key": "say",
       "idx": 3,
-      "hash": "fc3c668bdf95fc9646aa5d452e395a77a5e167bd0902f9b62d16f9b5e1ffe4de"
+      "hash": "806ab533e8684e885f28fbaf7af98ca95e6d14862cd6385ae1c6f0b4a4e0e184"
     },
     {
       "file": "rambam/Marriage/4.json",
       "key": "s",
       "idx": 8,
-      "hash": "9f670b9c6be4e0cb1048f931ac601e39ee1a04cc019376fad290556b757ecdb5"
+      "hash": "e60527cded694aba077c30b67d777ee99e98f53e95f0e364c773c500615c1be6"
     },
     {
       "file": "rambam/Marriage/4.json",
       "key": "say",
       "idx": 8,
-      "hash": "f79242efeefb6500086565fa6712b4f19f3c189fcabb0d725768afcc29553fdc"
+      "hash": "e1616a6ba211dd29c612ac83b2df62e7735b6e9b448aef008e182d6fd29f8bab"
     },
     {
       "file": "rambam/Sales/28.json",
       "key": "s",
       "idx": 6,
-      "hash": "d065ef92270ebccc5452a98688016015ee057dc3b0fdc6ff981971f23a0cd700"
+      "hash": "a93e18e217061bce097dc6ee6dccbad4c6fafc43a14f4e6f7127bfdece5d08dd"
     },
     {
       "file": "rambam/Sales/28.json",
       "key": "say",
       "idx": 6,
-      "hash": "06cbd451733a80286ca2bc72727b6cad10a82dbb4b02f8a57b751ebe3ce57b0d"
+      "hash": "fa160c9fd817cb25453fecf00b0ecc1ead93d47b51d02cc2d01e00a119e8ebd6"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/11.json",
       "key": "s",
       "idx": 6,
-      "hash": "f3ebb2d9a3cf9c0ca056140b7ea6e8cfeeeb3efde7d9dc331d069eed532ef656"
+      "hash": "9b22e32e2af578cd1d3ccd7348cf587f0708eea570ad84471527cbe07cb0d34b"
     },
     {
       "file": "rambam/Defilement_by_Leprosy/11.json",
       "key": "say",
       "idx": 6,
-      "hash": "522c9e56351c722791c8dbf6d2c76ffc967b6e2e1379a0218d45df8961f0f6af"
+      "hash": "74f83e0c1a77d1fadb36b95de0ae4ed442384822680a01f81c3a6e590fd06d81"
     },
     {
       "file": "rambam/Sacrifices_Rendered_Unfit/15.json",
       "key": "s",
       "idx": 1,
-      "hash": "e0e1828271a27785c9a3fb554dd3f1be73a8ce7ebf08d14b466b0a2254256c4b"
+      "hash": "e8355c1dd07038a011c00163cfa1f7798e617bf3343ea6054306d09bb7bd7c06"
     },
     {
       "file": "rambam/Sacrifices_Rendered_Unfit/15.json",
       "key": "say",
       "idx": 1,
-      "hash": "511b132908d78f1e758f2c0974aac48860d76dcea8eb7aade998515713a67df0"
+      "hash": "300095ab9bd5193bbe846c999102d7bb2406ea6619db7c99d82f922519b0fc96"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/3.json",
       "key": "s",
       "idx": 8,
-      "hash": "cdd5972aff006786d7cecfd640d4eba554769985c2e0b7944f45824bbb0f2c26"
+      "hash": "c8c5f3ad74a40ff9031b51f0003777ec52d945cabc5b393b2a13220b3580917c"
     },
     {
       "file": "rambam/Second_Tithes_and_Fourth_Year_s_Fruit/3.json",
       "key": "say",
       "idx": 8,
-      "hash": "c479f34dc0d67fab7ae312b97ca9889e35a3ae3e738605efd9c0f817fd5b05ab"
+      "hash": "013e3e6877210dd0b3ac4307545b4d40733791d9faf4faeb4f5f8c7a2ddc9716"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/20.json",
       "key": "s",
       "idx": 7,
-      "hash": "7a09f83a02c413acc81a1e6d78f21903f41acf8ca9d3ed61c5a24de6896028ca"
+      "hash": "4b599507a5d812eb6e21bc81663fc2739e966ff256c72d7a92331500c55ea353"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/20.json",
       "key": "say",
       "idx": 7,
-      "hash": "30f6210f7b90814018900760f9f8dc3c2f8a863c3465d5712c622ad94c972a51"
+      "hash": "99b5bd1b071f6efc7f9abd50a45781b104b920c41af53b30a2218049c34962af"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/10.json",
       "key": "s",
       "idx": 11,
-      "hash": "8139738dd4b7988f26feba123d4f72e41489b2d65b76dd9fb8fa3cfe9e2ecc7d"
+      "hash": "6e50046bbb30603e891899f268676beee21e6941f5c01f26c80ec8f92935ccf0"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/10.json",
       "key": "say",
       "idx": 11,
-      "hash": "855bbc1875aa38cf32a58332da676197dc0061e074e69dc50adbb7b772695c4f"
+      "hash": "6acfb857ffe670be13b3e0e759b38ba96db4e3eadd7b818199dc7d4a10f2f5e3"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/11.json",
       "key": "s",
       "idx": 2,
-      "hash": "8955928ff75caaf7e93e57a9a6320c4ef5cae23a52c7f80dbf5a62ab598b5c1b"
+      "hash": "1519ef26e003216e557b6fecef541f29dd1762f20c316a5e009611c9118b5683"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/11.json",
       "key": "say",
       "idx": 2,
-      "hash": "abfdc89c331482e5c088ed9e0add755de0bf06d47d62c489e58e12e0138f08fa"
+      "hash": "d58fe54190c3cb4f889ea099757980212b1ca53664b1dadc102a8f27ce7712f8"
     },
     {
       "file": "rambam/Fringes/2.json",
@@ -3447,67 +3447,67 @@
       "file": "rambam/Fringes/2.json",
       "key": "say",
       "idx": 7,
-      "hash": "a5c43680f773df0f80441d4877a45889033373cb892621c8c93efc74ab5455ef"
+      "hash": "c287cb0b15940ff635fb427eb3374c4c5c55dc2b140b7cb5fadf5a0063dc15d7"
     },
     {
       "file": "rambam/Paschal_Offering/1.json",
       "key": "s",
       "idx": 19,
-      "hash": "f962a6b452192abbb788e17a8dce85c962ce2b017333d53ec4a9e22a8ad58c17"
+      "hash": "15f1ed2ccd4bdfc7a72463fbfe00a1aaed054adcc9ea9a47a8689d262aa192d5"
     },
     {
       "file": "rambam/Paschal_Offering/1.json",
       "key": "say",
       "idx": 19,
-      "hash": "7e449e73d9221b44b5d07611b9258985c4783ca36bbf37e4411834be41d2e9f4"
+      "hash": "9f2013b6159385c4ed4116654ac56ad1dc8bf7128fcde8b4c99a8c2be67f01b5"
     },
     {
       "file": "rambam/One_Who_Injures_a_Person_or_Property/2.json",
       "key": "s",
       "idx": 8,
-      "hash": "efb08e2876df24ed8d808ea2b12ea4697752fe7bca1331c92b1ded75ea740232"
+      "hash": "5d497dfeb9830e1459c659c2040fbd076d9a475a4dd8010ddcbd296272d2d79e"
     },
     {
       "file": "rambam/One_Who_Injures_a_Person_or_Property/2.json",
       "key": "say",
       "idx": 8,
-      "hash": "1bd56de69b6f6bc2a71924ea1927f63abd9cf4dc9c5f6a9af85c5d6298c650ba"
+      "hash": "1aa251ac355c5322a9bc37fdd7d991e4ac6a1aa6024694baa07c26c645c91a19"
     },
     {
       "file": "rambam/Nazariteship/9.json",
       "key": "s",
       "idx": 15,
-      "hash": "5d0855ae04b223e0325fc833645d9a92aed2e5853d751893608a8c8c52d7c868"
+      "hash": "c05a904f312f1a294130a16939927325f384f2df3d31e3e3ba1b0a0e7fb372bb"
     },
     {
       "file": "rambam/Nazariteship/9.json",
       "key": "say",
       "idx": 15,
-      "hash": "cf01f05a343444f08c6d5d5844032d59943294a92e6e4dfe44f18d3a9fe98241"
+      "hash": "7e527719c6028cdb2b897756f5e272ba773f68da15ee34ab74872a7950ee074d"
     },
     {
       "file": "rambam/Vessels/19.json",
       "key": "s",
       "idx": 7,
-      "hash": "ec8b1b9f9fd63cb2ca5c8ff3e10ca09d214ed28fc4f8a2b8dd8405068719227a"
+      "hash": "ac7d066ce4795bcbe19ef7f68284fa350c415374d648dc725985df3c2e1699d2"
     },
     {
       "file": "rambam/Vessels/19.json",
       "key": "say",
       "idx": 7,
-      "hash": "54f88f63fa9e5d754ac3beecaf5ab201303af65a17e2ab3ce1b90ee1602cca68"
+      "hash": "6980dbcaac090a60b8ec06b9d9250956f8da87f97c56544f1583f81a751d60c5"
     },
     {
       "file": "rambam/Immersion_Pools/4.json",
       "key": "s",
       "idx": 5,
-      "hash": "3079e44df61cb9eadf544277edec00be6c20f388b0a087270cfba38d62323038"
+      "hash": "91455e3b833c04f1329c30caa8e5094c9ef7c78aae773aba9c8609d341fa0175"
     },
     {
       "file": "rambam/Immersion_Pools/4.json",
       "key": "say",
       "idx": 5,
-      "hash": "97faf91777b971f9f461cfa40e59fd58eb32cfc2f0ed80e788f407cd04304795"
+      "hash": "9a2a15755f2fd85d70fb12cb852653770252e114ba5b61869b24800eae894e18"
     },
     {
       "file": "rambam/Foreign_Worship_and_Customs_of_the_Nations/11.json",
@@ -3525,49 +3525,49 @@
       "file": "rambam/Defilement_by_a_Corpse/20.json",
       "key": "s",
       "idx": 5,
-      "hash": "8cdadc8395e1250ae398b43e2a8eec68c5b7d4560bb613d7c1f9e4810095e35a"
+      "hash": "c320b19d5cbf2b8b537f73b7fb5c381c6351c83f6f6699b8a2a4f8338dbfb64c"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/20.json",
       "key": "say",
       "idx": 5,
-      "hash": "820c056f83a66a6968c9d728d7ba05fe197ae77f31eccc6fd54dfb5de7d85aa1"
+      "hash": "65394c5e712ca58ef425078d9c74516123faf972d82c3182ba7206bfe8bf4de3"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/7.json",
       "key": "s",
       "idx": 4,
-      "hash": "14941d4cf778125ce3ec38e6d21338d1db65126d0b80771903de1f18143995ee"
+      "hash": "64af469b743b10b6d003a70a0deca7131796d12c353b99b6f5ea18642e8af139"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/7.json",
       "key": "say",
       "idx": 4,
-      "hash": "2db98227680579bf3bdca02e23f45256c098672971285ba973eb07235085a2be"
+      "hash": "ea66956cf0bf7df9bb418e025cfb623a1ef21702f12f69aefa7b652215fe4e77"
     },
     {
       "file": "rambam/Borrowing_and_Deposit/5.json",
       "key": "s",
       "idx": 6,
-      "hash": "7f090c2e26fb7b2b9e67a01246501bed525d0bd6feb05ae240dc05644be60d24"
+      "hash": "ca6281c589be2445936d5372f7b7063173913b7d3bbd19f910819120562f5517"
     },
     {
       "file": "rambam/Borrowing_and_Deposit/5.json",
       "key": "say",
       "idx": 6,
-      "hash": "202cbab55e1387ca0ef2c7615ba11da469ee3bfb38cb3ea0295b4b0c31a51164"
+      "hash": "5be9ec6f69ff7efea4cb2903ca992ae447f01f095721ee1d63a07a3b801d0761"
     },
     {
       "file": "rambam/Neighbors/7.json",
       "key": "s",
       "idx": 5,
-      "hash": "8cedef5633bac0cb4211d6650cd240bb8a6a208300e087770bb49ff5c650bdd8"
+      "hash": "c854800433f76d380ff0042d476a02994c7524ede9b24ebca45479abcd64892c"
     },
     {
       "file": "rambam/Neighbors/7.json",
       "key": "say",
       "idx": 5,
-      "hash": "1723dec9d8cf404247cc7a27659b6fa6f3e8b5349a1c60eadb78fe27b1fbb7d7"
+      "hash": "2b0050726ae565a17f5ecf85ce4c1509f24cbf4496ac749429cecc4c7124f92b"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/12.json",
@@ -3585,145 +3585,145 @@
       "file": "rambam/Fasts/1.json",
       "key": "s",
       "idx": 9,
-      "hash": "66da0d93500c396c28612faed0899d7b58054ae754fee5c41c2a05612ea9f108"
+      "hash": "90a0bb65472c6fc84b418abdd466a3b0c8ea8957793662186fc7dbc2b161c989"
     },
     {
       "file": "rambam/Fasts/1.json",
       "key": "say",
       "idx": 9,
-      "hash": "da325ba4df2521156da803dbd9e4db78a50fb7f661343e08ae371e9b9a0bf60d"
+      "hash": "bbf6b55b36345a820ba4dc48929ab838c600cbcc9df7d38eeb2fccb38ddb9127"
     },
     {
       "file": "rambam/Gifts_to_the_Poor/5.json",
       "key": "s",
       "idx": 12,
-      "hash": "e48b0cacf49a742e4f69c76c2777833b987c872f360296eb44fe607e4123bf26"
+      "hash": "9aaea9e8c6f84633698b2ec5d1e333bf03ac5ea58fa4d66da8a34643bb9522bd"
     },
     {
       "file": "rambam/Gifts_to_the_Poor/5.json",
       "key": "say",
       "idx": 12,
-      "hash": "9a1fb59c43e7ee2343e6122ea4b2d6fbb9b74f321f17b78defc3e7213a8893f7"
+      "hash": "c2a7f922a5384572057c3e1b269b89f60ed066b7b0e1fc7e0153affc12b8980e"
     },
     {
       "file": "rambam/Agents_and_Partners/1.json",
       "key": "s",
       "idx": 6,
-      "hash": "0024ad0db187d1df6ae90ce6c11bc276794f23222eb99193c6343a98a6400bf4"
+      "hash": "bc160a143ec156a9c08de56204803033bc2cc581bad2377ad0409bd63dc265eb"
     },
     {
       "file": "rambam/Agents_and_Partners/1.json",
       "key": "say",
       "idx": 6,
-      "hash": "c920795517336a9a57b9bdf3c0d5dbd61a2024a7369b32260aaa12993c5bdadd"
+      "hash": "695d3585838b52ab609881b7ffa73dbd29576194e61c152e4809e1d8c57b0b43"
     },
     {
       "file": "rambam/Daily_Offerings_and_Additional_Offerings/8.json",
       "key": "s",
       "idx": 10,
-      "hash": "3a6901434cf9a377ac8c1af3aabc81c03355107f28286b53b1ace6c56d794265"
+      "hash": "a5da6a54bcc0f3ca6e41df29307292e3843c073e2505358ed695010b3fa767c6"
     },
     {
       "file": "rambam/Daily_Offerings_and_Additional_Offerings/8.json",
       "key": "say",
       "idx": 10,
-      "hash": "fa4c06e71f7c11548dcc70d23d57c3995995dec5d76a8fe7a8980dcfcd4f53b1"
+      "hash": "6a70e825c793b22b6974bc9674e4dc064976895b113bb7a596910a572fb451bb"
     },
     {
       "file": "rambam/Sabbath/9.json",
       "key": "s",
       "idx": 9,
-      "hash": "5cdfe2d4238f4cff5458d099f1dc8660e7bb04ac2959f9763b8bd5582a47b95d"
+      "hash": "a730380b10576d4610aeb167d38ba3100032e239850f75647d841601278ae48c"
     },
     {
       "file": "rambam/Sabbath/9.json",
       "key": "say",
       "idx": 9,
-      "hash": "35b050c90f619a0906353fbb9962fb523c8ffeaa403ecd199dadd3fcd50d1230"
+      "hash": "8846b253f5e76c9c75ec002365ffed82683dc963a231f182fa51ddfbf0c97693"
     },
     {
       "file": "rambam/Sacrificial_Procedure/19.json",
       "key": "s",
       "idx": 2,
-      "hash": "7e4bc7404340faec43ab1c0bb30cbc78a25c2ee6ba417cdeaa54421ce143f8c8"
+      "hash": "2b84cc1590b17dd35f83a2d646ea00131aa8756e527e8729d0d8324ad064ebfd"
     },
     {
       "file": "rambam/Sacrificial_Procedure/19.json",
       "key": "say",
       "idx": 2,
-      "hash": "9d38134698610c7c8d2b1e83952ca3c111669f591fb7848206cb1adfb305fb49"
+      "hash": "06cd93512ad2443ad919f6d377c76e8139c5a28460c3dae3166dde97a57c4022"
     },
     {
       "file": "rambam/Sacrificial_Procedure/19.json",
       "key": "s",
       "idx": 3,
-      "hash": "343a6db4e030c41f454c7230787ccc7aec039320b305ff595880e997fb001125"
+      "hash": "ef80ddfd033f4fe3bfe4e4addb085c41229e7052e29c3c5785a017a5b37c1273"
     },
     {
       "file": "rambam/Sacrificial_Procedure/19.json",
       "key": "say",
       "idx": 3,
-      "hash": "6e28750057ace6d349c3a96178085aa625d656752623ea5b53c243a95c56b070"
+      "hash": "7aedb57a5a5347f80bb6da311b44ef403905a8860a32cbe7180f7c147f9d2312"
     },
     {
       "file": "rambam/Repentance/2.json",
       "key": "s",
       "idx": 6,
-      "hash": "a20527277b5db0b8afd9130ee7145de983e3faea35c7b809e99d16b82bf98471"
+      "hash": "dd15bb07fd9b0a85828085ebcf131215f707f47335ffc434981470d48213c129"
     },
     {
       "file": "rambam/Repentance/2.json",
       "key": "say",
       "idx": 6,
-      "hash": "2d3c1c60793b996c36c66e8926421c922bb402aff247fb0cd828d6583a661641"
+      "hash": "4cc9aa84b57337c43d0c903719a29321277a9402f316a726c9ae758662d8183d"
     },
     {
       "file": "rambam/Forbidden_Intercourse/2.json",
       "key": "s",
       "idx": 4,
-      "hash": "d30c7bf73a3adc13a16ca0f749fef03f6d222f17da0395e8da13145853178df6"
+      "hash": "0e30ab9d012d8796c01fbacec7bd00c238cd9b55e00a6234ef6f28f3c66286d1"
     },
     {
       "file": "rambam/Forbidden_Intercourse/2.json",
       "key": "say",
       "idx": 4,
-      "hash": "4e2facab9d392f9a38916ff3b12cb1ecb811c09260472a3ea79e0d92ddb9fed4"
+      "hash": "be537fe5cd4d3631795fcf1560ca898e23218cdf8048d6929149bf5a097dcf3e"
     },
     {
       "file": "rambam/Rebels/6.json",
       "key": "s",
       "idx": 6,
-      "hash": "35f07acebbc8bf418645d8943a2d558886d06654742b89c19b60960cb94b297c"
+      "hash": "0511534f595b3319e37abb08e12865c405cd602906310c9e550bc32180989d73"
     },
     {
       "file": "rambam/Rebels/6.json",
       "key": "say",
       "idx": 6,
-      "hash": "43075307a18ddbba4a6460bdf5cd28546804f413260b222924befbc5131f4f2d"
+      "hash": "2fd95192715976e9b196a2732fe0bb4f28f4f8e7b7b2a667ddd1c0f9b7a611e7"
     },
     {
       "file": "rambam/Damages_to_Property/11.json",
       "key": "s",
       "idx": 1,
-      "hash": "1c906dc6277905fd2e730ce4654ddba063352f47ffe86f41e2b819a2f4f5fbd3"
+      "hash": "231dc4cfc372a4a120a3bf47b96615e23f183b9a8983e582aaac5b3b25e601d3"
     },
     {
       "file": "rambam/Damages_to_Property/11.json",
       "key": "say",
       "idx": 1,
-      "hash": "b94cb96de94f8ec001014345aebee66ecc6b145b195e191d8c965ff4e0bca641"
+      "hash": "5208ec75e7ca80c2cf575a993fc2288e1d1b2472d5f34c9f2727ed556523849a"
     },
     {
       "file": "rambam/Sacrificial_Procedure/6.json",
       "key": "s",
       "idx": 0,
-      "hash": "674f3f17b34bfc3475db2a33dfbc2f5be4142f352904bf1b8848a1fdd8f0a67b"
+      "hash": "a244911a2e386d93623d8aaa6f595f88d98c04ce3ce9e7e10b60d90ec7da2714"
     },
     {
       "file": "rambam/Sacrificial_Procedure/6.json",
       "key": "say",
       "idx": 0,
-      "hash": "d559e4bafcb722621bc832993063e41a35a425386729de9c4cbd45107166924a"
+      "hash": "454695e957fb354586e21990a3ee10978d870fcd336da20f055afe51d352b63d"
     },
     {
       "file": "rambam/Nazariteship/1.json",
@@ -3741,13 +3741,13 @@
       "file": "rambam/Sabbatical_Year_and_the_Jubilee/5.json",
       "key": "s",
       "idx": 9,
-      "hash": "0e44b92a1adeaa9e482de7b58fb35689512862608931b03b65d676d9aea1beb2"
+      "hash": "1a0b99d3931b77370dc6c37c0700e0eb5a45fc461f33b4cb8a5295304115a610"
     },
     {
       "file": "rambam/Sabbatical_Year_and_the_Jubilee/5.json",
       "key": "say",
       "idx": 9,
-      "hash": "39ebe68ae2378ade0f038426662fd4ec7b10576b95c9576e71cb45c29beda5e5"
+      "hash": "44780b2786fdd5321c4dbcfc1cf65cbf9d72201f42090e249eb995de505ab32b"
     },
     {
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/4.json",
@@ -3759,7 +3759,7 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/4.json",
       "key": "say",
       "idx": 9,
-      "hash": "7296a6ed73fcce8a0b64093c87f6f2c73c5a519c9e253c65157591beca1216ee"
+      "hash": "e4ae1b10a56ee64f4115fd4ececb6f49f7754c0a39494606ffdc5581db738e55"
     },
     {
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/4.json",
@@ -3771,67 +3771,67 @@
       "file": "rambam/Tefillin_Mezuzah_and_the_Torah_Scroll/4.json",
       "key": "say",
       "idx": 11,
-      "hash": "0c935e23e7a4acd2f45ca6a486d4ce3dd2dccdd313e793b2d0d1bd14f17fef8a"
+      "hash": "538f2241756f76d7d1a3bbdf2bb854786627d4abd73d15064c9691661e1e78fd"
     },
     {
       "file": "rambam/Marriage/3.json",
       "key": "s",
       "idx": 22,
-      "hash": "ec3b464d7d9687d4e15c2b76c5ff2eff51873eaff4d4a91267257933214e9e6a"
+      "hash": "9715ed7ad1af16b5c145ea60b90eb5bb6f827f61151cdc7f1b0fdeb8157b91dc"
     },
     {
       "file": "rambam/Marriage/3.json",
       "key": "say",
       "idx": 22,
-      "hash": "02ae7c6a928dac5d3e545343d4ccfc5373ad1d963d9b3686c5162f33ee2c7a10"
+      "hash": "ea4a7abcdcf584245b62922d655e197851f26f7d2fbae1280fc43d09dbdc1c63"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/3.json",
       "key": "s",
       "idx": 0,
-      "hash": "7f16e424be1742c13e86f157a8fe01e57f498d5ad6dd9ee9eeb3d0bfcafe9f04"
+      "hash": "42138433390140b4e4fd1ad359c3530b148c48ad48c7b870ebc543846ed252af"
     },
     {
       "file": "rambam/Plaintiff_and_Defendant/3.json",
       "key": "say",
       "idx": 0,
-      "hash": "450c1292105d73691da1c3f4d593234faa10f068b11cbb3526e0a09b7c901173"
+      "hash": "823d929450eb737dcfa76533e53770f4b651dab45d7765582d88e04688fc0f42"
     },
     {
       "file": "rambam/Testimony/5.json",
       "key": "s",
       "idx": 7,
-      "hash": "c3a9d46c5142f7acb83abf562f1c37ae0359d940829071d31806a8961d7178ab"
+      "hash": "8107dcda3715b099edbf7fef8a8cf26323c9f4389a42eb87e75b345b1c851196"
     },
     {
       "file": "rambam/Testimony/5.json",
       "key": "say",
       "idx": 7,
-      "hash": "b71b4023e515b73d4a2ef1ad611f52f84175b34ae71eab187f86c260a45d72fa"
+      "hash": "9fd07c1624966a92d7da308c264da6a10958af4ede89cab580382162bc1dc294"
     },
     {
       "file": "rambam/Divorce/3.json",
       "key": "s",
       "idx": 15,
-      "hash": "be760cb55eb5107d7a1ac8220b470345e110c82959e9eba70e1b68f909e40da5"
+      "hash": "1bf2f4c303f88d8cba34015a525a964c1305ba0cf5c396f2ad2e3d216c45f593"
     },
     {
       "file": "rambam/Divorce/3.json",
       "key": "say",
       "idx": 15,
-      "hash": "25649f85f75dde1becad59672a00b491e3417cfbec9bbf143c44f1ae23abc620"
+      "hash": "f7f08360c1020770bf81f7e68a24e80917b622249adf2104ef2fd52cab2f5d19"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/8.json",
       "key": "s",
       "idx": 2,
-      "hash": "a9e14bdc999a6a7a1817324ae3c2c5a897932968629d4d21ce7923c5de5f3045"
+      "hash": "6b55917b1c71d0519815aba91b65a1feebd5088ad4029fb22ce6502b7dee258a"
     },
     {
       "file": "rambam/Defilement_by_a_Corpse/8.json",
       "key": "say",
       "idx": 2,
-      "hash": "13e720272d703ba7b939b54dc3fb84e6ba24ad26a41af02714dabdaf98890ff6"
+      "hash": "d6fb1c8e7697b15484f69552940683efc556a50e01b8402b53687369c6da71a8"
     },
     {
       "file": "rambam/Blessings/10.json",
@@ -3849,73 +3849,73 @@
       "file": "rambam/Virgin_Maiden/3.json",
       "key": "s",
       "idx": 4,
-      "hash": "f040c1f9161cd36647aa110a6ee9c0fc7014f56ec08b4e24cf404f121f129e6d"
+      "hash": "ea2be22768cae71817ae87630e71fed6af901b10b437a844e4916b71a58d9cc2"
     },
     {
       "file": "rambam/Virgin_Maiden/3.json",
       "key": "say",
       "idx": 4,
-      "hash": "43ea81229a8cc034b5c4525352b09b9a5d47b31e6811075db537284810e3a455"
+      "hash": "f13e3b5bf2265653782aab1364adbaeff161163228a4387dd28babf5039d9cfa"
     },
     {
       "file": "rambam/Defilement_of_Foods/11.json",
       "key": "s",
       "idx": 5,
-      "hash": "c94703389cd0c14528a4eefa2a848ad5154de3b6baae0802f09517992eb3a7a0"
+      "hash": "0cca81994f2c4ee2b9461da29ad01771f9de6153c440ce6248205c2b759db6cf"
     },
     {
       "file": "rambam/Defilement_of_Foods/11.json",
       "key": "say",
       "idx": 5,
-      "hash": "67575e5a3298b72c9895bed1b8f622c4c93f420e22b41ac4062bbf26164aef4e"
+      "hash": "d1353c05f9ff6eaccfdbdcf9b584115972d111044abf814086f28d083a67e466"
     },
     {
       "file": "rambam/Defilement_of_Foods/4.json",
       "key": "s",
       "idx": 0,
-      "hash": "755a0cdba0ae2fa0331231bf8dff685ccc24e1969fa23013831b7d5b585298e8"
+      "hash": "0c4442b7862c7b0b69a3aa4ad70659db249128d172085f80672230a6b02fa937"
     },
     {
       "file": "rambam/Defilement_of_Foods/4.json",
       "key": "say",
       "idx": 0,
-      "hash": "a08568859b6a6f1956afb67245711c8a3c0a87d1686cf20a08764fbf96306061"
+      "hash": "ec272374e6cc60f896ddc8fff0a362bbf05edaa4c7ad317a7877c796f620e6d0"
     },
     {
       "file": "rambam/Agents_and_Partners/5.json",
       "key": "s",
       "idx": 9,
-      "hash": "985ca1bfe703f65ac75de789db803dfb59b95946325541dab76754c1eab59af9"
+      "hash": "1eb83d97b72a721dd97babe9c03635a4ef91d68ccff49ac5fc78ce79df3a629d"
     },
     {
       "file": "rambam/Agents_and_Partners/5.json",
       "key": "say",
       "idx": 9,
-      "hash": "7574491473371a8bfd9f3bdbff0c560d854f2a8e92203b1c09d4003b7353d8af"
+      "hash": "06b8663788639b420ad80a7e3ca35309590b9f36bf5e8ed3b26f4bf14bb0b85d"
     },
     {
       "file": "rambam/Creditor_and_Debtor/3.json",
       "key": "s",
       "idx": 1,
-      "hash": "0b8ba3e98d5410e1fec89474d823854eb9bede32794eff90466433f034dbcfd9"
+      "hash": "02bcc7451f1470fcda625da16ae6f2744e53e3bb14dfefb33097ae4cb3b3d7b6"
     },
     {
       "file": "rambam/Creditor_and_Debtor/3.json",
       "key": "say",
       "idx": 1,
-      "hash": "b2900ef70a3bb52765fa096627ce2496181f5f535940c4316c66cef5b8c7258a"
+      "hash": "7aa8d66c21cca4c0e6e31b9d7f25ddcdcc6ada08988dabe8b1d8f6deca450225"
     },
     {
       "file": "rambam/Vows/11.json",
       "key": "s",
       "idx": 6,
-      "hash": "398253e948c884e9b2e0e7aa99662e7fb2b6fc8e2c5fe3066ffec4055a2c583d"
+      "hash": "350dd7183cd27f6a5c4bc4d1fc19920391ab33d169438d555e959bbc65c46a6d"
     },
     {
       "file": "rambam/Vows/11.json",
       "key": "say",
       "idx": 6,
-      "hash": "0d0ba0eecaf4c0bf129ecc24ddf30a8cb2f7c2b44b4c3ff4364c6a67a3042057"
+      "hash": "0214df65c994753a94c6e552fc2ac492f0c5f4cc72897f8146f25bde96793a70"
     },
     {
       "file": "rambam/Borrowing_and_Deposit/2.json",
@@ -3933,13 +3933,13 @@
       "file": "rambam/Forbidden_Foods/10.json",
       "key": "s",
       "idx": 18,
-      "hash": "796eab6bdf967393b317b14c5106b5cbfe57f1a6dc61f427a47aff157904ce7d"
+      "hash": "b42c2256932db50d1c37a245b2c3752e6ba26879ea9451a5c51c344829c3f2c2"
     },
     {
       "file": "rambam/Forbidden_Foods/10.json",
       "key": "say",
       "idx": 18,
-      "hash": "e1c0d48f9cf0afbaf457ec39e71fa3a904a666ae1314e5538547407d2b665cd2"
+      "hash": "74aa318c2920daf588881bb7817ae5c49f2a1bd8a2a8057428c445b2701bd4b1"
     },
     {
       "file": "rambam/Paschal_Offering/1.json",
@@ -3957,25 +3957,25 @@
       "file": "rambam/Other_Sources_of_Defilement/2.json",
       "key": "s",
       "idx": 10,
-      "hash": "c55baaf1983909a638890a36f22717465661cf9473d140a4bd58ae7c095209b3"
+      "hash": "4fa707dbf8ca26b66b8883ace4fd34c6e9f50153b3f6a054433ba5d7ce63c7f9"
     },
     {
       "file": "rambam/Other_Sources_of_Defilement/2.json",
       "key": "say",
       "idx": 10,
-      "hash": "33f288a7b7dbc77a54d99979fe062d1894cc2a2b83c0f31ddeb599dcfb9f40b6"
+      "hash": "07e4286d93ceacc17fa6718efa9d48111b037d45ef38a4aff6d27cbe06dc620c"
     },
     {
       "file": "rambam/Rest_on_a_Holiday/4.json",
       "key": "s",
       "idx": 22,
-      "hash": "855ed63d29e3bc3d68b9a2cd179e4fcbaf5b7e5c9cb7b2745f32d013403acd94"
+      "hash": "f06864efd1a0fe86d9b6a6634b633c3c884f15f078f85689d8f1c9df18dadac1"
     },
     {
       "file": "rambam/Rest_on_a_Holiday/4.json",
       "key": "say",
       "idx": 22,
-      "hash": "4700375c27d2194f53e9f33e5b859db9edc2a2a99630944cc15eef95b9869625"
+      "hash": "b5443bde4db9885934033686513252bc56bf32f05cf52f4fa8c3a1bdaa0502af"
     },
     {
       "file": "rambam/Fringes/1.json",
@@ -3987,7 +3987,7 @@
       "file": "rambam/Fringes/1.json",
       "key": "say",
       "idx": 17,
-      "hash": "b9204694417d833e6f15b80bbbcfa89c31159076195a697a791a37632297b2ba"
+      "hash": "3a783f8744559a9ad9afec49cdb5481660df95527b510ac0ab568869ea2842f9"
     },
     {
       "file": "rambam/Fringes/3.json",
@@ -3999,19 +3999,19 @@
       "file": "rambam/Fringes/3.json",
       "key": "say",
       "idx": 8,
-      "hash": "9c0183a1e404eafb5aacda57501edbe125df42898ddd08be3ce309170b5cae33"
+      "hash": "5a9ee225dceb3962e8af99a6b68fb5304acc401e20abb0e3076cd13baa944cfb"
     },
     {
       "file": "rambam/Damages_to_Property/4.json",
       "key": "s",
       "idx": 3,
-      "hash": "dec22fe92a8de56e5cda2dc1da3887a5215df476a37b25365a588ad088d1e7df"
+      "hash": "5bab0160dc802afd6e20984bf900ec700b4c377e832467dcf1694d8ea7875c4f"
     },
     {
       "file": "rambam/Damages_to_Property/4.json",
       "key": "say",
       "idx": 3,
-      "hash": "9368e37fbd34094805455a79be6ccdb041adaf107808a7090676284cf97cb399"
+      "hash": "98b1487857c93fe76549789305c0db18d8e1222cc3df5b80842e27fcc99b708a"
     },
     {
       "file": "mitzvot/N/164.json",

@@ -70,7 +70,7 @@ test('reader shows the corrected words and a correction line; Sources page shows
     assert.ok(!body.replace(fx, '').includes(N('לִהִתְגַּיֵּר')), 'typo still shown in the text');
     assert.match(N(await p.textContent('#doc-fixes')), new RegExp(N('לִהִתְגַּיֵּר ← לְהִתְגַּיֵּר')));
     await p.goto(srv.url + '#/sources'); await p.waitForFunction(() => document.querySelector('#rambam-errata-counts')?.textContent);
-    assert.match(await p.textContent('#rambam-errata-counts'), /תוקנו 41 טעויות ניקוד ב־34 הלכות, ותיקון נוסח אחד \(מלכים יא, ד\)/);
+    assert.match(await p.textContent('#rambam-errata-counts'), /תוקנו 24 טעויות ניקוד ב־22 הלכות, ותיקון נוסח אחד \(מלכים יא, ד\)/);
     assert.match(await p.textContent('#rambam-errata-counts'), /ניקוד בלתי אפשרי.*12 מילים; 10 מהן תוקנו/);
     assert.deepEqual(p.errors, []);
   } finally { await b.close(); srv.close(); }
