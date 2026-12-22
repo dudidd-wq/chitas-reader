@@ -58,11 +58,30 @@ export function waitForVoices(ms = 1500) {
   });
 }
 
+/** 1.0.263: text of the nearest <h2> heading before el in the reader (chapter, psalm, Tanya chapter…), or ''. */
+export function sectionHeadingFor(el) {
+  try {
+    for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
+      for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+        if (String(prev.tagName).toUpperCase() === 'H2') return (prev.textContent || '').trim();
+        const hs = prev.querySelectorAll?.('h2');
+        if (hs?.length) return (hs[hs.length - 1].textContent || '').trim();
+      }
+      if (node.parentElement?.id === 'rc') break;
+    }
+  } catch { /* no DOM */ }
+  return '';
+}
+
 export class Speaker {
   /** onEnd({complete}) is called only when the queue ran to its end; complete=true only if every chunk was really spoken.
    *  onError(code) is called when speech fails – playback stops, nothing is marked as read. */
   constructor({ onSegment, onState, onEnd, onError, onSleepStop }) {
-    this.onSegment = onSegment; this.onState = onState; this.onEnd = onEnd; this.onError = onError; this.onSleepStop = onSleepStop;
+    // 1.0.263: car Bluetooth / steering-wheel displays follow playback: every segment start (any engine – they all
+    // report through onSegment) refreshes the position bar and, on a new section/chapter, the metadata.
+    const reportSegment = onSegment;
+    this.onSegment = (si, frac = 0, q) => { this.mediaProgress(si, frac); return reportSegment?.(si, frac, q); };
+    this.onState = onState; this.onEnd = onEnd; this.onError = onError; this.onSleepStop = onSleepStop;
     this.queue = []; this.i = 0; this.state = 'stopped'; this.opts = {};
     this.keepAlive = null; this.failed = 0;
   }
@@ -70,7 +89,7 @@ export class Speaker {
   load(segments, opts, meta) {
     this.stop(true);
     this.opts = opts; this.meta = meta;
-    this.queue = [];
+    this.queue = []; this.segEls = segments.map(s => s.el || null); this.mediaSection = undefined;
     segments.forEach((s, si) => {
       const chunks = [];
       s.parts.forEach((html, pi) => {
@@ -215,5 +234,35 @@ export class Speaker {
       ms.setActionHandler('previoustrack', () => this.skip(-1));
       ms.setActionHandler('nexttrack', () => this.skip(1));
     } catch { /* some actions unsupported */ }
+    // 1.0.263: some cars / steering wheels send seek events instead of next/previous track – same segment skip.
+    for (const [action, delta] of [['seekforward', 1], ['seekbackward', -1]]) {
+      try { ms.setActionHandler(action, () => this.skip(delta)); } catch { /* unsupported action */ }
+    }
+    this.mediaSection = undefined;
+    this.mediaProgress(this.queue[this.i]?.si ?? 0, this.queue[this.i]?.frac ?? 0);
+  }
+  /** 1.0.263: live progress bar (position = segments done, duration = segments in the lesson) and the section title
+   *  (nearest heading above the current segment: chapter / psalm / section) for lock-screen and car displays. */
+  mediaProgress(si, frac = 0) {
+    if (!('mediaSession' in navigator) || this.state === 'stopped') return;
+    const ms = navigator.mediaSession;
+    const n = this.segCount || 0;
+    if (typeof ms.setPositionState === 'function' && n > 0) {
+      const f = Number.isFinite(frac) ? Math.min(1, Math.max(0, frac)) : 0;
+      const position = Math.min(n, Math.max(0, (Number.isInteger(si) ? si : 0) + f));
+      const rate = Number(this.opts?.rate);
+      try { ms.setPositionState({ duration: n, position, playbackRate: rate > 0 ? rate : 1 }); } catch { /* invalid state ignored */ }
+    }
+    const sec = sectionHeadingFor(this.segEls?.[si]);
+    if (sec === this.mediaSection || typeof MediaMetadata === 'undefined') return;
+    this.mediaSection = sec;
+    const base = this.meta?.title || '';
+    try {
+      ms.metadata = new MediaMetadata({
+        title: sec || base, artist: this.meta?.artist || 'חת״ת ורמב״ם',
+        album: sec && base ? base : (this.meta?.album || ''),
+        artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }],
+      });
+    } catch { /* metadata unsupported */ }
   }
 }

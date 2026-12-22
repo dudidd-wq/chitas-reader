@@ -141,7 +141,7 @@ export class PiperSpeaker extends Speaker {
    *  voice-pitch.js, no extra download) | 'female' (the model's own voice) */
   load(segments, opts, meta) {
     this.stop(true);
-    this.opts = opts; this.meta = meta; this.queue = [];
+    this.opts = opts; this.meta = meta; this.queue = []; this.segEls = segments.map(s => s.el || null); this.mediaSection = undefined;
     segments.forEach((s, si) => {
       const chunks = [];
       // the voice needs the vowels: niqqud is always kept for it (the "stress" setting concerns the browser's engine)
