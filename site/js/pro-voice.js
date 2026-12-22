@@ -8,7 +8,7 @@ import { analyze, splitChunk, estSec, CUT_KINDS, phonikudInput, alignPhonikud, n
 import { chunkForPhonikud } from './phonikud-core.js';
 import { hasUnresolvedEin } from './pro-guard.js';
 import { Sha256 } from './pro-sha256.js';
-import { Governor, sentinelWrite, sentinelClear, sentinelOpen, SENTINEL_KEY, CRASH_KEY, isLowMem, isIOS, isMobile } from './pro-checks.js';
+import { Governor, runtimeCheck, sentinelWrite, sentinelClear, sentinelOpen, SENTINEL_KEY, CRASH_KEY, isLowMem, isIOS, isMobile } from './pro-checks.js';
 
 export const PRO_CACHE = 'voice-pro-v1';
 /** In-player interleaved-serial Phonikud swaps are disabled: ARM run 47979515537 measured peak renderer RSS 1937-1984 MB
@@ -319,7 +319,72 @@ export function trimSilence(audio, sampleRate, { lead = 0.008, tail = 0.02, rel 
   if (end < n) for (let k = 0; k < fade; k++) out[out.length - 1 - k] *= k / fade;
   return out;
 }
-const trimmed = m => { if (m && m.audio?.length && !m.edgeTrimmed) { m.audio = trimSilence(m.audio, m.sampleRate); m.edgeTrimmed = true; } return m; };
+/** 1.0.264: compress overly long internal silences (> 0.65 s) down to a natural pause (0.22 s) in the SAME pro voice
+ *  with smooth 8 ms crossfades, salvaging chunks that would otherwise trigger a mid-reading Piper voice switch. */
+export function compressInternalSilence(audio, sampleRate, { maxSilence = 0.65, targetSilence = 0.22, floor = 0.003 } = {}) {
+  const n = audio?.length || 0; if (!n || !sampleRate) return audio;
+  const win = Math.max(1, Math.round(sampleRate * 0.02));
+  const margin = Math.round(sampleRate * 0.1);
+  if (n <= margin * 2 + win) return audio;
+  const maxS = Math.round(maxSilence * sampleRate), tgtS = Math.round(targetSilence * sampleRate);
+  const fade = Math.min(Math.round(sampleRate * 0.008), tgtS >> 1);
+  const cuts = [];
+  let runStart = -1, lastI = margin;
+  for (let i = margin; i + win <= n - margin; i += win) {
+    lastI = i + win;
+    let e = 0; for (let j = i; j < i + win; j++) e += audio[j] * audio[j];
+    const silent = Math.sqrt(e / win) < floor;
+    if (silent && runStart < 0) runStart = i;
+    else if (!silent && runStart >= 0) {
+      if (i - runStart > maxS) cuts.push([runStart, i]);
+      runStart = -1;
+    }
+  }
+  if (runStart >= 0 && lastI - runStart > maxS) cuts.push([runStart, lastI]);
+  if (!cuts.length) return audio;
+  let total = 0, pos = 0;
+  for (const [a, b] of cuts) { total += (a - pos) + tgtS; pos = b; }
+  total += n - pos;
+  const out = new Float32Array(total);
+  let w = 0; pos = 0;
+  for (const [a, b] of cuts) {
+    const segLen = a - pos;
+    out.set(audio.subarray(pos, a), w);
+    // keep 8 ms of the silent run's own tail/head faded so real speech onsets after b are never eroded
+    const pre = Math.min(fade, b - a);
+    for (let k = 0; k < pre; k++) out[w + segLen + k] = audio[a + k] * (1 - k / pre);
+    w += segLen + tgtS;
+    const post = Math.min(fade, b - a);
+    for (let k = 0; k < post; k++) out[w - post + k] = audio[b - post + k] * (k / post);
+    pos = b;
+  }
+  if (pos < n) out.set(audio.subarray(pos), w);
+  return out;
+}
+/** 1.0.264: gentle per-chunk voiced-RMS loudness leveling so consecutive BlueV3 chunks flow at a steady volume
+ *  instead of jumping 3–4 dB between adjacent sentences. Soft limiter prevents clipping. */
+export function levelLoudness(audio, sampleRate, { targetRms = 0.265, minGain = 0.78, maxGain = 1.4 } = {}) {
+  const n = audio?.length || 0; if (!n || !sampleRate) return audio;
+  const win = Math.max(1, Math.round(sampleRate * 0.02));
+  let sumSq = 0, voiced = 0;
+  for (let i = 0; i + win <= n; i += win) {
+    let e = 0; for (let j = i; j < i + win; j++) e += audio[j] * audio[j];
+    const r = Math.sqrt(e / win);
+    if (r >= 0.015) { sumSq += e; voiced += win; }
+  }
+  if (!voiced) return audio;
+  const rms = Math.sqrt(sumSq / voiced);
+  const g = Math.max(minGain, Math.min(maxGain, targetRms / Math.max(rms, 1e-4)));
+  if (Math.abs(g - 1) < 0.04) return audio;
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let v = audio[i] * g;
+    if (Math.abs(v) > 0.8) v = Math.sign(v) * (0.8 + 0.2 * Math.tanh((Math.abs(v) - 0.8) / 0.2));
+    out[i] = v;
+  }
+  return out;
+}
+const trimmed = m => { if (m && m.audio?.length && !m.edgeTrimmed) { m.audio = levelLoudness(trimSilence(m.audio, m.sampleRate), m.sampleRate); m.edgeTrimmed = true; } return m; };
 /** phones: the pro voice plays through one <audio> element (screen-off / lock screen keep playing). A MediaStream from
  *  Web Audio fed into that element keeps this, and lets chunks be scheduled sample-exactly one after another. */
 export const streamPlaybackSupported = () => typeof HTMLMediaElement === 'function' && 'srcObject' in HTMLMediaElement.prototype && typeof AudioContext === 'function' && typeof AudioContext.prototype.createMediaStreamDestination === 'function';
@@ -343,11 +408,15 @@ export class ProSpeaker extends PiperSpeaker {
       const ana = analyze(q.text, { lex: opts.lex, edits: opts.edits });
       this.estimated += ana.words.filter(w => w.estimated).length;
       const needPh = wantPh && hebWordsNeedingNiqqud(q.text).length > 0;
+      const isLastInSeg = k === this.queue.length - 1 || this.queue[k + 1].si !== q.si;
+      const endsSentence = /[.!?׃:;]["״”')\]]*$/.test(q.text.trim());
+      const forcedCut = !isLastInSeg && !endsSentence;
       const pieces = splitChunk(ana.text, { opening: Infinity, rate: opts.rate || 1, heading: !!q.heading });
       let wi = 0;
       pieces.forEach((p, j) => {
+        const isLast = j === pieces.length - 1;
         const n = (p.text.match(/\S+/g) || []).filter(t => /[\u05D0-\u05EA]/.test(t)).length;
-        out.push({ ...q, text: p.text, acc: pieceAcc(q.acc, p.text), src: q.text, ana, w0: wi, final: p.final, kind: p.kind, frac: q.frac + (j ? 1e-6 * j : 0), gap: j === pieces.length - 1 ? q.gap : 0, entry: k, ph: needPh ? 'todo' : 'none', replanned: false });
+        out.push({ ...q, text: p.text, acc: pieceAcc(q.acc, p.text), src: q.text, ana, w0: wi, final: isLast && forcedCut ? false : p.final, kind: p.kind, frac: q.frac + (j ? 1e-6 * j : 0), gap: isLast ? (forcedCut ? 0 : q.gap) : 0, entry: k, ph: needPh ? 'todo' : 'none', replanned: false });
         wi += n;
       });
     });
@@ -357,7 +426,7 @@ export class ProSpeaker extends PiperSpeaker {
   planOpening(i) {
     let acc = 0, changed = false; const rate = this.opts.rate || 1;
     const firstTarget = Math.max(1.2, Math.min(3, (1.3 - 0.1) / Math.max(0.25, this.rtfShort || 0.45)));
-    for (let k = i; k < this.queue.length && acc < 30; ) {
+    for (let k = i; k < this.queue.length && acc < 8; ) {
       const q = this.queue[k];
       if (q.replanned || q.kind === CUT_KINDS.HEADING) { acc += estSec(q.text, rate); k++; continue; }
       const pieces = splitChunk(q.text, { opening: acc, target: acc === 0 ? firstTarget : 12, rate });
@@ -385,13 +454,17 @@ export class ProSpeaker extends PiperSpeaker {
     if (this.state === 'playing') return true;
     if (workerCrashes.n >= 2) { this.fail('pro-crashed'); return false; }
     this.ctxRecoveries = 0;
+    const start = this.starting = this.token = Symbol();
+    this.state = 'playing';
     if (this.usesScheduler()) this.ctx();
-    if (this.usesForegroundAudio()) this.ensureAudioEl();
-    this.state = 'playing'; this.onState?.('playing'); this.mediaSession(true); this.gov.reset();
+    if (this.usesForegroundAudio()) {
+      this.ensureAudioEl();
+      if (this.usesScheduler()) this.streamOut();
+    }
+    this.onState?.('playing'); this.mediaSession(true); this.gov.reset();
     this.played = Math.min(this.played, this.i - 1); clearTimeout(blueIdleTimer); stageOwner = this;
     // the heartbeat writes this speaker's current stage (a swap's 'phonikud-run' is never overwritten with 'synth')
     clearInterval(this.hb); this.hb = setInterval(() => sentinelWrite(this.stage), 5000); this.hb.unref?.();
-    const start = this.starting = this.token = Symbol();
     // never load BlueV3 while a Phonikud pass is alive (getBlue waits on the swap lock; play waits on pre-pass/swap too)
     (async () => {
       while (this.swapping) await this.swapping.catch(() => {});
@@ -471,9 +544,19 @@ export class ProSpeaker extends PiperSpeaker {
     return { speed: this.opts.rate || 1, voice: this.voiceId, havara: this.opts.havara || 'israeli', steps: this.gov.steps };
   }
   keyFor(i, { speed, voice, havara, steps } = this.synthesisSettings()) { return `${i}@${speed}@${voice}@${havara}@${steps}`; }
+  /** Reuse an already-fetched chunk for index i with matching rate/voice/havara even if Governor changed flow steps. */
+  findCachedChunk(i, settings = this.synthesisSettings()) {
+    const exact = this.audio.get(this.keyFor(i, settings));
+    if (exact && !exact.failed) return exact;
+    const prefix = `${i}@${settings.speed}@${settings.voice}@${settings.havara}@`;
+    for (const [k, p] of this.audio) if (k.startsWith(prefix) && !p.failed) return p;
+    return exact || null;
+  }
   fetchChunk(i) {
     const q = this.queue[i]; if (!q) return null;
     const settings = this.synthesisSettings(), key = this.keyFor(i, settings);
+    const cached = this.findCachedChunk(i, settings);
+    if (cached) return cached;
     if (!this.audio.has(key)) {
       const st = { started: false };
       const p = (async () => {
@@ -483,12 +566,12 @@ export class ProSpeaker extends PiperSpeaker {
         if (workerCrashes.n >= 2 || this.crashRetried.has(q.entry + ':' + q.text)) throw err('crashed');
         await getBlue(); if (st.cancelled) throw err('replanned'); st.started = true;
         const t0 = performance.now();
-        const call = (text, acc = q.acc) => {
+        const call = (text, acc = q.acc, final = q.final !== false) => {
           if (st.cancelled) throw err('replanned');
-          return blueCall({ type: 'synth', text, accents: acc, ...settings, final: q.final !== false, cont: ',' });
+          return blueCall({ type: 'synth', text, accents: acc, ...settings, final, cont: ',' });
         };
         // only a request caught by a Phonikud swap is sent again after the swap; a crash is not retried (K18)
-        const once = async (text, acc = q.acc) => { for (let a = 0; ; a++) { try { return await call(text, acc); } catch (e) { if (e.code === 'crashed') this.crashRetried.add(q.entry + ':' + q.text); const retryable = e.code === 'terminated-by-swap' ? a < 2 : e.code === 'timeout' ? a < 1 : false; if (!retryable || st.cancelled) throw e; while (this.swapping) await this.swapping.catch(() => {}); if (workerCrashes.n >= 2) throw err('crashed'); await getBlue(); } } };
+        const once = async (text, acc = q.acc, final = q.final !== false) => { for (let a = 0; ; a++) { try { return await call(text, acc, final); } catch (e) { if (e.code === 'crashed') this.crashRetried.add(q.entry + ':' + q.text); const retryable = e.code === 'terminated-by-swap' ? a < 2 : e.code === 'timeout' ? a < 1 : false; if (!retryable || st.cancelled) throw e; while (this.swapping) await this.swapping.catch(() => {}); if (workerCrashes.n >= 2) throw err('crashed'); await getBlue(); } } };
         let m = await once(q.text);
         if (st.cancelled) throw err('replanned');
         if (m.guarded) this.guarded += m.guarded;
@@ -507,16 +590,36 @@ export class ProSpeaker extends PiperSpeaker {
    *  first); (2) without Piper, the chunk is rendered again in two halves; (3) if that is still suspect, the pro voice
    *  stops and the app continues with the existing engine (onError -> Piper / the browser's local voice). */
   async suspectChunk(q, m, once, settings, cancelled) {
-    // 1.0.262: stay in the same pro voice first (split into two halves) before falling back to a different Piper voice
+    // 1.0.264: stay in the SAME pro voice first — (1) trim/compress silence on the rendered pro audio,
+    // (2) split any >= 2-word chunk into two halves in the same pro voice, (3) only as last resort fall back to Piper.
+    const spd = settings?.speed || this.opts.rate || 1;
+    if (m?.audio?.length && m.sampleRate && m.suspect !== 'unknown-ipa' && !(m.dropped?.length)) {
+      const tAudio = trimSilence(m.audio, m.sampleRate);
+      if (runtimeCheck(tAudio, m.sampleRate, m.ipa || '', spd).ok) {
+        return { ...m, audio: levelLoudness(tAudio, m.sampleRate), edgeTrimmed: true, suspect: false };
+      }
+      if (m.suspect === 'internal-silence' || m.suspect === 'too-long') {
+        const cAudio = compressInternalSilence(tAudio, m.sampleRate);
+        if (runtimeCheck(cAudio, m.sampleRate, m.ipa || '', spd).ok) {
+          return { ...m, audio: levelLoudness(cAudio, m.sampleRate), edgeTrimmed: true, suspect: false };
+        }
+      }
+    }
     const ws = q.text.split(/\s+/).filter(Boolean);
-    if (ws.length >= 4) {
-      const half = Math.floor(ws.length / 2);
+    if (ws.length >= 2) {
+      let half = Math.floor(ws.length / 2);
+      // prefer a punctuation boundary near the middle when available
+      for (let d = 0; d <= Math.min(2, half - 1); d++) {
+        if (/[,;:—–-]$/.test(ws[half - 1 - d] || '')) { half = half - d; break; }
+        if (half - 1 + d < ws.length - 1 && /[,;:—–-]$/.test(ws[half - 1 + d] || '')) { half = half + d; break; }
+      }
       const tA = ws.slice(0, half).join(' ').replace(/[,;:]$/, ''), tB = ws.slice(half).join(' ');
-      const a = await once(tA, pieceAcc(q.acc, tA)), b = await once(tB, pieceAcc(q.acc, tB));
+      const a = await once(tA, pieceAcc(q.acc, tA), false), b = await once(tB, pieceAcc(q.acc, tB), q.final !== false);
       if (!a.suspect && !b.suspect) {
-        const gap = Math.round(0.12 * a.sampleRate), audio = new Float32Array(a.audio.length + gap + b.audio.length);
-        audio.set(a.audio, 0); audio.set(b.audio, a.audio.length + gap);
-        return { ...b, audio, ipa: a.ipa + ' | ' + b.ipa, ms: a.ms + b.ms, split: true };
+        const aa = trimSilence(a.audio, a.sampleRate), bb = trimSilence(b.audio, b.sampleRate);
+        const gap = Math.round(0.06 * a.sampleRate), joined = new Float32Array(aa.length + gap + bb.length);
+        joined.set(aa, 0); joined.set(bb, aa.length + gap);
+        return { ...b, audio: levelLoudness(joined, a.sampleRate), edgeTrimmed: true, ipa: a.ipa + ' | ' + b.ipa, ms: (m.ms || 0) + a.ms + b.ms, split: true };
       }
     }
     const fb = await this.piperFallback(q, settings, cancelled); if (fb) return fb;
@@ -573,7 +676,7 @@ export class ProSpeaker extends PiperSpeaker {
     if (next) { const d = this.gov.decide({ paragraph: next.si !== q.si, buffered: this.queue.length - i - 1 <= 4 ? 99 : this.bufferedSec(i), next: estSec(next.text, this.opts.rate || 1, this.secPerPh) }); if (d === 'warn') this.onNotice?.('ההקראה עלולה להיקטע במכשיר הזה.'); }
     this.prefetchAhead(i);
     if (!m.audio.length) { this.played = i; this.i++; this.speakCurrent(); return; }
-    const pad = Math.round((q.gap || 0) * m.sampleRate / (this.opts.rate || 1));
+    const pad = this.padFor(q, m);
     this.played = i;
     this.playPcm(m, pad, token);
     this.chunkStarted = performance.now();
@@ -590,7 +693,12 @@ export class ProSpeaker extends PiperSpeaker {
       this.fetchChunk(i + k); ahead += estSec(this.queue[i + k].text, this.opts.rate || 1, this.secPerPh); }
     for (const k of this.audio.keys()) if (parseInt(k) < i - 1) this.audio.delete(k);
   }
-  // ---------------- 1.0.261 / 1.0.262: gapless scheduler with stall recovery ----------------
+  padFor(q, m) {
+    const scale = globalThis.__ttsPauseScale ?? 1;
+    const baseGap = q.gap ? q.gap : (q.final === false ? 0.06 : 0);
+    return Math.round(baseGap * scale * m.sampleRate / (this.opts.rate || 1));
+  }
+  // ---------------- 1.0.261 / 1.0.262 / 1.0.264: gapless scheduler with stall recovery ----------------
   /** Web Audio scheduling for every chunk (desktop: straight to the speakers; phones: into one <audio> via MediaStream). */
   usesScheduler() { return !this.usesForegroundAudio() || (streamPlaybackSupported() && !this.streamFailed); }
   fallbackToBlobAudio() {
@@ -615,9 +723,10 @@ export class ProSpeaker extends PiperSpeaker {
       el.removeAttribute('src'); el.onended = null; el.srcObject = this.streamDest.stream;
     }
     if (el.paused) {
+      const tok = this.token;
       const p = el.play();
       p?.catch?.(() => {
-        if (this.state !== 'playing') return;
+        if (this.state !== 'playing' || this.token !== tok) return;
         // 1.0.262: fall back to Blob WAV <audio> in the SAME pro voice instead of killing the pro voice
         if (!this.streamFailed) this.fallbackToBlobAudio();
         else this.fail('pro-play-failed');
@@ -664,14 +773,14 @@ export class ProSpeaker extends PiperSpeaker {
     for (let guard = 0; guard < 64; guard++) {
       if (this.stopAfterCurrent) return;
       const k = sc.last + 1, q = this.queue[k]; if (!q) return;
-      const p = this.audio.get(this.keyFor(k));
+      const p = this.findCachedChunk(k);
       if (!p || !p.done) return;
       if (p.failed || !p.value) { sc.waiting = true; return; } // the normal path handles the failure when it gets there
       const m = p.value;
       this.played = k;
       if (!m.audio.length) { sc.last = k; continue; }
       this.scheduledAhead = true;
-      try { this.scheduleChunk(k, m, Math.round((q.gap || 0) * m.sampleRate / (this.opts.rate || 1))); } finally { this.scheduledAhead = false; }
+      try { this.scheduleChunk(k, m, this.padFor(q, m)); } finally { this.scheduledAhead = false; }
     }
   }
   scheduledEnded(item) {
@@ -691,6 +800,7 @@ export class ProSpeaker extends PiperSpeaker {
       sc.watch = null;
       if (this.state !== 'playing' || this.token !== sc.token) return;
       const ac = this.ctx(), now = ac.currentTime, wall = performance.now();
+      if (ac.state === 'suspended' || ac.state === 'interrupted') ac.resume?.().catch?.(() => {});
       if (now > sc.lastClock + 1e-4) { sc.lastClock = now; sc.lastClockWall = wall; }
       else if (sc.items.length && schedTimeouts.clockStallMs > 0 && wall - sc.lastClockWall > schedTimeouts.clockStallMs) {
         // 1.0.262: AudioContext froze/suspended (e.g. mobile MediaStream stall or background interrupt) -> recover cleanly

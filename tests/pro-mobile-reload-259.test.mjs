@@ -31,7 +31,7 @@ test('model loading after the download is guarded so a failure is shown, not thr
   assert.match(ui, /await job\.done;[\s\S]*?catch \(e\) \{\s+st\.textContent = 'הבדיקה העצמית נכשלה/);
   assert.match(ui, /ההקראה תמשיך בקול הקיים/);
 });
-test('service worker is 1.0.263 and the opt-in stays beta', () => {
-  assert.match(fs.readFileSync(new URL('../site/sw.js', import.meta.url), 'utf8'), /VERSION = '1\.0\.263'/);
+test('service worker is 1.0.264 and the opt-in stays beta', () => {
+  assert.match(fs.readFileSync(new URL('../site/sw.js', import.meta.url), 'utf8'), /VERSION = '1\.0\.264'/);
   assert.equal(JSON.parse(fs.readFileSync(new URL('../site/flags.json', import.meta.url), 'utf8')).pro, 'beta');
 });

@@ -5,7 +5,7 @@
 //   {type:'ipa', id, text, accents, havara} (analysis view) · {type:'release'}
 // Messages out: {type:'ready', ms, threads, coi} · {type:'audio', id, audio, sampleRate, ipa, ms, suspect, unknown}
 //   {type:'ipa', id, ipa, trace, guarded} · {type:'error', id?, code, message}  (audio also carries guarded: Names replaced)
-import { createBlue, SR } from './blue-core.js';
+import { createBlue, SR, seedOf } from './blue-core.js';
 import { textToIPA } from './g2p.js';
 import { PRO_PACK } from './pro-files.js';
 import { VOICE_FILES } from './voice-files.js';
@@ -65,9 +65,14 @@ self.onmessage = async ({ data: m }) => {
       // the IPA and geresh checks (§4.1.7 C): never voice a written Tetragrammaton or output a geresh letter as a bare consonant
       assertSafeIPA(ipa, trace);
       const o = { voice: v, steps: m.steps || 4, final: m.final !== false, cont: m.final === false ? (m.cont || ',') : '', speed: m.speed || 1 };
+      const baseSeed = m.seed ?? seedOf(JSON.stringify(ipa));
       let r = await blue.synth(ipa, { ...o, seed: m.seed }), chk = runtimeCheck(r.audio, SR, ipa, o.speed);
-      // coarse runtime check (§4.2): internal silence / extreme length -> render once more with another seed
-      if (!chk.ok) { r = await blue.synth(ipa, { ...o, seed: ((m.seed ?? 0) + 7919) >>> 0 }); chk = runtimeCheck(r.audio, SR, ipa, o.speed); }
+      // coarse runtime check (§4.2): internal silence / extreme length -> retry with distinct seeds in the SAME pro voice
+      for (const delta of [7919, 104729]) {
+        if (chk.ok) break;
+        r = await blue.synth(ipa, { ...o, seed: (baseSeed + delta) >>> 0 });
+        chk = runtimeCheck(r.audio, SR, ipa, o.speed);
+      }
       const suspect = !chk.ok ? chk.reason : (r.dropped?.length ? 'unknown-ipa' : false);
       self.postMessage({ type: 'audio', id: m.id, audio: r.audio, sampleRate: SR, ipa, ms: Math.round(performance.now() - t), suspect, unknown: r.unknown || [], dropped: r.dropped || [], guarded: g.guarded || 0 }, [r.audio.buffer]);
     } catch (e) { self.postMessage({ type: 'error', id: m.id, code: e.code || 'synth-failed', message: String(e?.message || e) }); }

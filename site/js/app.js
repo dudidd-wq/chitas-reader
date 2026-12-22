@@ -1590,7 +1590,7 @@ async function openReader(unit, iso, sid = null, lib = null) {
   // keep the wall-clock sleep deadline across ttsContinuous auto-advance
   const holdSleep = auto ? (R.pendingSleepUntil || R.sleepUntil) : null;
   R.pendingSleepUntil = null;
-  if (R.speaker) { saveSay(); R.speaker.stop(true); R.speaker = null; }
+  if (R.speaker) { saveSay(); R.speaker.stop(true); R.speaker = null; } R.proRetries = 0;
   R.heardSi = null; R.saidComplete = false;
   R.followPausedUntil = 0; R.userPtr = false; R.progScroll = 0;
   if (holdSleep) { clearSleepTimer(false); R.sleepUntil = holdSleep; }
@@ -2333,7 +2333,7 @@ function bindReaderUi() {
     }
   });
   $('#t-play').onclick = () => ttsToggle();
-  $('#t-stop').onclick = () => { R.speaker?.stop(); R.speaker = null; R.proBroken = false; };
+  $('#t-stop').onclick = () => { ++ttsRequest; R.speaker?.stop(); R.speaker = null; R.proBroken = false; R.proRetries = 0; };
   $('#t-set').onclick = () => openSheet('tts');
   $('#t-back').onclick = () => R.speaker?.skip(-1);
   $('#t-fwd').onclick = () => R.speaker?.skip(1);
@@ -2751,7 +2751,7 @@ async function startReaderSpeech(resume, request) {
     // Only a run that really reached the end with every chunk spoken marks the lesson as read / moves on.
     onEnd: ({ complete }) => {
       if (!complete) { clearSleepTimer(true); toast(TTS_ERR.silent); return; }
-      R.saidComplete = true;
+      R.saidComplete = true; R.proRetries = 0;
       if (prefs.ttsContinuous && nextUnitId()) nextUnit(true);
       else { clearSleepTimer(true); setProgress(...pk(), { done: true, frac: 1 }); }
     },
@@ -2770,7 +2770,8 @@ async function startReaderSpeech(resume, request) {
       // (a cloud error never disables the on-device pro voice, and vice versa)
       if (/^(pro|cloud)-/.test(String(code))) {
         if (String(code).startsWith('cloud-')) { if (code !== 'cloud-personal') R.cloudBroken = true; }
-        else if (!/^pro-(play-failed|released|timeout)$/.test(String(code))) R.proBroken = true;
+        else if (/^pro-(play-failed|released|timeout)$/.test(String(code)) && (R.proRetries || 0) < 1) { R.proRetries = (R.proRetries || 0) + 1; }
+        else { R.proBroken = true; }
         toast(code === 'cloud-personal' ? 'טקסט אישי לא נשלח לענן – ממשיכים בקול שבמכשיר.' : `הקול המקצועי נעצר (${code}) – ממשיכים בקול הקיים.`);
         ttsToggle();
         return;
