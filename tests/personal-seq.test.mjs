@@ -16,6 +16,9 @@ test('home teaser and menu open the continuous personal sequence; it reads like 
   const srv = await serve(); const b = await launch();
   try {
     const p = await pageWith(b, srv.url, { prefs: { tehillimProfiles: PROFILES, tehillimRebbe: true }, viewport: { width: 360, height: 780 } });
+    // 1.0.262: the sequence (#/tehillim/seq) uses today's date, not the day in the route; pin the clock to D so the
+    // expected chapters stay fixed (on 12 Tevet / Ruth's Hebrew birthday the real date moves her from chapter 10 to 11).
+    await p.clock.setFixedTime(new Date(`${D}T12:00:00`));
     await p.goto(srv.url + `#/d/${D}`); await p.waitForSelector('#pt-teaser');
     assert.equal(await p.getAttribute('#pt-teaser', 'href'), '#/tehillim/seq');
     assert.equal(await p.locator('.home-foot a[href="#/tehillim/seq"], nav a[href="#/tehillim/seq"], a[href="#/tehillim/seq"]').count() >= 1, true);
