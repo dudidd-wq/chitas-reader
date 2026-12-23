@@ -144,8 +144,9 @@ export function dayState({ hd, service = 'shacharit', il = true, jerusalem = fal
     mizmorLetoda: !(shabbat || ytAny || erevPesach || chmPesach || erevYK),
     shabbatFestive: shabbat && (yt || cholHamoed || rh || yk),       // Kabbalat Shabbat from Psalm 29, "בשמחה"
     ytWeekday: (yt || rh) && !shabbat,
-    // Purim Meshulash in Jerusalem: the Purim reading is on Friday 14 Adar (SA 688:6)
-    torahWeekday: monThu || rc || !!chanukah || fast || cholHamoed || purim || (jerusalem && m === adar && d === 14 && dow === 5),
+    // 1.0.267: Purim Meshulash in Jerusalem – the Megillah is read on Friday 14 Adar, but the Torah reading (ויבא עמלק)
+    // is on Shabbat 15 Adar; Friday 14 Adar is a regular Friday with no Torah reading.
+    torahWeekday: monThu || rc || !!chanukah || fast || cholHamoed || purim,
     hoshanot: sukkot && !shabbat, hoshanaDay: sukkot ? d - 14 : 0,
     chanukahFirst: chanukah === 1,
   };

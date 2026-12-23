@@ -807,6 +807,9 @@ export function prepareForTTS(html, opt = {}) {
     .replace(/<(span|i|b)\b[^>]*aria-hidden="true"[^>]*>[^<]*<\/\1>/g, ' ')
     .replace(/<\/?(big|small)>/g, '')               // large/small letters: same word
     .replace(/<[^>]+>/g, ' ')
+    // 1.0.267: the congregation's Kaddish response printed inside the chazzan's line "(Cong: אָמ[֑-ׇ]*ן. יְהֵא שְׁמֵהּ רַבָּא … יִתְבָּרֵךְ)" is shown, but the
+    // chazzan repeats it in the next line – skip it in the read-aloud so it is not read twice (display unchanged)
+    .replace(/\((?:<(?:i|span)[^>]*>)?\s*(?:Cong\s*:?\s*(?:<\/(?:i|span)>)?\s*:?|:)\s*אָמ[֑-ׇ]*ן\.?\s+י[֑-ׇ]*ה[֑-ׇ]*א[^()]*\)/g, ' ')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&[a-z]+;/g, ' ')
     .replace(/\{[פס]\}/g, ' ')
     .replace(/\(([^()]*)\)\s*\[([^\]]*)\]/g, '$2') // ketiv (…) followed by qere […]: read the qere

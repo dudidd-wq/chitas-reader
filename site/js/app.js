@@ -149,10 +149,13 @@ function sidTimes() {
     return { tzeit: g('tzeit'), chatzot: g('chatzot'), alot: g('alot'), shkia: g('shkia'), chatzotNight: g('chatzotNight') };
   } catch { return {}; }
 }
-// 'auto': the zmanim city is Jerusalem, or the device location is within ~6 km of the Old City
-const sidJerusalem = () => { if (prefs.purimJerusalem !== 'auto') return prefs.purimJerusalem === 'yes'; const p = zmanPlace(); return p.id === 'jerusalem' || (Number.isFinite(p.lat) && Math.hypot(p.lat - 31.7767, (p.lon - 35.2345) * 0.85) < 0.055); };
+// 'auto': the zmanim city is Jerusalem, or the device location is within ~7.8 km of the Old City (1.0.267: was ~6 km, which left out
+// Ramot, Har Nof, Gilo, Ein Kerem, Neve Yaakov and Pisgat Ze'ev; ~7.8 km covers the municipal neighbourhoods (Ma'ale Adumim, outside the city, also falls inside; Mevaseret does not)
+const sidJerusalem = () => { if (prefs.purimJerusalem !== 'auto') return prefs.purimJerusalem === 'yes'; const p = zmanPlace(); return p.id === 'jerusalem' || (Number.isFinite(p.lat) && Math.hypot(p.lat - 31.7767, (p.lon - 35.2345) * 0.85) < 0.07); };
 const sidSmartOn = () => prefs.smartSiddur !== false && R.sidMode !== 'all';
 function sidState(book, n) {
+  // 1.0.267: a service chosen by hand (e.g. Musaf) is dropped once the Hebrew prayer day changes
+  if (R.sidSvc && R.sidSvcDay && prayerState({ now: new Date(), times: sidTimes(), il: prefs.il, jerusalem: sidJerusalem() }).iso !== R.sidSvcDay) { R.sidSvc = null; R.sidSvcDay = null; }
   if (!sidSmartOn()) return null;
   const override = R.sidMode === 'pick' && R.sidPick?.iso ? R.sidPick : R.sidSvc ? { service: R.sidSvc } : null;
   return prayerState({ now: new Date(), times: sidTimes(), il: prefs.il, jerusalem: sidJerusalem(), book, n, override, mealPrev: R.sidMealPrev ?? null });
@@ -592,18 +595,18 @@ async function renderSiddur() {
     const hits = [];
     for (const s of secs) {
       if (skel(s.he).includes(k)) { hits.push({ s, snip: '' }); continue; }
-      for (const [t, h] of s.doc.b) {
+      for (const [bi, [t, h]] of s.doc.b.entries()) {
         if (t === 'n') continue;
         // 1.0.61: a table block – its prayer cells and the Names / chart cells (not its instructions)
         const plain = (t === 't' ? h.flatMap(r => r.filter(c => c[0] === 'p' || c[0] === 'x').map(c => c[1])).join(' ') : h).replace(/<[^>]*>/g, ''), pos = []; let sk = '';
         for (let i = 0; i < plain.length; i++) { const c = plain[i]; if (c >= '\u05D0' && c <= '\u05EA') { sk += FINAL[c] || c; pos.push(i); } }
         const at = sk.indexOf(k);
-        if (at >= 0) { const a = pos[at], b = pos[at + k.length - 1] + 1; hits.push({ s, snip: [plain.slice(Math.max(0, a - 50), a), plain.slice(a, b), plain.slice(b, b + 60)] }); break; }
+        if (at >= 0) { const a = pos[at], b = pos[at + k.length - 1] + 1; hits.push({ s, bi, snip: [plain.slice(Math.max(0, a - 50), a), plain.slice(a, b), plain.slice(b, b + 60)] }); break; }
       }
       if (hits.length >= 40) break;
     }
     const dn = x => divineName(esc(x), prefs.divine);
-    res.innerHTML = hits.length ? `<ol class="sd-hits">${hits.map(({ s, snip }) => `<li><a href="#/s/${s.book}/${s.n}">${esc(s.bookHe)} – ${esc(s.he)}</a>${snip ? `<p>…${dn(snip[0])}<mark>${dn(snip[1])}</mark>${dn(snip[2])}…</p>` : ''}</li>`).join('')}</ol>` : '';
+    res.innerHTML = hits.length ? `<ol class="sd-hits">${hits.map(({ s, snip, bi }) => `<li><a href="#/s/${s.book}/${s.n}${bi != null ? `?s=${s.book}-${s.n}-${bi}` : ''}">${esc(s.bookHe)} – ${esc(s.he)}</a>${snip ? `<p>…${dn(snip[0])}<mark>${dn(snip[1])}</mark>${dn(snip[2])}…</p>` : ''}</li>`).join('')}</ol>` : '';
     st.textContent = hits.length ? `נמצאו ${hits.length >= 40 ? 'יותר מ־40' : hits.length} קטעים` : 'לא נמצא';
   }, 250); });
   $('#sd-dl').addEventListener('click', async () => {
@@ -1849,6 +1852,44 @@ function sbiurHtml(b) {
 // 1.0.244: the paragraphs that are read and counted – not those inside a closed smart-siddur fold
 const liveSegs = rc => [...rc.querySelectorAll('.seg')].filter(el => !el.closest('.sid-fold-body[hidden]'));
 const SS_DOW = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+// 1.0.267 siddur flow: on days with Hallel (Rosh Chodesh, Chanukah, Chol HaMoed) Hallel and the Rosh Chodesh Musaf
+// are in another part of the siddur, so "הבא" alone leaves the davener stuck. A small strip links the steps in order.
+function sidFlowHtml() {
+  const [bk] = (R.sid || '').split('/');
+  if (!['shacharit', 'rc', 'shabbat'].includes(bk)) return '';
+  const s = sidState(bk, 1); if (!s || !s.hallel) return '';
+  const L = (href, he) => `<a class="chip" href="${href}">${he}</a>`;
+  let steps;
+  if (s.shabbat) steps = bk === 'shabbat' || bk === 'rc' ? [L('#/s/shabbat/3', 'עמידה'), L('#/s/rc/1', 'הלל'), L('#/s/shabbat/4', 'שיר של יום'), L('#/s/shabbat/5', 'קריאת התורה'), L('#/s/shabbat/6', 'מוסף')] : null;
+  else if (bk !== 'shabbat') {
+    const musaf = s.rc || s.cholHamoed;
+    steps = [L('#/s/shacharit/3', 'עמידה'), L('#/s/rc/1', 'הלל')];
+    if (s.torahWeekday) steps.push(L('#/s/shacharit/5', 'קריאת התורה'));
+    if (musaf) steps.push(L('#/s/rc/2', 'מוסף'));
+    steps.push(L('#/s/shacharit/6', 'שיר של יום'));
+  }
+  if (!steps) return '';
+  return `<nav class="sid-flow" aria-label="סדר התפילה היום"><span class="sid-flow-lab">סדר התפילה היום:</span> ${steps.join(' <span aria-hidden="true">·</span> ')}</nav>`;
+}
+// 1.0.267: jump list of the sub-headings inside the long sections of the open siddur (e.g. "ברכות קריאת שמע")
+function sidTocHtml(d) {
+  const secs = d.siddur.secs, items = [];
+  let sec = secs.length > 1 ? 0 : 1;
+  for (const b of d.blocks) {
+    if (b.type !== 'h') continue;
+    if (b.sec) { sec = b.sec; continue; }
+    if (!b.id) continue;
+    items.push({ sec, id: b.id, he: String(b.text).replace(/<[^>]*>/g, '') });
+  }
+  if (!items.length) return '';
+  const multi = secs.length > 1;
+  let out = '', last = -1;
+  for (const it of items) {
+    if (multi && it.sec !== last) { last = it.sec; out += `<li class="sid-toc-sec"><a href="#/s/${d.siddur.book}/${it.sec}">${esc(secs[it.sec - 1]?.he || '')}</a></li>`; }
+    out += `<li><a href="#/s/${d.siddur.book}/${it.sec}?s=${encodeURIComponent(it.id)}">${esc(it.he)}</a></li>`;
+  }
+  return `<details class="sid-toc"><summary>קפיצה לקטע בתפילה</summary><ol>${out}</ol></details>`;
+}
 function smartBarHtml() {
   if (prefs.smartSiddur === false) return `<div class="sid-smart off" id="sid-smart"><span class="ss-main">סידור חכם כבוי – כל החלופות וההוספות מוצגות.</span> <button type="button" class="linkbtn" data-ss="on">הפעלה</button></div>`;
   const [bk, sn] = (R.sid || '').split('/');
@@ -1896,7 +1937,7 @@ function bindSmartSiddur(rc) {
     if (k === 'on') { setPref('smartSiddur', true); R.sidMode = 'auto'; }
     else if (k === 'auto') { R.sidMode = 'auto'; R.sidSvc = null; }
     else if (k === 'apply') { const m = bar.querySelector('input[name=ss-mode]:checked')?.value || 'auto'; R.sidMode = m; R.sidSvc = null; if (m === 'pick') R.sidPick = { iso: bar.querySelector('#ss-date').value || todayIso(), service: bar.querySelector('#ss-svc').value || null }; }
-    else if (t.dataset.ssSvc) R.sidSvc = t.dataset.ssSvc;
+    else if (t.dataset.ssSvc) { R.sidSvc = t.dataset.ssSvc; R.sidSvcDay = prayerState({ now: new Date(), times: sidTimes(), il: prefs.il, jerusalem: sidJerusalem() }).iso; } // 1.0.267: the manual service choice belongs to the Hebrew day it was made on
     else if (t.dataset.ssMeal) R.sidMealPrev = t.dataset.ssMeal === '1';
     else return;
     await rebuildSiddur();
@@ -1909,7 +1950,7 @@ async function renderDoc() {
   const sidd = !!d.siddur;
   const lib = !!R.lib;
   let html = `<header class="doc-head">${lib ? libCrumbsHtml() : `<p class="doc-kicker">${sidd ? 'סידור · נוסח האריז״ל – חב״ד' : `${esc(UNITS[R.unit].he)} · ${esc(dayPlan(R.iso, { il: prefs.il }).hebDate)} · ${esc(gregHe(R.iso))}`}</p>`}<h1>${esc(d.title)}</h1><p class="doc-sub">${esc(d.subtitle)}</p>${sidd ? '<div class="orn" aria-hidden="true"><i></i><b></b><i></i></div>' : lib ? libNavHtml('top') : dayNavHtml('top')}</header>`;
-  html += simchatTorahNote() + readerLocNote() + (sidd ? smartBarHtml() : '');
+  html += simchatTorahNote() + readerLocNote() + (sidd ? smartBarHtml() + sidFlowHtml() + sidTocHtml(d) : '');
   // one-line source + licence credit for every lesson (round 3): the main edition, then any Rambam chapter from another one
   let srcs = {}; try { srcs = await data('sources.json'); } catch { /* offline and not cached */ }
   const main = { chumash: [['חומש', srcs.tanakh], showRashi && ['רש״י', srcs.rashi]], tehillim: [['תהילים', srcs.tanakh]],

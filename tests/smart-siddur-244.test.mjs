@@ -277,7 +277,8 @@ test('1.0.244 review r1 regressions: Kiddush אמן, festival Maariv, Yaaleh on 
   // a public fast on a weekday other than Monday/Thursday (17 Tammuz 5786 = Thursday? use 10 Tevet 5787, Sunday 20.12.2026)
   const f = st('2026-12-20', 'shacharit'); assert.equal(f.fast, true); assert.equal(f.monThu, false);
   const fd = await buildSiddurDoc('shacharit', 4, { smart: f });
-  assert.ok(fd.blocks.some(b => b.fold && /וְהוּא רַחוּם/.test(b.foldLabel)), 'r2: Vehu Rachum only Mon/Thu');
+  // 1.0.267: Siddur Tehillat Hashem (Kehot 5744, printed p. 56): "On all days except Mondays, Thursdays and public fast days" – on a public fast Vehu Rachum is said
+  assert.ok(!fd.blocks.some(b => b.fold && /וְהוּא רַחוּם/.test(b.foldLabel)), '1.0.267: Vehu Rachum is said on a public fast');
   assert.ok(fd.blocks.some(b => b.smart && /סליחות/.test(b.html)));
 });
 
@@ -314,7 +315,10 @@ test('1.0.244 review r3 regressions: Vihi Noam before Chol haMoed, Purim Meshula
   const doc = await buildSiddurDoc('maariv', 3, { smart: ms });
   assert.ok(doc.blocks.some(b => b.fold && b.type === 'p' && /וִיהִי נֹעַם/.test(b.text)));
   const fri = dayState({ hd: new HDate(14, months.ADAR_I, 5785), service: 'shacharit', il: true, jerusalem: true });
-  assert.equal(fri.torahWeekday, true);
+  assert.equal(fri.dow, 5);
+  assert.equal(fri.torahWeekday, false); // 1.0.267: Friday – no Torah reading; in Purim Meshulash the Purim reading is on Shabbat 15 Adar
+  const shab = dayState({ hd: new HDate(15, months.ADAR_I, 5785), service: 'shacharit', il: true, jerusalem: true });
+  assert.equal(shab.dow, 6); assert.equal(shab.purim, true);
   // 15 Nisan, the reader picks Shacharit: Musaf still Musaf (tal), Shacharit gets geshem
   const now = new Date(2027, 3, 22, 9, 0);
   assert.equal(prayerState({ now, il: true, book: 'regalim', n: 7, override: { service: 'shacharit' } }).geshem, false);

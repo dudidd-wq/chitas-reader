@@ -1,7 +1,7 @@
 {
  "v": 1,
- "source": "8aa64edb2f2b1d76",
- "bytes": 15724268,
+ "source": "0ee6e383c8b3adb2",
+ "bytes": 15724659,
  "segs": 69215,
  "shards": [
   {
@@ -281,7 +281,7 @@
    "id": "siddur",
    "fam": "siddur",
    "he": "סידור",
-   "bytes": 343083,
+   "bytes": 343474,
    "segs": 2065
   }
  ]

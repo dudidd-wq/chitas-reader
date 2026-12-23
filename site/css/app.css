@@ -528,18 +528,17 @@ body:has(#sheet:not([hidden])) #toast { bottom: auto; top: max(.75rem, env(safe-
    Same family with distinct weight/style/colour – avoids late webfont reflow that would break paged goToSec. */
 .r-content .seg.sid-special .t {
   font-weight: 600;
-  font-style: italic;
+  font-style: normal; /* 1.0.267: slanted glyphs distort the nikud of Hebrew prayer text */
   color: color-mix(in srgb, var(--ink) 80%, var(--accent));
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 @media print {
-  .r-content .seg.sid-special .t { color: #222; background: #eee; font-style: italic; }
+  .r-content .seg.sid-special .t { color: #222; background: #eee; font-style: normal; }
 }
 /* 1.0.67: weekday / conditional-omit blocks – oblique, normal weight, thin side rule (distinct from .sid-special). */
 .r-content .seg.sid-omit .t {
   font-weight: 400;
-  font-style: oblique;
-  font-synthesis: style;
+  font-style: normal; /* 1.0.267: was oblique – slanted nikud is hard to read on phones */
   color: color-mix(in srgb, var(--ink) 86%, var(--muted));
   border-inline-start: 2px solid color-mix(in srgb, var(--muted) 55%, transparent);
   padding-inline-start: .4em;
@@ -573,7 +572,7 @@ body:has(#sheet:not([hidden])) #toast { bottom: auto; top: max(.75rem, env(safe-
 @media print { .sid-smart, .sid-fold { display: none; } }
 .sid-end { margin: .05em 0 .25em; }
 @media print {
-  .r-content .seg.sid-omit .t { font-style: oblique; border-inline-start: 2px solid #999; }
+  .r-content .seg.sid-omit .t { font-style: normal; border-inline-start: 2px solid #999; }
 }
 /* 1.0.61: siddur tables – a real grid instead of "prayer · Names" lines. RTL: the first cell (the prayer) on the right.
    Every cell is isolated in its own direction; nothing may be wider than the column (no overflow at 320px). */
@@ -878,6 +877,19 @@ html[data-bnav] #reader .r-bottom, html[data-bnav] #reader .lnav { padding-botto
   :focus-visible { outline: 3px solid Highlight !important; outline-offset: 2px; }
   .r-content .speaking, #reader.live-hl .r-content .speaking:not(:has(.hl-now)), #reader.live-hl .r-content .speaking .hl-now, #reader.live-hl .r-content .speaking.hl-now, .r-content .seg.seek-hit, .gs-hits p mark { outline: 3px solid Highlight; outline-offset: 1px; }
 }
+
+/* 1.0.267: siddur flow strip (Hallel / Musaf days) and the in-prayer jump list */
+.sid-flow { font-family: var(--ui); font-size: clamp(.85rem, .55em, 1.05rem); margin: -.2em 0 .6em; display: flex; flex-wrap: wrap; gap: .3em .4em; align-items: center; }
+.sid-flow .chip { min-height: 36px; padding: .15rem .7rem; font-size: .95em; text-decoration: none; }
+.sid-flow-lab { color: var(--muted); font-weight: 600; }
+.sid-toc { font-family: var(--ui); font-size: clamp(.85rem, .55em, 1.05rem); margin: 0 0 .8em; }
+.sid-toc summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }
+.sid-toc ol { margin: .3em 0; padding-inline-start: 1.4em; columns: 2; }
+.sid-toc li { margin: .15em 0; break-inside: avoid; }
+.sid-toc a { text-decoration: none; }
+.sid-toc .sid-toc-sec { font-weight: 700; list-style: none; margin-inline-start: -1em; }
+@media (max-width: 420px) { .sid-toc ol { columns: 1; } }
+@media print { .sid-flow, .sid-toc { display: none; } }
 
 /* ===================================================================================================================
    1.0.113: designs (prefs.design) – "ספר קודש" (sefer), "מודרני וצבעוני" (modern), "לילי" (nocturne).

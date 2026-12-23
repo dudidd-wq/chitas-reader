@@ -56,7 +56,7 @@ export const SIDDUR_CONDITIONS = {
   ],
   'shacharit/4': [
     { r: [1, 45], ...TACH },
-    { r: [15, 40], w: 'monThu', l: 'וְהוּא רַחוּם (שני וחמישי)', y: 'יום שני / חמישי' }, // r2: only Mon/Thu (SA 134:1); row 15 sends fast days to Selichot
+    { r: [15, 40], w: 'monThu || fast', l: 'וְהוּא רַחוּם (שני וחמישי ותענית ציבור)', y: 'יום שני / חמישי / תענית ציבור' }, // 1.0.267: Tehillat Hashem printed p. 56: "On all days except Mondays, Thursdays and public fast days" one continues with Avinu Malkeinu
     { note: 41, w: 'tachanun && fast', t: 'היום תענית ציבור: אומרים כאן סליחות (אינן בסידור זה).' },
     { r: [42, 43], w: '!ayt && !fast', l: 'אָבִינוּ מַלְכֵּנוּ (הקצר)' },
     { note: 44, w: 'tachanun && (ayt || fast)', t: 'היום אומרים כאן ״אבינו מלכנו״ הארוך (אינו בסידור זה).' },
@@ -64,6 +64,7 @@ export const SIDDUR_CONDITIONS = {
   ],
   'shacharit/5': [
     { r: [0, 58], w: 'torahWeekday', l: 'קריאת התורה', y: 'יום קריאת התורה' },
+    { r: [99, 102], w: 'torahWeekday', l: 'הַחְזָרַת סֵפֶר הַתּוֹרָה (יְהַלְלוּ)', y: 'יום קריאת התורה' }, // 1.0.267: the Torah is returned to the Ark only on days it is read
     { r: [84, 85], w: 'tachanun', l: 'לַמְנַצֵּחַ… יַעַנְךָ' },
     { r: [103, 105], w: 'tachanun', l: 'תְּפִלָּה לְדָוִד' },
   ],
@@ -78,6 +79,7 @@ export const SIDDUR_CONDITIONS = {
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], tal: 51, nachem: [69, 70], aneinu: [76, 77], yv: [81, 89], yvDays: [[83, 84], [85, 86], [87, 88]],
       ah: [94, 99], ahCh: [96, 97], ahPu: [98, 99], vechtov: [101, 102], bkFast: [105, 109], sefer: [112, 113] }),
     mishpat(62), { r: [59, 59], w: 'false', h: 1 }, { r: [61, 61], w: 'false', h: 1 },
+    { r: [71, 71], w: '!(tishaBav && service==mincha)', h: 1 }, // 1.0.267: Tisha B'Av Mincha – Nachem ends "מנחם ציון ובונה ירושלים"; the regular "בונה ירושלים" is not said after it
   ],
   'mincha/3': [
     { r: [1, 18], ...TACH },
@@ -113,7 +115,7 @@ export const SIDDUR_CONDITIONS = {
     { r: [195, 196], w: 'ytWeekday', l: 'הַמֵּאִיר לָאָרֶץ (יום טוב בחול)', y: 'יום טוב שחל בחול' },
   ],
   'shabbat/3': [
-    ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], yv: [45, 53], yvDays: [[47, 48], [49, 50], [51, 52]], ah: [58, 61], ah0: 'chanukah', vechtov: [63, 64], sefer: [74, 75] }),
+    ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], yv: [43, 51], yvDays: [[45, 46], [47, 48], [49, 50]], ah: [56, 59], ah0: 'chanukah', vechtov: [61, 62], sefer: [72, 73] }),
   ],
   'shabbat/4': [
     { r: [6, 8], w: 'rc', l: 'בָּרְכִי נַפְשִׁי', y: 'ראש חודש' },
@@ -132,9 +134,9 @@ export const SIDDUR_CONDITIONS = {
     { r: [167, 168], w: 'avHarachamim', l: 'אַב הָרַחֲמִים' },
   ],
   'shabbat/6': [
-    ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], ah: [58, 61], ah0: 'chanukah', vechtov: [63, 64], sefer: [74, 75] }),
-    { r: [38, 43], w: '!rc', l: 'תִּכַּנְתָּ שַׁבָּת (מוסף לשבת)' },
-    { r: [44, 51], w: 'rc', l: 'אַתָּה יָצַרְתָּ (מוסף לשבת ראש חודש)', y: 'שבת ראש חודש' },
+    ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], ah: [62, 65], ah0: 'chanukah', vechtov: [67, 68], sefer: [78, 79] }),
+    { r: [42, 47], w: '!rc', l: 'תִּכַּנְתָּ שַׁבָּת (מוסף לשבת)' },
+    { r: [48, 55], w: 'rc', l: 'אַתָּה יָצַרְתָּ (מוסף לשבת ראש חודש)', y: 'שבת ראש חודש' },
   ],
   'minchashabbat/3': [
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], yv: [42, 50], yvDays: [[44, 45], [46, 47], [48, 49]], ah: [55, 58], ah0: 'chanukah', vechtov: [60, 61], sefer: [66, 67] }),

@@ -44,14 +44,14 @@
    "why": "שים שלום: חסרו המילים \"כי באור פניך\" (תהלת ה׳ עמ׳ 103)"
   },
   {
-   "loc": "shabbat/3/73",
+   "loc": "shabbat/3/71",
    "old": "בְּאוֹר פָּנֶיךָ נָתַתָּ",
    "new": "בְּאוֹר פָּנֶיךָ, כִּי בְאוֹר פָּנֶיךָ נָתַתָּ",
    "n": 1,
    "why": "שים שלום: חסרו המילים \"כי באור פניך\" (תהלת ה׳ עמ׳ 103)"
   },
   {
-   "loc": "shabbat/6/73",
+   "loc": "shabbat/6/77",
    "old": "בְּאוֹר פָּנֶיךָ נָתַתָּ",
    "new": "בְּאוֹר פָּנֶיךָ, כִּי בְאוֹר פָּנֶיךָ נָתַתָּ",
    "n": 1,
@@ -93,14 +93,14 @@
    "why": "שים שלום: \"את עמך ישראל\" בלי \"כל\" (תהלת ה׳ עמ׳ 103)"
   },
   {
-   "loc": "shabbat/3/73",
+   "loc": "shabbat/3/71",
    "old": "לְבָרֵךְ אֶת כָּל עַמְּךָ יִשְֹרָאֵל",
    "new": "לְבָרֵךְ אֶת עַמְּךָ יִשְֹרָאֵל",
    "n": 1,
    "why": "שים שלום: \"את עמך ישראל\" בלי \"כל\" (תהלת ה׳ עמ׳ 103)"
   },
   {
-   "loc": "shabbat/6/73",
+   "loc": "shabbat/6/77",
    "old": "לְבָרֵךְ אֶת כָּל עַמְּךָ יִשְֹרָאֵל",
    "new": "לְבָרֵךְ אֶת עַמְּךָ יִשְֹרָאֵל",
    "n": 1,
@@ -163,14 +163,14 @@
    "why": "ובא לציון: \"לשני ימות המשיח\""
   },
   {
-   "loc": "shabbat/3/94",
+   "loc": "shabbat/3/92",
    "old": "עָלֵינוּ ,וְעַל",
    "new": "עָלֵינוּ, וְעַל",
    "n": 1,
    "why": "פסיק לפני רווח"
   },
   {
-   "loc": "shabbat/6/94",
+   "loc": "shabbat/6/98",
    "old": "עָלֵינוּ ,וְעַל",
    "new": "עָלֵינוּ, וְעַל",
    "n": 1,
@@ -464,7 +464,7 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "הַצִּפֹרֶן",
    "new": "הַצִּפֹּרֶן",
    "n": 1,
@@ -520,14 +520,14 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/3/75",
+   "loc": "shabbat/3/73",
    "old": "יְשׁוָּעה",
    "new": "יְשׁוּעָה",
    "n": 1,
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/75",
+   "loc": "shabbat/6/79",
    "old": "יְשׁוָּעה",
    "new": "יְשׁוּעָה",
    "n": 1,
@@ -723,14 +723,14 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/39",
+   "loc": "shabbat/6/43",
    "old": "תִּקנְתָּ",
    "new": "תִּכַּנְתָּ",
    "n": 1,
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/40",
+   "loc": "shabbat/6/44",
    "old": "הַמָּנוחַ",
    "new": "הַמָּנוֹחַ",
    "n": 1,
@@ -968,7 +968,7 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/102",
+   "loc": "shabbat/6/106",
    "old": "הֲכָמִים",
    "new": "חֲכָמִים",
    "n": 1,
@@ -1045,7 +1045,7 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "kabbalat/2/51",
+   "loc": "kabbalat/2/52",
    "old": "שְׁלָמָה",
    "new": "שְׁלָמָא",
    "n": 1,
@@ -1122,7 +1122,7 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/3/92",
+   "loc": "shabbat/3/90",
    "old": "שְׁלָמָה",
    "new": "שְׁלָמָא",
    "n": 1,
@@ -1136,21 +1136,21 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/92",
+   "loc": "shabbat/6/96",
    "old": "שְׁלָמָה",
    "new": "שְׁלָמָא",
    "n": 1,
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/110",
+   "loc": "shabbat/6/114",
    "old": "שְׁלָמָה",
    "new": "שְׁלָמָא",
    "n": 1,
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/121",
+   "loc": "shabbat/6/125",
    "old": "שְׁלָמָה",
    "new": "שְׁלָמָא",
    "n": 1,
@@ -1192,7 +1192,7 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "kabbalat/2/51",
+   "loc": "kabbalat/2/52",
    "old": "רבָּא",
    "new": "רַבָּא",
    "n": 1,
@@ -1269,7 +1269,7 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/3/92",
+   "loc": "shabbat/3/90",
    "old": "רבָּא",
    "new": "רַבָּא",
    "n": 1,
@@ -1283,21 +1283,21 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/92",
+   "loc": "shabbat/6/96",
    "old": "רבָּא",
    "new": "רַבָּא",
    "n": 1,
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/110",
+   "loc": "shabbat/6/114",
    "old": "רבָּא",
    "new": "רַבָּא",
    "n": 1,
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/121",
+   "loc": "shabbat/6/125",
    "old": "רבָּא",
    "new": "רַבָּא",
    "n": 1,
@@ -1367,14 +1367,14 @@
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/3/73",
+   "loc": "shabbat/3/71",
    "old": "וְטוֹ",
    "new": "וְטוֹב",
    "n": 1,
    "why": "תיקון ידני (נבדק מול תהלת ה׳/ספריא/תנ״ך)"
   },
   {
-   "loc": "shabbat/6/73",
+   "loc": "shabbat/6/77",
    "old": "וְטוֹ",
    "new": "וְטוֹב",
    "n": 1,
@@ -5238,119 +5238,119 @@
    "why": "broken-lex:R1 sin dot (lexicon) []"
   },
   {
-   "loc": "kabbalat/2/43",
+   "loc": "kabbalat/2/44",
    "old": "עָשֹוֹר",
    "new": "עָשׂוֹר",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "kabbalat/2/43",
+   "loc": "kabbalat/2/44",
    "old": "שִֹמַּחְתַּנִי",
    "new": "שִׂמַּחְתַּנִי",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "kabbalat/2/43",
+   "loc": "kabbalat/2/44",
    "old": "בְּמַעֲשֵֹי",
    "new": "בְּמַעֲשֵׂי",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "kabbalat/2/43",
+   "loc": "kabbalat/2/44",
    "old": "מַעֲשֶֹיךָ",
    "new": "מַעֲשֶׂיךָ",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "kabbalat/2/43",
+   "loc": "kabbalat/2/44",
    "old": "עֵשֵֹב",
    "new": "עֵשֶׂב",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "kabbalat/2/43",
+   "loc": "kabbalat/2/44",
    "old": "יִשְֹגֶּה",
    "new": "יִשְׂגֶּה",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "kabbalat/2/43",
+   "loc": "kabbalat/2/44",
    "old": "בְּשֵֹיבָה",
    "new": "בְּשֵׂיבָה",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "kabbalat/2/45",
+   "loc": "kabbalat/2/46",
    "old": "נָשְֹאוּ",
    "new": "נָשְׂאוּ",
    "n": 2,
    "why": "broken [A+S+T]"
   },
   {
-   "loc": "kabbalat/2/45",
+   "loc": "kabbalat/2/46",
    "old": "יִשְֹאוּ",
    "new": "יִשְׂאוּ",
    "n": 1,
    "why": "broken [A+S+T]"
   },
   {
-   "loc": "kabbalat/2/45",
+   "loc": "kabbalat/2/46",
    "old": "מִקּלוֹת",
    "new": "מִקֹּלוֹת",
    "n": 1,
    "why": "broken [A+S+T]"
   },
   {
-   "loc": "kabbalat/2/45",
+   "loc": "kabbalat/2/46",
    "old": "נֶאֱמְנוּ",
    "new": "נֶאֶמְנוּ",
    "n": 1,
    "why": "sub [A+S+T]"
   },
   {
-   "loc": "kabbalat/2/51",
+   "loc": "kabbalat/2/52",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "kabbalat/2/51",
+   "loc": "kabbalat/2/52",
    "old": "וְיִתְרוֹמֵם",
    "new": "וְיִתְרוֹמָם",
    "n": 1,
    "why": "review:sub [A]"
   },
   {
-   "loc": "kabbalat/2/53",
+   "loc": "kabbalat/2/54",
    "old": "עשֶֹׁה",
    "new": "עֹשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "kabbalat/2/53",
+   "loc": "kabbalat/2/54",
    "old": "יַעֲשֶֹה",
    "new": "יַעֲשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "kabbalat/2/53",
+   "loc": "kabbalat/2/54",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "kabbalat/2/56",
+   "loc": "kabbalat/2/57",
    "old": "וְלומַר",
    "new": "וְלוֹמַר",
    "n": 1,
@@ -6743,147 +6743,154 @@
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/3/38",
+   "loc": "shabbat/3/36",
    "old": "יִשְֹמַח",
    "new": "יִשְׂמַח",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/3/38",
+   "loc": "shabbat/3/36",
    "old": "לוֹחוֹת",
    "new": "לוּחוֹת",
    "n": 1,
    "why": "sub-unattested [S]"
   },
   {
-   "loc": "shabbat/3/40",
+   "loc": "shabbat/3/38",
    "old": "לְיִשְֹרָאֵל",
    "new": "לְיִשְׂרָאֵל",
    "n": 1,
    "why": "broken-lex:R1 sin dot (lexicon) []"
   },
   {
-   "loc": "shabbat/3/41",
+   "loc": "shabbat/3/39",
    "old": "יִשְֹבְּעוּ",
    "new": "יִשְׂבְּעוּ",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/3/42",
+   "loc": "shabbat/3/40",
    "old": "שַֹבְּעֵנוּ",
    "new": "שַׂבְּעֵנוּ",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/42",
+   "loc": "shabbat/3/40",
    "old": "וְשַֹמֵּחַ",
    "new": "וְשַׂמֵּחַ",
    "n": 1,
    "why": "broken [A]"
   },
   {
-   "loc": "shabbat/3/42",
+   "loc": "shabbat/3/40",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/44",
+   "loc": "shabbat/3/42",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 3,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/48",
+   "loc": "shabbat/3/46",
    "old": "הַחדֶשׁ",
    "new": "הַחֹדֶשׁ",
    "n": 1,
    "why": "broken-lex:R4 lexicon unique []"
   },
   {
-   "loc": "shabbat/3/59",
+   "loc": "shabbat/3/57",
    "old": "שֶׁעָשיתָ",
    "new": "שֶׁעָשִׂיתָ",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/59",
+   "loc": "shabbat/3/57",
    "old": "הַנִפְלָאוֹת",
    "new": "הַנִּפְלָאוֹת",
    "n": 1,
    "why": "missing-weak-unattested [A+S]"
   },
   {
-   "loc": "shabbat/3/61",
+   "loc": "shabbat/3/59",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/61",
+   "loc": "shabbat/3/59",
    "old": "עָשִֹיתָ",
    "new": "עָשִׂיתָ",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/61",
+   "loc": "shabbat/3/59",
    "old": "שְׁמונַת",
    "new": "שְׁמוֹנַת",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/61",
+   "loc": "shabbat/3/59",
    "old": "כַּךְ",
    "new": "כָּךְ",
    "n": 1,
    "why": "review:sub [A]"
   },
   {
-   "loc": "shabbat/3/62",
+   "loc": "shabbat/3/60",
    "old": "וְיִתְנַשֵֹּא",
    "new": "וְיִתְנַשֵּׂא",
    "n": 1,
    "why": "broken [A]"
   },
   {
-   "loc": "shabbat/3/62",
+   "loc": "shabbat/3/60",
    "old": "וְיִתְרוֹמֵם",
    "new": "וְיִתְרוֹמָם",
    "n": 1,
    "why": "review:sub [A]"
   },
   {
-   "loc": "shabbat/3/71",
+   "loc": "shabbat/3/69",
    "old": "יִשָֹּא",
    "new": "יִשָּׂא",
    "n": 1,
    "why": "broken [A+S+T]"
   },
   {
-   "loc": "shabbat/3/71",
+   "loc": "shabbat/3/69",
    "old": "וְיָשֵֹם",
    "new": "וְיָשֵׂם",
    "n": 1,
    "why": "broken [A+S+T]"
   },
   {
-   "loc": "shabbat/3/73",
+   "loc": "shabbat/3/71",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/75",
+   "loc": "shabbat/3/73",
+   "old": "יִשְֹרָאֵל",
+   "new": "יִשְׂרָאֵל",
+   "n": 1,
+   "why": "broken [A+S]"
+  },
+  {
+   "loc": "shabbat/3/74",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
@@ -6891,41 +6898,41 @@
   },
   {
    "loc": "shabbat/3/76",
-   "old": "יִשְֹרָאֵל",
-   "new": "יִשְׂרָאֵל",
-   "n": 1,
-   "why": "broken [A+S]"
-  },
-  {
-   "loc": "shabbat/3/78",
    "old": "וּשְֹפָתַי",
    "new": "וּשְׂפָתַי",
    "n": 1,
    "why": "broken [A]"
   },
   {
-   "loc": "shabbat/3/78",
+   "loc": "shabbat/3/76",
    "old": "עֲשֵֹה",
    "new": "עֲשֵׂה",
    "n": 4,
    "why": "broken [A]"
   },
   {
-   "loc": "shabbat/3/81",
+   "loc": "shabbat/3/79",
    "old": "עשֶֹׁה",
    "new": "עֹשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/81",
+   "loc": "shabbat/3/79",
    "old": "יַעֲשֶֹה",
    "new": "יַעֲשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/82",
+   "loc": "shabbat/3/80",
+   "old": "יִשְֹרָאֵל",
+   "new": "יִשְׂרָאֵל",
+   "n": 1,
+   "why": "broken [A]"
+  },
+  {
+   "loc": "shabbat/3/90",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
@@ -6933,27 +6940,20 @@
   },
   {
    "loc": "shabbat/3/92",
-   "old": "יִשְֹרָאֵל",
-   "new": "יִשְׂרָאֵל",
-   "n": 1,
-   "why": "broken [A]"
-  },
-  {
-   "loc": "shabbat/3/94",
    "old": "עשֶֹׁה",
    "new": "עֹשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/94",
+   "loc": "shabbat/3/92",
    "old": "יַעֲשֶֹה",
    "new": "יַעֲשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/3/94",
+   "loc": "shabbat/3/92",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
@@ -7513,574 +7513,574 @@
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/40",
+   "loc": "shabbat/6/44",
    "old": "בְשִֹמְחָה",
    "new": "בְשִׂמְחָה",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/40",
+   "loc": "shabbat/6/44",
    "old": "נַעֲשֶֹה",
    "new": "נַעֲשֶׂה",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/41",
+   "loc": "shabbat/6/45",
    "old": "כְבָשִֹים",
    "new": "כְבָשִׂים",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "shabbat/6/41",
+   "loc": "shabbat/6/45",
    "old": "עֶשְֹרֹנִים",
    "new": "עֶשְׂרֹנִים",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "shabbat/6/41",
+   "loc": "shabbat/6/45",
    "old": "עלַת",
    "new": "עֹלַת",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "shabbat/6/42",
+   "loc": "shabbat/6/46",
    "old": "יִשְֹבְּעוּ",
    "new": "יִשְׂבְּעוּ",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/42",
+   "loc": "shabbat/6/46",
    "old": "לְמַעֲשֵֹה",
    "new": "לְמַעֲשֵׂה",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/43",
+   "loc": "shabbat/6/47",
    "old": "שַֹבְּעֵנוּ",
    "new": "שַׂבְּעֵנוּ",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/43",
+   "loc": "shabbat/6/47",
    "old": "וְשַֹמַּח",
    "new": "וְשַׂמֵּחַ",
    "n": 1,
    "why": "broken [A]"
   },
   {
-   "loc": "shabbat/6/43",
+   "loc": "shabbat/6/47",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/46",
+   "loc": "shabbat/6/50",
    "old": "בְּשִֹמְחָה",
    "new": "בְּשִׂמְחָה",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/46",
+   "loc": "shabbat/6/50",
    "old": "נַעֲשֶֹה",
    "new": "נַעֲשֶׂה",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/47",
+   "loc": "shabbat/6/51",
    "old": "כְבָשִֹים",
    "new": "כְבָשִׂים",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "shabbat/6/47",
+   "loc": "shabbat/6/51",
    "old": "עֶשְֹרנִים",
    "new": "עֶשְׂרֹנִים",
    "n": 1,
    "why": "broken [S+T]"
   },
   {
-   "loc": "shabbat/6/48",
+   "loc": "shabbat/6/52",
    "old": "כְּבָשִֹים",
    "new": "כְּבָשִׂים",
    "n": 1,
    "why": "broken [A+S+T]"
   },
   {
-   "loc": "shabbat/6/49",
+   "loc": "shabbat/6/53",
    "old": "שְׁלשָׁה",
    "new": "שְׁלֹשָׁה",
    "n": 1,
    "why": "missing [A+S]"
   },
   {
-   "loc": "shabbat/6/49",
+   "loc": "shabbat/6/53",
    "old": "עֶשְֹרנִים",
    "new": "עֶשְׂרֹנִים",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/49",
+   "loc": "shabbat/6/53",
    "old": "עֶשְֹרֹנִים",
    "new": "עֶשְׂרֹנִים",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/49",
+   "loc": "shabbat/6/53",
    "old": "וְעִשָֹּרוֹן",
    "new": "וְעִשָּׂרוֹן",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/49",
+   "loc": "shabbat/6/53",
    "old": "לַכֶּבֶשֹ",
    "new": "לַכֶּבֶשׂ",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/49",
+   "loc": "shabbat/6/53",
    "old": "וְשָֹעִיר",
    "new": "וְשָׂעִיר",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/50",
+   "loc": "shabbat/6/54",
    "old": "יִשְֹבְּעוּ",
    "new": "יִשְׂבְּעוּ",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/50",
+   "loc": "shabbat/6/54",
    "old": "לְמַעֲשֵֹה",
    "new": "לְמַעֲשֵׂה",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/51",
+   "loc": "shabbat/6/55",
    "old": "לְשָֹשֹוֹן",
    "new": "לְשָׂשׂוֹן",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/51",
+   "loc": "shabbat/6/55",
    "old": "וּלְשִֹמְחָה",
    "new": "וּלְשִׂמְחָה",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/51",
+   "loc": "shabbat/6/55",
    "old": "שַֹבְּעֵנוּ",
    "new": "שַׂבְּעֵנוּ",
    "n": 1,
    "why": "broken-lex:R1 sin dot (lexicon) []"
   },
   {
-   "loc": "shabbat/6/51",
+   "loc": "shabbat/6/55",
    "old": "וְשַֹמֵּחַ",
    "new": "וְשַׂמֵּחַ",
    "n": 1,
    "why": "broken-lex:R1 sin dot (lexicon) []"
   },
   {
-   "loc": "shabbat/6/51",
+   "loc": "shabbat/6/55",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 2,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/51",
+   "loc": "shabbat/6/55",
    "old": "וְיִשְֹרָאֵל",
    "new": "וְיִשְׂרָאֵל",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/53",
+   "loc": "shabbat/6/57",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 3,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/59",
+   "loc": "shabbat/6/63",
    "old": "שֶׁעָשיתָ",
    "new": "שֶׁעָשִׂיתָ",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/59",
+   "loc": "shabbat/6/63",
    "old": "הַנִפְלָאוֹת",
    "new": "הַנִּפְלָאוֹת",
    "n": 1,
    "why": "missing-weak-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/61",
+   "loc": "shabbat/6/65",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/61",
+   "loc": "shabbat/6/65",
    "old": "עָשִֹיתָ",
    "new": "עָשִׂיתָ",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/61",
+   "loc": "shabbat/6/65",
    "old": "שְׁמונַת",
    "new": "שְׁמוֹנַת",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/61",
+   "loc": "shabbat/6/65",
    "old": "כַּךְ",
    "new": "כָּךְ",
    "n": 1,
    "why": "review:sub [A]"
   },
   {
-   "loc": "shabbat/6/62",
+   "loc": "shabbat/6/66",
    "old": "וְיִתְנַשֵֹּא",
    "new": "וְיִתְנַשֵּׂא",
    "n": 1,
    "why": "broken [A]"
   },
   {
-   "loc": "shabbat/6/62",
+   "loc": "shabbat/6/66",
    "old": "וְיִתְרוֹמֵם",
    "new": "וְיִתְרוֹמָם",
    "n": 1,
    "why": "review:sub [A]"
   },
   {
-   "loc": "shabbat/6/71",
+   "loc": "shabbat/6/75",
    "old": "יִשָֹּא",
    "new": "יִשָּׂא",
    "n": 1,
    "why": "broken [A+S+T]"
   },
   {
-   "loc": "shabbat/6/71",
+   "loc": "shabbat/6/75",
    "old": "וְיָשֵֹם",
    "new": "וְיָשֵׂם",
    "n": 1,
    "why": "broken [A+S+T]"
   },
   {
-   "loc": "shabbat/6/73",
+   "loc": "shabbat/6/77",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/75",
+   "loc": "shabbat/6/79",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/76",
+   "loc": "shabbat/6/80",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/78",
+   "loc": "shabbat/6/82",
    "old": "וּשְֹפָתַי",
    "new": "וּשְׂפָתַי",
    "n": 1,
    "why": "broken [A]"
   },
   {
-   "loc": "shabbat/6/78",
+   "loc": "shabbat/6/82",
    "old": "עֲשֵֹה",
    "new": "עֲשֵׂה",
    "n": 4,
    "why": "broken [A]"
   },
   {
-   "loc": "shabbat/6/81",
+   "loc": "shabbat/6/85",
    "old": "עשֶֹׁה",
    "new": "עֹשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/81",
+   "loc": "shabbat/6/85",
    "old": "יַעֲשֶֹה",
    "new": "יַעֲשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/82",
+   "loc": "shabbat/6/86",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A]"
-  },
-  {
-   "loc": "shabbat/6/92",
-   "old": "יִשְֹרָאֵל",
-   "new": "יִשְׂרָאֵל",
-   "n": 1,
-   "why": "broken [A]"
-  },
-  {
-   "loc": "shabbat/6/94",
-   "old": "עשֶֹׁה",
-   "new": "עֹשֶׂה",
-   "n": 1,
-   "why": "broken [A+S]"
-  },
-  {
-   "loc": "shabbat/6/94",
-   "old": "יַעֲשֶֹה",
-   "new": "יַעֲשֶׂה",
-   "n": 1,
-   "why": "broken [A+S]"
-  },
-  {
-   "loc": "shabbat/6/94",
-   "old": "יִשְֹרָאֵל",
-   "new": "יִשְׂרָאֵל",
-   "n": 1,
-   "why": "broken [A+S]"
   },
   {
    "loc": "shabbat/6/96",
+   "old": "יִשְֹרָאֵל",
+   "new": "יִשְׂרָאֵל",
+   "n": 1,
+   "why": "broken [A]"
+  },
+  {
+   "loc": "shabbat/6/98",
+   "old": "עשֶֹׁה",
+   "new": "עֹשֶׂה",
+   "n": 1,
+   "why": "broken [A+S]"
+  },
+  {
+   "loc": "shabbat/6/98",
+   "old": "יַעֲשֶֹה",
+   "new": "יַעֲשֶׂה",
+   "n": 1,
+   "why": "broken [A+S]"
+  },
+  {
+   "loc": "shabbat/6/98",
+   "old": "יִשְֹרָאֵל",
+   "new": "יִשְׂרָאֵל",
+   "n": 1,
+   "why": "broken [A+S]"
+  },
+  {
+   "loc": "shabbat/6/100",
    "old": "כּמוֹשִׁיעֵנוּ",
    "new": "כְּמוֹשִׁיעֵנוּ",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/96",
+   "loc": "shabbat/6/100",
    "old": "הַסַּמִים",
    "new": "הַסַּמִּים",
    "n": 1,
    "why": "missing-weak-unattested [A]"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "עָשָֹר",
    "new": "עָשָׂר",
    "n": 2,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "שְֹרָף",
    "new": "שְׂרָף",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "שְׁלֹשָה",
    "new": "שְׁלשָׁה",
    "n": 1,
    "why": "sub-unattested [A]"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "פְּסָלָה",
    "new": "פְּסָלָהּ",
    "n": 1,
    "why": "missing-weak-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "הַצֳרִי",
    "new": "הַצֳּרִי",
    "n": 1,
    "why": "missing-weak-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "נַאָה",
    "new": "נָאָה",
    "n": 1,
    "why": "sub-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "עַזָה",
    "new": "עַזָּה",
    "n": 1,
    "why": "missing-weak-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "חַיָב",
    "new": "חַיָּב",
    "n": 1,
    "why": "review:missing-weak [A+S]"
   },
   {
-   "loc": "shabbat/6/98",
+   "loc": "shabbat/6/102",
    "old": "כְדֵי",
    "new": "כְּדֵי",
    "n": 1,
    "why": "review:missing-weak [A+S]"
   },
   {
-   "loc": "shabbat/6/102",
+   "loc": "shabbat/6/106",
    "old": "אֲבַקְֹשָׂה",
    "new": "אֲבַקְשָׁה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/102",
+   "loc": "shabbat/6/106",
    "old": "יִתּן",
    "new": "יִתֵּן",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/102",
+   "loc": "shabbat/6/106",
    "old": "אֶלִעָזָר",
    "new": "אֶלְעָזָר",
    "n": 1,
    "why": "sub-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/102",
+   "loc": "shabbat/6/106",
    "old": "שֶׁנֶּאֶמַר",
    "new": "שֶׁנֶּאֱמַר",
    "n": 1,
    "why": "review:sub [A+S]"
   },
   {
-   "loc": "shabbat/6/109",
+   "loc": "shabbat/6/113",
    "old": "שׁלָמָא",
    "new": "שְׁלָמָא",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/109",
+   "loc": "shabbat/6/113",
    "old": "רֵבָּנָן",
    "new": "רַבָּנָן",
    "n": 1,
    "why": "sub-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/110",
+   "loc": "shabbat/6/114",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A]"
   },
   {
-   "loc": "shabbat/6/112",
+   "loc": "shabbat/6/116",
    "old": "עשֶֹׁה",
    "new": "עֹשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/112",
+   "loc": "shabbat/6/116",
    "old": "יַעֲשֶֹה",
    "new": "יַעֲשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/112",
+   "loc": "shabbat/6/116",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/114",
+   "loc": "shabbat/6/118",
    "old": "עָשַָׂנוּ",
    "new": "עָשָׂנוּ",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/114",
+   "loc": "shabbat/6/118",
    "old": "שָֹם",
    "new": "שָׂם",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/115",
+   "loc": "shabbat/6/119",
    "old": "בָשָֹר",
    "new": "בָשָׂר",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/115",
+   "loc": "shabbat/6/119",
    "old": "וְתִמְלךְ",
    "new": "וְתִמְלֹךְ",
    "n": 1,
    "why": "broken [S]"
   },
   {
-   "loc": "shabbat/6/121",
+   "loc": "shabbat/6/125",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/121",
+   "loc": "shabbat/6/125",
    "old": "וְיִתְרוֹמֵם",
    "new": "וְיִתְרוֹמָם",
    "n": 1,
    "why": "review:sub [A]"
   },
   {
-   "loc": "shabbat/6/123",
+   "loc": "shabbat/6/127",
    "old": "עשֶֹׁה",
    "new": "עֹשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/123",
+   "loc": "shabbat/6/127",
    "old": "יַעֲשֶֹה",
    "new": "יַעֲשֶׂה",
    "n": 1,
    "why": "broken [A+S]"
   },
   {
-   "loc": "shabbat/6/123",
+   "loc": "shabbat/6/127",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
@@ -11223,28 +11223,28 @@
    "why": "sub-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/45",
+   "loc": "shabbat/6/49",
    "old": "לַעֲשוֹת",
    "new": "לַעֲשׂוֹת",
    "n": 1,
    "why": "missing-weak-unattested [S]"
   },
   {
-   "loc": "shabbat/6/100",
+   "loc": "shabbat/6/104",
    "old": "מֻבְטַח",
    "new": "מֻבְטָח",
    "n": 1,
    "why": "sub-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/100",
+   "loc": "shabbat/6/104",
    "old": "שֶׁנֶאֶמַר",
    "new": "שֶׁנֶּאֱמַר",
    "n": 1,
    "why": "sub-unattested [A+S]"
   },
   {
-   "loc": "shabbat/6/100",
+   "loc": "shabbat/6/104",
    "old": "אֵלִיָהוּ",
    "new": "אֵלִיָּהוּ",
    "n": 1,
@@ -11853,7 +11853,7 @@
    "why": "review:sub [A]"
   },
   {
-   "loc": "shabbat/3/90",
+   "loc": "shabbat/3/88",
    "old": "וְיִתְרוֹמֵם",
    "new": "וְיִתְרוֹמָם",
    "n": 1,
@@ -11881,14 +11881,14 @@
    "why": "review:sub [A]"
   },
   {
-   "loc": "shabbat/6/90",
+   "loc": "shabbat/6/94",
    "old": "וְיִתְרוֹמֵם",
    "new": "וְיִתְרוֹמָם",
    "n": 1,
    "why": "review:sub [A]"
   },
   {
-   "loc": "shabbat/6/108",
+   "loc": "shabbat/6/112",
    "old": "וְיִתְרוֹמֵם",
    "new": "וְיִתְרוֹמָם",
    "n": 1,
@@ -12301,7 +12301,7 @@
    "why": "שׂ: חולם במקום נקודת שׂי״ן"
   },
   {
-   "loc": "shabbat/3/46",
+   "loc": "shabbat/3/44",
    "old": "יִשְֹרָאֵל",
    "new": "יִשְׂרָאֵל",
    "n": 1,
