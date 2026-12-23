@@ -158,7 +158,18 @@ function sidState(book, n) {
   if (R.sidSvc && R.sidSvcDay && prayerState({ now: new Date(), times: sidTimes(), il: prefs.il, jerusalem: sidJerusalem() }).iso !== R.sidSvcDay) { R.sidSvc = null; R.sidSvcDay = null; }
   if (!sidSmartOn()) return null;
   const override = R.sidMode === 'pick' && R.sidPick?.iso ? R.sidPick : R.sidSvc ? { service: R.sidSvc } : null;
-  return prayerState({ now: new Date(), times: sidTimes(), il: prefs.il, jerusalem: sidJerusalem(), book, n, override, mealPrev: R.sidMealPrev ?? null });
+  const st = prayerState({ now: new Date(), times: sidTimes(), il: prefs.il, jerusalem: sidJerusalem(), book, n, override, mealPrev: R.sidMealPrev ?? null });
+  return applyBritChatan(st);
+}
+// 1.0.268 (Sefer HaMinhagim p. 16): a brit milah or a chatan in the synagogue – no Tachanun that day. The reader marks it
+// with a small toggle in the smart-siddur bar; the mark is kept in this browser only (localStorage), for that Hebrew day only.
+const BRIT_KEY = 'chitas.sidBritChatan';
+function britChatanDay() { try { return localStorage.getItem(BRIT_KEY) || ''; } catch { return ''; } }
+function applyBritChatan(st) {
+  if (!st) return st;
+  st.britOrChatan = britChatanDay() === st.iso;
+  if (st.britOrChatan && st.tachanun) { st.tachanun = false; st.dayHe = [...(st.dayHe || []), 'ברית / חתן – אין תחנון']; }
+  return st;
 }
 const sidOpts = () => ({ lang: prefs.siddurLang, hideInstructions: prefs.hideSiddurInstructions, smart: sidSmartOn() ? (b, n) => sidState(b, n) : null });
 function zmanPlace() {
@@ -1913,7 +1924,8 @@ function smartBarHtml() {
   }
   const ms = bk === 'brachot' && Number(sn) !== 4 ? sidState('brachot', 4) : s; // the book view of Birkat haMazon opened from another section
   if (ms?.mealChoice) extra += `<p class="ss-meal">הסעודה התחילה: <button type="button" class="chip${ms.mealChoice === 'before' ? ' on' : ''}" data-ss-meal="1" aria-pressed="${ms.mealChoice === 'before'}">לפני צאת הכוכבים</button> <button type="button" class="chip${ms.mealChoice === 'after' ? ' on' : ''}" data-ss-meal="0" aria-pressed="${ms.mealChoice === 'after'}">אחרי צאת הכוכבים</button></p>`;
-  return `<div class="sid-smart" id="sid-smart" role="status"><span class="ss-main">סידור חכם · ${esc(day)} · ${esc(SERVICE_HE[s.service] || '')}${s.auto ? '' : ' (נבחר)'}</span>${parts.length ? `<span class="ss-day">${esc(parts.join(' · '))}</span>` : ''} <button type="button" class="linkbtn" data-ss="panel" aria-expanded="false" aria-controls="ss-panel">שינוי</button>${extra}${panel}</div>`;
+  return `<div class="sid-smart" id="sid-smart" role="status"><span class="ss-main">סידור חכם · ${esc(day)} · ${esc(SERVICE_HE[s.service] || '')}${s.auto ? '' : ' (נבחר)'}</span>${parts.length ? `<span class="ss-day">${esc(parts.join(' · '))}</span>` : ''} <button type="button" class="linkbtn" data-ss="panel" aria-expanded="false" aria-controls="ss-panel">שינוי</button>${extra}`
+    + (s.dow !== 6 && !s.ytAny ? `<button type="button" class="chip ss-brit${s.britOrChatan ? ' on' : ''}" data-ss-brit="${esc(s.iso)}" aria-pressed="${!!s.britOrChatan}" title="ברית מילה או חתן בבית הכנסת – אין אומרים תחנון היום">ברית / חתן (אין תחנון היום)</button>` : '') + `${panel}</div>`;
 }
 async function rebuildSiddur() {
   if (!R.sid) return;
@@ -1939,6 +1951,10 @@ function bindSmartSiddur(rc) {
     else if (k === 'apply') { const m = bar.querySelector('input[name=ss-mode]:checked')?.value || 'auto'; R.sidMode = m; R.sidSvc = null; if (m === 'pick') R.sidPick = { iso: bar.querySelector('#ss-date').value || todayIso(), service: bar.querySelector('#ss-svc').value || null }; }
     else if (t.dataset.ssSvc) { R.sidSvc = t.dataset.ssSvc; R.sidSvcDay = prayerState({ now: new Date(), times: sidTimes(), il: prefs.il, jerusalem: sidJerusalem() }).iso; } // 1.0.267: the manual service choice belongs to the Hebrew day it was made on
     else if (t.dataset.ssMeal) R.sidMealPrev = t.dataset.ssMeal === '1';
+    else if (t.dataset.ssBrit) { // 1.0.268: local-only, today only
+      const day = t.dataset.ssBrit;
+      try { if (britChatanDay() === day) localStorage.removeItem(BRIT_KEY); else localStorage.setItem(BRIT_KEY, day); } catch { /* storage unavailable */ }
+    }
     else return;
     await rebuildSiddur();
   });

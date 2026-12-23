@@ -142,7 +142,15 @@ export function dayState({ hd, service = 'shacharit', il = true, jerusalem = fal
     geshem, tal, seam, tachanun, monThu, motzaeiShabbat, havdalahAmidah, vayehiNoam, ytInWeek,
     yaaleh: rc || cholHamoed || yt, yaalehDay, hallel, pesachNight, mevarchim, nextMonth, avHarachamim, tzidkatcha, ledavid, omer,
     mizmorLetoda: !(shabbat || ytAny || erevPesach || chmPesach || erevYK),
-    shabbatFestive: shabbat && (yt || cholHamoed || rh || yk),       // Kabbalat Shabbat from Psalm 29, "בשמחה"
+    shabbatFestive: shabbat && (yt || cholHamoed || rh || yk),
+    // 1.0.268 (Sefer HaMinhagim pp. 26, 57): a Shabbat that is Motzaei Yom Tov / Motzaei Rosh haShanah (Friday was Yom Tov
+    // or Rosh haShanah) also starts Kabbalat Shabbat at Mizmor leDavid. Friday = the previous Hebrew day of this Shabbat.
+    kabbalatFromMizmor: shabbat && (yt || cholHamoed || rh || yk || has(prev, il, flags.CHAG)),
+    // 1.0.268 (Sefer HaMinhagim p. 26): Lecha Dodi "בשמחה" only on a Shabbat of the Shalosh Regalim / Chol haMoed, not RH/YK
+    shabbatRegel: shabbat && (yt || cholHamoed),
+    // 1.0.268 (Sefer HaMinhagim p. 25): Erev Shabbat Mincha without Hodu (Psalm 107) when Friday is Yom Tov or Chol haMoed
+    fridayFestive: dow === 5 && (chag || cholHamoed || yk),
+    britOrChatan: false,                                             // 1.0.268: set by the reader's local "ברית / חתן" toggle
     ytWeekday: (yt || rh) && !shabbat,
     // 1.0.267: Purim Meshulash in Jerusalem – the Megillah is read on Friday 14 Adar, but the Torah reading (ויבא עמלק)
     // is on Shabbat 15 Adar; Friday 14 Adar is a regular Friday with no Torah reading.

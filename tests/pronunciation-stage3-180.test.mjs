@@ -6,7 +6,7 @@ const ROOT=fileURLToPath(new URL('../',import.meta.url)),walk=d=>fs.readdirSync(
 const files=walk('site/data/siddur').filter(f=>f.endsWith('.json')&&!f.endsWith('/index.json')).sort(),data=JSON.parse(fs.readFileSync(ROOT+'site/voice/stress-he.json'));
 const trace=s=>{const m=prepareForTTS(s,{primaryStress:true}),tr=[];textToIPA(m.replace(/\u05AB/g,''),{data,accents:{primary:m},trace:tr});return tr;};
 test('1.0.80/1.0.94: every Siddur source field is the proofread text; the speech build does not edit display/nusach',()=>{
- const original=files.map(f=>{const d=JSON.parse(fs.readFileSync(f));delete d.say;return[f,d];});assert.equal(crypto.createHash('sha256').update(JSON.stringify(original)).digest('hex'),'680a3759a6619cadd21b05181ee4028128290fccb0e1c9a315f22e96a567beb2'/* 1.0.94: display text changed on purpose by the Tehillat Hashem proofreading (tools/data/siddur-proofread-194.json); still only the say layer is generated */);
+ const original=files.map(f=>{const d=JSON.parse(fs.readFileSync(f));delete d.say;return[f,d];});assert.equal(crypto.createHash('sha256').update(JSON.stringify(original)).digest('hex'),'3c0a859044dda561b9f58ea41212f0e9eec95a502f39985bcdf9b38e2b527e25'/* 1.0.94: display text changed on purpose by the Tehillat Hashem proofreading (tools/data/siddur-proofread-194.json); still only the say layer is generated */);
 });
 test('1.0.80: speech sanitizer drops nested nonspoken markers/instructions, keeps prayer words',()=>{
  assert.equal(siddurSpeechHtml('(א) אָמֵן <span class="sid-in">הקהל <span lang="en">Cong</span></span> <span data-nr="1">אבג</span> תּוֹדָה').replace(/\s+/g,' ').trim(),'אָמֵן תּוֹדָה'.normalize('NFD'));
@@ -23,7 +23,7 @@ test('1.0.80: compiled Siddur has prayer-only speech, unchanged consonants, no a
  for(const b of doc.blocks){if(!['p','table'].includes(b.type)||/x\d+$/.test(b.id))continue;const i=b.id.split('-').at(-1),say=d.say[i];
  const html=b.type==='table'?b.rows.flatMap(r=>r.filter(c=>c.k==='p').map(c=>c.html)).join(', '):b.text;
  const sk=x=>x.replace(/[^א-ת]/g,'');const original=siddurRepairs(siddurSpeechHtml(html));if(!/[א-ת]/.test(original))continue;assert.ok(say,b.id);assert.doesNotMatch(say,/[A-Za-z<>]|[\u0591-\u05AA\u05AC-\u05AF]/);assert.equal(sk(say),sk(original),b.id);const A=letters(original),B=letters(say);assert.equal(A.length,B.length,b.id);A.forEach((l,j)=>{for(const mark of l.all)if(/[\u05B0-\u05BC\u05BF\u05C1\u05C2\u05C7]/.test(mark))assert.ok(B[j].all.includes(mark),b.id+' lost vowel/point '+l.ch+mark);});n++;}}
- assert.equal(n,1993); // 1.0.244: Birkat haMazon "מַגְדִּיל" is not shown – Chabad always says מִגְדּוֹל
+ assert.equal(n,1996); // 1.0.268: +הכל יודוך (Shabbat Yotzer), +לדוד ה׳ אורי (Shabbat Mincha), +אך צדיקים (Mincha). 1.0.244: Birkat haMazon "מַגְדִּיל" is not shown – Chabad always says מִגְדּוֹל
 });
 test('1.0.80: modeh ani stress and netilat yadayim are corrected in the compiled IPA',()=>{
  const d=JSON.parse(fs.readFileSync(ROOT+'site/data/siddur/boker/1.json')),tr=trace(Object.values(d.say).join(' '));

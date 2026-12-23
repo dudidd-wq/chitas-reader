@@ -41,7 +41,10 @@ const SHABBAT_YT_OMIT = { w: '!(shabbat || ytAny)' };
 
 export const SIDDUR_CONDITIONS = {
   // ---------------- weekday Shacharit ----------------
-  'boker/1': [{ r: [21, 22], w: '!(tishaBav || yk)', l: 'שֶׁעָשָׂה לִי כָּל צָרְכִּי' }],
+  'boker/1': [
+    { r: [49, 74], w: '!tishaBav', l: 'טלית ותפילין' }, // 1.0.268: Tisha B'Av – tallit and tefillin at Mincha
+    { note: 49, w: 'tishaBav', t: 'תשעה באב: אין מתעטפים בטלית ואין מניחים תפילין בשחרית – לובשים טלית ותפילין במנחה.' },
+    { r: [21, 22], w: '!(tishaBav || yk)', l: 'שֶׁעָשָׂה לִי כָּל צָרְכִּי' }],
   'boker/3': [{ r: [0, 1], ...SHABBAT_YT_OMIT, l: 'זָכְרֵנוּ בְּזִכָּרוֹן טוֹב (עקדה)' }, { r: [4, 5], ...SHABBAT_YT_OMIT, l: 'רִבּוֹנוֹ שֶׁל עוֹלָם' }],
   'boker/4': [{ r: [6, 7], ...SHABBAT_YT_OMIT, l: 'יְהִי רָצוֹן' }],
   'boker/5': [{ r: [21, 21], ...SHABBAT_YT_OMIT, l: 'רִבּוֹן הָעוֹלָמִים' }],
@@ -50,6 +53,7 @@ export const SIDDUR_CONDITIONS = {
     { r: [67, 68], w: 'ayt', l: 'שִׁיר הַמַּעֲלוֹת מִמַּעֲמַקִּים', y: AYT },
   ],
   'shacharit/3': [
+    { r: [42, 42], w: 'tachanun', h: 1 }, // 1.0.268: no striking of the chest at סלח לנו when Tachanun is not said
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], aneinuChazan: [46, 47], tal: 53, yv: [77, 85], yvDays: [[79, 80], [81, 82], [83, 84]],
       ah: [91, 96], ahCh: [93, 94], ahPu: [95, 96], vechtov: [98, 99], sefer: [109, 110] }),
     mishpat(64), { r: [61, 61], w: 'false', h: 1 }, { r: [63, 63], w: 'false', h: 1 }, // r3: substitution applied in the row
@@ -69,6 +73,8 @@ export const SIDDUR_CONDITIONS = {
     { r: [103, 105], w: 'tachanun', l: 'תְּפִלָּה לְדָוִד' },
   ],
   'shacharit/6': [
+    { r: [0, 66], w: '!tishaBav', l: 'שִׁיר שֶׁל יוֹם, אֵין כֵּאלֹהֵינוּ' }, // 1.0.268: Tisha B'Av – said before Mincha
+    { note: 0, w: 'tishaBav', t: 'תשעה באב: אין אומרים שיר של יום ואין כאלקינו בשחרית – אומרים אותם במנחה, אחרי טלית ותפילין וקריאת שמע.' },
     { r: [1, 3], w: 'dow==0', h: 1 }, { r: [4, 6], w: 'dow==1', h: 1 }, { r: [7, 9], w: 'dow==2', h: 1 },
     { r: [10, 12], w: 'dow==3', h: 1 }, { r: [13, 15], w: 'dow==4', h: 1 }, { r: [16, 18], w: 'dow==5', h: 1 },
     { r: [20, 22], w: 'rc', l: 'בָּרְכִי נַפְשִׁי', y: 'ראש חודש' },
@@ -76,6 +82,8 @@ export const SIDDUR_CONDITIONS = {
   ],
   // ---------------- Mincha / Maariv ----------------
   'mincha/2': [
+    { note: 0, w: 'tishaBav', t: 'תשעה באב: לפני מנחה לובשים טלית ותפילין וקוראים קריאת שמע, ואומרים שיר של יום, אין כאלקינו וכל השיעורים של שחרית, ואחר כך מתפללים מנחה.' }, // 1.0.268 (Sefer HaMinhagim p. 47)
+    { r: [42, 42], w: 'tachanun', h: 1 }, // 1.0.268: no striking of the chest at סלח לנו when Tachanun is not said
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], tal: 51, nachem: [69, 70], aneinu: [76, 77], yv: [81, 89], yvDays: [[83, 84], [85, 86], [87, 88]],
       ah: [94, 99], ahCh: [96, 97], ahPu: [98, 99], vechtov: [101, 102], bkFast: [105, 109], sefer: [112, 113] }),
     mishpat(62), { r: [59, 59], w: 'false', h: 1 }, { r: [61, 61], w: 'false', h: 1 },
@@ -88,6 +96,7 @@ export const SIDDUR_CONDITIONS = {
     { r: [29, 31], w: 'ledavid', l: 'לְדָוִד ה׳ אוֹרִי', y: 'אלול – הושענא רבה' },
   ],
   'maariv/3': [
+    { r: [30, 30], w: 'false', h: 1 }, // 1.0.268: the chest is never struck at סלח לנו of Maariv
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], havdala: [24, 25], tal: 39, yv: [63, 71], yvDays: [[65, 66], [67, 68], [69, 70]],
       ah: [76, 81], ahCh: [78, 79], ahPu: [80, 81], vechtov: [83, 84], sefer: [89, 90] }),
     mishpat(50), { r: [47, 47], w: 'false', h: 1 }, { r: [49, 49], w: 'false', h: 1 },
@@ -99,7 +108,16 @@ export const SIDDUR_CONDITIONS = {
   ],
   // ---------------- Shabbat ----------------
   'kabbalat/2': [
-    { r: [0, 10], w: '!shabbatFestive', l: 'לְכוּ נְרַנְּנָה – ה׳ מָלָךְ (חמשת המזמורים)' },
+    { r: [0, 10], w: '!kabbalatFromMizmor', l: 'לְכוּ נְרַנְּנָה – ה׳ מָלָךְ (חמשת המזמורים)' }, // 1.0.268: also omitted on Shabbat Motzaei YT / RH
+  ],
+  'kabbalat/3': [
+    { r: [0, 6], w: 'false', l: 'שִׁיר הַמַּעֲלוֹת הִנֵּה בָּרְכוּ, ה׳ צְבָאוֹת (ערבית של חול)' }, // 1.0.268: not said before Half Kaddish on Shabbat / Yom Tov
+  ],
+  'kabbalat/4': [
+    { r: [19, 27], w: 'false', l: 'וְשָׁמְרוּ ופסוקי יום טוב (לא מנהג חב״ד)' }, // 1.0.268
+  ],
+  'kabbalat/1': [
+    { r: [1, 3], w: '!fridayFestive', l: 'הוֹדוּ (תהלים קז)' }, // 1.0.268: not said when Erev Shabbat is YT / CHM
   ],
   'kabbalat/5': [
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], yv: [29, 37], yvDays: [[31, 32], [33, 34], [35, 36]], ah: [42, 44], ah0: 'chanukah', vechtov: [46, 47], sefer: [52, 53] }),
@@ -111,8 +129,8 @@ export const SIDDUR_CONDITIONS = {
   ],
   'shabbat/1': [
     { r: [166, 167], w: 'ayt', l: 'שִׁיר הַמַּעֲלוֹת מִמַּעֲמַקִּים', y: AYT },
-    { r: [182, 194], w: '!ytWeekday', l: 'אֵל אָדוֹן (שבת)' },
-    { r: [195, 196], w: 'ytWeekday', l: 'הַמֵּאִיר לָאָרֶץ (יום טוב בחול)', y: 'יום טוב שחל בחול' },
+    { r: [183, 195], w: '!ytWeekday', l: 'אֵל אָדוֹן (שבת)' },
+    { r: [196, 197], w: 'ytWeekday', l: 'הַמֵּאִיר לָאָרֶץ (יום טוב בחול)', y: 'יום טוב שחל בחול' },
   ],
   'shabbat/3': [
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], yv: [43, 51], yvDays: [[45, 46], [47, 48], [49, 50]], ah: [56, 59], ah0: 'chanukah', vechtov: [61, 62], sefer: [72, 73] }),
@@ -139,6 +157,7 @@ export const SIDDUR_CONDITIONS = {
     { r: [48, 55], w: 'rc', l: 'אַתָּה יָצַרְתָּ (מוסף לשבת ראש חודש)', y: 'שבת ראש חודש' },
   ],
   'minchashabbat/3': [
+    { r: [79, 81], w: 'ledavid', l: 'לְדָוִד ה׳ אוֹרִי', y: 'אלול – הושענא רבה' }, // 1.0.268
     ...amidah({ zachrenu: [5, 6], mashiv: 11, micha: [16, 17], yv: [42, 50], yvDays: [[44, 45], [46, 47], [48, 49]], ah: [55, 58], ah0: 'chanukah', vechtov: [60, 61], sefer: [66, 67] }),
     { r: [77, 78], w: 'tzidkatcha', l: 'צִדְקָתְךָ' },
   ],

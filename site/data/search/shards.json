@@ -1,8 +1,8 @@
 {
  "v": 1,
- "source": "0ee6e383c8b3adb2",
- "bytes": 15724659,
- "segs": 69215,
+ "source": "5bed98893006f2e3",
+ "bytes": 15726075,
+ "segs": 69218,
  "shards": [
   {
    "id": "torah-Genesis",
@@ -281,8 +281,8 @@
    "id": "siddur",
    "fam": "siddur",
    "he": "סידור",
-   "bytes": 343474,
-   "segs": 2065
+   "bytes": 344890,
+   "segs": 2068
   }
  ]
 }

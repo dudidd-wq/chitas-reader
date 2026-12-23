@@ -59,7 +59,7 @@ export function sectionPlan(book, n, rows, state) {
 
 // ---------------- in-line alternatives ----------------
 const LABEL_RE = /^\s*(During the Ten Days of Penitence|On Shabbat|During Festivals|On Festivals|On Hoshana Rabbah|On Chol haMoed Sukkot)\s+(add|substitute)\b\s*[-–:]*\s*/i;
-const COND = { 'during the ten days of penitence': 'ayt', 'on shabbat': 'shabbat', 'during festivals': 'shabbatFestive', 'on festivals': 'regel', 'on hoshana rabbah': 'hoshanaRabba', 'on chol hamoed sukkot': 'chmSukkot' };
+const COND = { 'during the ten days of penitence': 'ayt', 'on shabbat': 'shabbat', 'during festivals': 'shabbatRegel', 'on festivals': 'regel', 'on hoshana rabbah': 'hoshanaRabba', 'on chol hamoed sukkot': 'chmSukkot' };
 const skel = s => String(s).replace(/<[^>]+>/g, '').replace(/[\u0591-\u05C7]/g, '').replace(/[^\u05D0-\u05EA ]/g, '').replace(/\s+/g, ' ').trim();
 const latin = s => /[A-Za-z]{2,}/.test(s.replace(/<[^>]+>/g, ''));
 /** Decide every "(…)" group of a paragraph. Returns [{ act: 'keep'|'drop'|'take', inner, mode, n }] in order. */

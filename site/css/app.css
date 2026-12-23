@@ -559,6 +559,7 @@ body:has(#sheet:not([hidden])) #toast { bottom: auto; top: max(.75rem, env(safe-
 .sid-smart .ss-seam, .sid-smart .ss-meal { margin: .4em 0 0; color: var(--ink); }
 .sid-smart .chip { min-height: 36px; padding: .15rem .7rem; font-size: .95em; }
 .sid-smart .chip.on { background: color-mix(in srgb, var(--accent) 28%, var(--card)); border-color: var(--accent); }
+.sid-smart .ss-brit { display: inline-flex; margin-top: .35em; font-size: .85em; min-height: 32px; font-weight: 500; }
 .sid-smart .ss-panel { margin-top: .5em; display: grid; gap: .4em; }
 .sid-smart .ss-panel fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .3em 1em; }
 .sid-smart .ss-pick { display: flex; flex-wrap: wrap; gap: .4em .8em; align-items: center; }
