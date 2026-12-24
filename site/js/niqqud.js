@@ -50,6 +50,25 @@ export function fixNiqqud(html) {
   return String(html).replace(/(<[^>]*>)|([^<]+)/g, (m, tag, txt) => tag || txt.replace(RE_WORD, w => fixWord(w)[0]));
 }
 /** Read-aloud: as fixNiqqud, then a word that is still impossible is passed on without its niqqud. */
+// 1.0.269: three Tanya words whose doubled vowel is a stray mark, verified against the word (שְׁבָחוֹ, נִתְהַוּוּ,
+// לְאַהֳבָם). The mark order differs between the display and the compiled speech, so the marks are compared as a set.
+const STRAY_VOWEL = [
+  ['שבחו', 'ְָ', 'ְ', 'ב'],
+  ['נתהוו', 'ְִ', 'ִ', 'ת'],
+  ['לאהבם', 'ַָ', 'ָ', 'א'],
+];
+function dropStrayVowel(w) {
+  const letters = w.replace(/[^א-ת]/g, '');
+  for (const [bare, pair, drop, on] of STRAY_VOWEL) {
+    if (!letters.endsWith(bare) || letters.length > bare.length + 1) continue;
+    const cs = clusters(w);
+    const k = cs.findIndex(c => c[0] === on && [...pair].every(v => c.includes(v)) && vowels(c).length === 2);
+    if (k < 0) continue;
+    cs[k] = cs[k].replace(drop, '');
+    return cs.join('');
+  }
+  return w;
+}
 export function niqqudForTTS(text) {
-  return String(text).replace(RE_WORD, w => { const f = fixWord(w)[0]; return impossible(f) ? f.replace(/[\u0591-\u05C7]/g, '') : f; });
+  return String(text).replace(RE_WORD, w => { let f = fixWord(w)[0]; if (impossible(f)) f = dropStrayVowel(f); return impossible(f) ? f.replace(/[֑-ׇ]/g, '') : f; });
 }

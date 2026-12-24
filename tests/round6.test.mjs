@@ -22,7 +22,11 @@ test('niqqud: unambiguous repairs (sin dot written as holam, holam drawn one let
 
 test('niqqud for the voice: repaired, or read without niqqud when no single repair exists; ירושלִַם spelled out', () => {
   assert.equal(N(niqqudForTTS('וְֵישׁ יִשְֹרָאֵל')), N('ויש יִשְׂרָאֵל'));
-  for (const w of ['נִתְִהַוּוּ', 'שְׁבְָחוֹ', 'לְאַָהֳבָם', 'מִצְוַֹת', 'עשֶֹׁה']) assert.equal(niqqudForTTS(w), w.replace(/[\u0591-\u05C7]/g, ''));
+  // 1.0.269: the three Tanya words with a stray doubled vowel are repaired (verified readings); the others stay unvocalised
+  for (const w of ['מִצְוַֹת', 'עשֶֹׁה']) assert.equal(niqqudForTTS(w), w.replace(/[֑-ׇ]/g, ''));
+  assert.equal(N(niqqudForTTS('נִתְִהַוּוּ')), N('נִתְהַוּוּ'));
+  assert.equal(N(niqqudForTTS('שְׁבְָחוֹ')), N('שְׁבָחוֹ'));
+  assert.equal(N(niqqudForTTS('לְאַָהֳבָם')), N('לְאַהֳבָם'));
   assert.equal(N(prepareForTTS('<p>בִּירוּשָׁלִַם</p>')).trim(), N('בִּירוּשָׁלַיִם'));
   assert.equal(N(prepareForTTS('<p>הַלּוֶֹה</p>')).trim(), N('הַלֹּוֶה'));
 });

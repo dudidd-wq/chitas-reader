@@ -258,7 +258,7 @@ const AGE_PREV = /^(ו|כ|וכ|ש|ה)?(בן|בת)$/;
 // Counted nouns and their gender (f / m), checked by hand; the plural, a few singulars used after numbers above ten
 // (י״ב שנה, ל׳ יום) and construct plurals (ד׳ מיני). Not here: words that are also names of parashot / books /
 // tractates when the numeral is פ׳ (פ׳ משפטים = פרשת משפטים, see below), and צבאות (ה׳ צבאות is the Name).
-const COUNTED_F = 'מדהר מצות מצוות מדות מידות מעלות מעלה אותיות בחינות בחינה בחי מדרגות מדריגות נתיבות ברכות ידות שעות המשכות ספירות דעות תשובות תיבות תבות עליות נקודות קליפות אהבות רוחות תפלות תפילות שערות מסכתות שניות מלכיות מלאכות הויות חלות תורות תעניות מיתות פרשיות אומות סעודות סעדות כתות השגחות פעמים פעם שנים שנה אמות אמה מלקות מאות אצבעות תקופות דלתות גבורות ספירות נשמות שבתות מנות מנה סאה סאין ידים רגלים אבנים עבירות כוונות כונות מחשבות התבוננות הלכות מילין תיבין צורות דרגות מחיצות פרסאות ערים נשים בנות'.split(' ');
+const COUNTED_F = 'מדהר מצות מצוות מדות מידות מעלות מעלה אותיות בחינות בחינה בחי מדרגות מדריגות נתיבות ברכות ידות שעות המשכות ספירות דעות תשובות תיבות תבות עליות נקודות קליפות אהבות רוחות תפלות תפילות שערות מסכתות שניות מלכיות מלאכות סטרין הויות חלות תורות תעניות מיתות פרשיות אומות סעודות סעדות כתות השגחות פעמים פעם שנים שנה אמות אמה מלקות מאות אצבעות תקופות דלתות גבורות ספירות נשמות שבתות מנות מנה סאה סאין ידים רגלים אבנים עבירות כוונות כונות מחשבות התבוננות הלכות מילין תיבין צורות דרגות מחיצות פרסאות ערים נשים בנות'.split(' ');
 const COUNTED_M = 'אברים איברים אברין איברין אברי איברי חלקים ימים יום יומין עולמות עלמין שמות פירושים הפכים הפכיים סעיפים טפחים טפח דברים קוין קווין נהורין מוחין שבטים יסודות מקיפים ענינים ניצוצין ניצוצים נצוצין נצוצים ניצוצות גידים כלים חדשים חדש חודש ספרים ספרין פסוקים צמצומים לבושים שערים כתרים כתרין מינים מיני פרקים פרקין אופנים גוונים גוונין כוכבים רקיעים אלפים אלף אלפין מאמרות מלכים פרים צדיקים כבשים מזלות היכלות לבבות נרות קולות אורות מחנות מטות קצוות צומות שבועות חוטין נימין קוצין שבילין תחומין דורות דור כחות כוחות קרבנות כרובים מלאכים עדים כהנים לוים זוזים זוז דינרים דינר אנשים איש נביאים ראשים גבולים פרצופים תיקונים תקונים תיקוני תקוני זיווגים זווגים חסדים דינים צירופים יחודים מקומות שקלים שקל עמודים עמודי סדרים'.split(' ');
 export const COUNTED = new Map([...COUNTED_F.map(w => [w, 'f']), ['מוצאות', 'f'], ...COUNTED_M.map(w => [w, 'm'])]);
 const SINGULAR_COUNTED = new Set(['שנה', 'יום', 'פעם', 'אמה', 'סאה', 'מנה', 'טפח', 'אלף', 'חדש', 'חודש', 'איש', 'זוז', 'דינר', 'שקל', 'דור', 'מעלה', 'בחינה']);
@@ -624,6 +624,21 @@ export function numeralReading(words, i) {
   const m = /^([^\u05D0-\u05EA]*)([\u05D0-\u05EA\u0591-\u05C7]+["'][\u05D0-\u05EA\u0591-\u05C7]?)(.*)$/s.exec(w);
   if (!m) return plainNumeral(words, i);
   const sk = skeleton(m[2]).replace(/״/g, '"').replace(/׳/g, "'");
+  // 1.0.269: a quote right after a prefix that opens a quotation (וּ״בָרוּךְ) is not gershayim: the letters continue the
+  // word (וָו בֵּיתָרוּךְ was spoken). A numeral's gershayim is followed by the end of the token or punctuation.
+  if (/^[א-תְ-ׇֻ]/.test(m[3]) && /["״”“][א-ת]/.test(m[2].replace(/[֑-ׇ]/g, '')) && /[ְ-ׇֻ]/.test(m[2] + m[3])) return null;   // and the quoted word is vocalised, not a Gemara abbreviation glued to a quote
+  // 1.0.269: יו״ד is the name of the letter yod (תְּמוּנַת יוּ״ד, בְּיוּ״ד נִבְרָא), not "יוד וו דלת"; before מאמרות it is ten
+  // (עֲשָׂרָה מַאֲמָרוֹת – it was read עֶשְׂרִים, the gematria of י+ו+ד)
+  {
+    const yod = /^([ובלמכשהד]{0,2})יו"ד$/.exec(sk);
+    if (yod) {
+      const nxY = (() => { for (let j = i + 1; j < words.length; j++) if (words[j] && !/\s+$/.test(words[j])) return words[j]; return ''; })();
+      const preY = yod[1], preTxt = preY && /[\u05B0-\u05BC]/.test(prefixWithMarks(m[2], preY.length)) ? prefixWithMarks(m[2], preY.length) : null;
+      const withPre = word => (!preY ? word : preTxt && !(preY === 'מ' && word.startsWith('עֲ')) ? preTxt + word : withPrefix(preY, word));   // מֵעֲשָׂרָה
+      if (/^מאמרות/.test(skeleton(nxY)) || (preY.endsWith('מ') && /^כלים$/.test(skeleton(nxY)))) return m[1] + withPre('עֲשָׂרָה') + m[3];   // מִיּוּ״ד כֵּלִים = from the ten kelim
+      return m[1] + withPre('יוּד') + m[3];
+    }
+  }
   const sp = splitNumeral(sk);
   // בי׳ / לי׳ / ובי׳ + a counted noun: ב + 10 (Rashi Hebrew "בי׳ דורות" = בַּעֲשָׂרָה דורות),
   // not the Aramaic truncated word. Without a counted noun, splitNumeral stays null.
@@ -696,10 +711,13 @@ export function numeralReading(words, i) {
 // letters are numbered this way). Not after פרק / סימן / דף / הלכה: in the texts here every such case is a word
 // ("פרק זה", "הלכה לה", "סימן יש", "פרק קמא" = the first chapter), so converting there would do harm.
 function plainNumeral(words, i) {
-  const m = /^([^\u05D0-\u05EA]*)([\u05D0-\u05EA]{1,3})([.,:;)]*)$/.exec(words[i] || '');
+  const m = /^([^\u05D0-\u05EA]*)([\u05D0-\u05EA]{1,3})([.,:;\])]*)$/.exec(words[i]||'');
   if (!m) return null;
   let j = i - 1; while (j >= 0 && /^\s*$/.test(words[j])) j--;
-  if (j < 0 || !/^(ו|ב|וב|ל|מ)?(אגרת|אגרות)$/.test(skeleton(words[j]).replace(/^[([]+/, ''))) return null;
+  const prevPlain = j < 0 ? '' : skeleton(words[j]).replace(/^[([]+|[\])]+$/g, '');
+  // 1.0.269: a folio printed without geresh/gershayim after דף ("[דַּף קכח]") is a number too
+  if (!/^(ו|ב|וב|ל|מ)?(אגרת|אגרות|דף)$/.test(prevPlain)) return null;
+  if (/דף$/.test(prevPlain) && /^(של|זה|זו|זאת|אחד|אחת|חלק|כלים|הזה|הזאת)$/.test(m[2])) return null;   // "דף של נחתומים", "בדף זה": ordinary words, not a folio
   const ls = m[2], n = gematria(ls.length === 1 ? ls + "'" : ls.slice(0, -1) + '"' + ls.slice(-1));
   return n ? m[1] + numberWords(n) + m[3] : null;
 }
@@ -767,6 +785,25 @@ export function insertTaamPauses(t) {
 
 // Audit B: square brackets also contain real lesson wording (IK 15: הטוחן
 // [חטים] ברחיים; LA 8: כף הקלע [לבדו]). Length alone is never evidence.
+// 1.0.269: editorial notes (skipped in speech) – also used to keep "(כו׳) [אפשר צריך להיות: …]" from being read as ketiv/qere
+const EDITORIAL_NOTE = /צריך להיות|נוסח אחר|בכתב יד|ליתא|הגהה/;
+// 1.0.269: Tanya headings and cross references printed without niqqud were read as consonant clusters ("אחר ביאתו
+// מפטרבורג" → ʔχʁ vtv mftʁvʁɡ). Only a paragraph that is exactly such a heading, or the KA reference line, is pointed.
+const EDITORIAL_HEADINGS = new Map([
+  ['אחר ביאתו מפטרבורג', 'אַחַר בִּיאָּתוֹ מִפֶּטֶרְבּוּרְג'],
+  ['עד כאן מצאנו מכתב ידו הקדושה', 'עַד כָּאן מָצָאנוּ מִכְּתַב יָדוֹ הַקְּדוֹשָׁה'],
+  ['ביאור על הנזכר לעיל', 'בֵּיאוּר עַל הַנִּזְכָּר לְעֵיל'],
+  ['לאנשי קהלת וכו׳', 'לְאַנְשֵׁי קְהִלַּת וְכוּלֵּי'],
+  ["לאנשי קהלת וכו'", 'לְאַנְשֵׁי קְהִלַּת וְכוּלֵּי'],
+]);
+function pointEditorialHeadings(text) {
+  const key = text.replace(/\s+/g, ' ').trim();
+  if (EDITORIAL_HEADINGS.has(key)) return text.replace(key, EDITORIAL_HEADINGS.get(key));
+  text = text.replace(/(^|[\s(\[])(?:הגהה\s+)?מאדמו"ר בעל צמח צדק זכרונו לברכה נשמתו עדן(?=:)/g, '$1הַגָּהָה מֵאַדְמוֹ"ר בַּעַל צֶמַח צֶדֶק זִכְרוֹנוֹ לִבְרָכָה נִשְׁמָתוֹ עֵדֶן');
+  return text.replace(/(^|\s)עיין בלקוטי אמרים חלק(?=\s|$)/g, '$1עַיֵּין בְּלִקּוּטֵי אֲמָרִים חֵלֶק')
+    .replace(/(^|\s)פרק(?=\s|$)/g, (m, a, at, all) => (all.includes('עַיֵּין בְּלִקּוּטֵי אֲמָרִים') ? a + 'פֶּרֶק' : m));
+}
+
 function skipEditorialBrackets(text) {
   const bare = s => s.normalize('NFD').replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
   // An unpointed alternative supplies no conflicting reading. Otherwise require
@@ -812,11 +849,14 @@ export function prepareForTTS(html, opt = {}) {
     .replace(/\((?:<(?:i|span)[^>]*>)?\s*(?:Cong\s*:?\s*(?:<\/(?:i|span)>)?\s*:?|:)\s*אָמ[֑-ׇ]*ן\.?\s+י[֑-ׇ]*ה[֑-ׇ]*א[^()]*\)/g, ' ')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&[a-z]+;/g, ' ')
     .replace(/\{[פס]\}/g, ' ')
-    .replace(/\(([^()]*)\)\s*\[([^\]]*)\]/g, '$2') // ketiv (…) followed by qere […]: read the qere
+    .replace(/\(([^()]*)\)\s*\[([^\]]*)\]/g, (m, ketiv, qere) => (EDITORIAL_NOTE.test(qere.replace(/[֑-ׇ]/g, '')) ? m : qere)) // ketiv (…) followed by qere […]; 1.0.269: not an editorial note: read the qere
     // 1.0.124: the Tanakh/Tehillim order is often [qere] (ketiv). Read only the qere when the pair is the same word.
     .replace(/\[([^\]]*)\]\s*\(([^()]*)\)/g, (m, qere, ketiv) => (isKetivOf(qere, ketiv) ? qere : m))
     // 1.0.124: Tanya (and similar) editorial notes in brackets are not the lesson text and are not read.
+    // 1.0.269: also the notes in parentheses (נוסח אחר / בכתב יד), and the gloss label הגהה is dropped (the gloss itself is read) (read unvocalised as "hg-h")
     .replace(/\s*\[[^\[\]]*(?:צריך להיות|נוסח אחר|בכתב יד|ליתא)[^\[\]]*\]/g, ' ')
+    .replace(/\s*\(([^()]*)\)/g, (m, inner) => { const e = /נוסח אחר|בכתב יד|ליתא/.exec(inner.replace(/[֑-ׇ]/g, '')); if (!e) return m; const at = inner.search(/בכתב יד|נוסח אחר|ליתא/); const before = at > 0 ? inner.slice(0, at).replace(/[\s.,;:]+$/, '') : ''; return before && /[֑-ׇ]/.test(before) ? ' ' + before : ' '; })   // a note that follows lesson wording in the same parentheses keeps that wording: "(עַל יְדֵי עֵ֫סֶק הַתּוֹרָ֫ה. בכתב יד ליתא)"
+    .replace(/(^|[\s(\[])הגהה(?=$|[\s:\])])(?![֑-ׇ])/g, '$1')
     .replace(/[^]*/, skipEditorialBrackets)
     .replace(/[^]*/, x => (o.cites ? stripCitations(x) : x))
     .replace(/\u05C6/g, ' ')            // inverted nun (Ps 107, Num 10) – a scribal mark, not read
@@ -835,6 +875,7 @@ export function prepareForTTS(html, opt = {}) {
   // round 6: the Masoretic ירושלִַם (patah + hiriq, the yod unwritten) is spelled out for the voice; then the impossible
   // vowel marks of the editions are repaired or, where no single repair exists, that word is read without niqqud
   t = t.replace(/([\u05D0-\u05EA][\u05BC]?)(?:\u05B7\u05B4|\u05B4\u05B7)ם/g, '$1\u05B7\u05D9\u05B4ם');
+  t = t.replace(/[^]*/, pointEditorialHeadings);
   t = niqqudForTTS(t);
   const words = t.split(/(\s+)/);
   let k = 0; // index among אלהים-form words (for the chol.js list)

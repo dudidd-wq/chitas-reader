@@ -232,8 +232,13 @@ export function scriptPass(text) {
   // it stays as punctuation (or a space) and is never spoken. Letters of another script are announced; any other
   // symbol (currency, math, arrows…) is announced as an unknown character.
   t = t.replace(/[\u2026]/g, '...').replace(/[\u2022\u00B7\u25CF\u25E6]/g, ' ');
+  // 1.0.269: invisible joiners inside Gemara words (מצו‍ת, עו‍נות) are dropped so the word stays whole, and the
+  // Steinsaltz gloss sign '=' ("מכפרים (=מקנחים)", '"ינובב" = עושה…') is a pause, not an unknown character.
+  t = t.replace(/[‌‍⁠﻿]/g, '').replace(/=/g, ', ');
   t = t.replace(/\p{L}[\p{L}\p{M}]*/gu, m => /[\u0590-\u05FF]/.test(m) && !/[^\u0590-\u05FF\uFB1D-\uFB4F]/.test(m) ? m : (notes.push({ kind: 'script', text: m }), ' טקסט בשפה אחרת '));
-  t = t.replace(/[^\p{L}\p{M}\p{N}\p{P}\p{Z}\s\u200e\u200f]/gu, m => { notes.push({ kind: 'unknown', text: m }); return ' תו לא מוכר '; });
+  // 1.0.269: '|' is the speech-only silent-shva mark written by the compiled say text (דְּהַ֫יְ|ינוּ). It is not a
+  // character to announce: announcing it split the word ("דהי תו לא מוכר ינו"). It stays in the word for the G2P (g2p.js NACH).
+  t = t.replace(/[^\p{L}\p{M}\p{N}\p{P}\p{Z}\s\u200e\u200f|]/gu, m => { notes.push({ kind: 'unknown', text: m }); return ' תו לא מוכר '; });
   return { text: t.replace(/ {2,}/g, ' ').trim(), notes };
 }
 

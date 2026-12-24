@@ -127,7 +127,8 @@ export class Speaker {
     this.chunkStarted = 0;
     if (this.i >= this.queue.length) { this.finish(); return; }
     const q = this.queue[this.i];
-    let text = q.text;
+    // 1.0.269: the browser voice does not know the speech-only silent-shva mark '|'; it is not spoken
+    let text = q.text.replace(/\|/g, '');
     if (this.opts.guardNames) {
       try { text = sanitizeSpeech(text).text; }
       catch (e) { this.fail(e.code); return; }

@@ -126,7 +126,7 @@ test('R5 minor guard/storage cleanups do not admit pointed-prefix abbreviations'
 test('R5 B2/M1: complete prose-domain scan leaves zero unambiguous negations unpointed or vowelless', async t => {
   const { scanLessons } = await import('../tools/pro-tts/scan-negation-r5.mjs');
   const { totals, ms } = scanLessons();
-  assert.ok(totals.files >= 2500 && totals.words > 3_900_000 && totals.unpointedNegations > 30_000);
+  assert.ok(totals.files >= 2500 && totals.words > 3_900_000 && totals.unpointedNegations > 25_000 /* 1.0.269: the silent-shva '|' is no longer announced as "תו לא מוכר", whose "לא" was counted (~6,900 in this domain) */);
   assert.ok(totals.byWord['שלא'] >= 2280 && totals.byWord['ואל'] >= 134);
   assert.deepEqual(totals.unpointed, []);
   assert.deepEqual(totals.vowelless, []);

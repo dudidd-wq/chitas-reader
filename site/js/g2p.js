@@ -208,6 +208,8 @@ export function accentStressMap(text) {
 // ---------------- vocal shva and qamatz katan (marks added before the letter rules) ----------------
 const NO_SHVA_NA = new Set(['שתים', 'שתי', 'שתיים', 'בשתי', 'ושתי', 'ושתים', 'לשתי', 'משתי']);  // shtayim: the shva is quiescent by tradition
 const skel = L => L.map(l => l.ch).join('');
+// 1.0.269: the doubled yod at the start of the word, possibly after the prefixes ו ש כ (וְיְיַבֵּם, שֶׁיְּיַבֵּם)
+const yyPrefix = (L, i) => i === 0 || (i <= 2 && L.slice(0, i).every(l => /[ושכ]/.test(l.ch)));
 const BASE = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
 // Audit B: exact pointed verbs, not a long-vowel heuristic. קדמה / חטא and
 // possessives עירך / ימינך close the preceding syllable. No qamatz inference.
@@ -227,6 +229,13 @@ export function markShvaNa(L, opt = {}) {
   for (let i = 0; i < n; i++) {
     if (!isShva(i) || L[i].ch === 'ו') continue;            // vav + shva is read "ve" by the vav rules
     if (L[i].all.includes(NACH)) continue;                    // 1.0.112: speech-only mark – this shva is quiescent (Aramaic)
+    // 1.0.269: the first of a doubled yod (יְי) without dagesh is a mater lectionis + quiescent shva (אוֹרַיְיתָא oraita,
+    // עִנְיְינֵי inyenei, לְגַרְמַיְיהוּ legarmaihu) – also where the compiled '|' is missing (דְּ״אוֹרַיְיתָא). A dagesh in that
+    // yod marks the piel (לְקַיְּים lekayem), whose shva stays vocal.
+    //    ...but only inside the word: a word-initial יְי (also after prefixes) is the imperfect prefix יְ + consonantal
+    //    yod, whose shva is vocal (יְיַבֵּם yeyabem, יְיַשֵּׁר yeyasher, שֶׁיְּיַבֵּם).
+    if (L[i].ch === 'י' && L[i + 1] && L[i + 1].ch === 'י' && !yyPrefix(L, i)
+      && (!L[i].diac.includes(DAGESH) || /^(ו|ד|ב|כ|ל|מ|ש)?קיימא/.test(skel(L)))) continue;   // קַיְּימָא (לָן): Aramaic, kayma
     const last = i === n - 1 || (i === n - 2 && isShva(n - 1));
     if (last) continue;                                       // final ךְ / תְּ / -שְׁתְּ: quiescent
     let na = false;
