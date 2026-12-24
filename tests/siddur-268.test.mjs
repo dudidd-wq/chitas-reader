@@ -1,4 +1,4 @@
-// 1.0.268: Siddur fixes verified against Sefer HaMinhagim – Minhagei Chabad (Kehot 5726, HebrewBooks 30479),
+// 1.0.269: Siddur fixes verified against Sefer HaMinhagim – Minhagei Chabad (Kehot 5726, HebrewBooks 30479),
 // with the printed Siddur Tehillat Hashem (Kehot 5744, HebrewBooks 16091) and Raskin (Kehot 5764, HebrewBooks 30450),
 // and Dudi's rulings: Tefillat HaDerech "וְתִתְּנֵנִי", El Erech Apayim only when Tachanun is said, Half Hallel blessings.
 import test from 'node:test';
@@ -256,6 +256,6 @@ test('F16: Half Hallel – the individual blesses quietly, finishes before the C
   assert.match(d.b[50][2], /ברכת הסיום/);
 });
 
-test('version 1.0.268', () => {
-  assert.match(fs.readFileSync(new URL('sw.js', SITE), 'utf8'), /const VERSION = '1\.0\.268'/);
+test('version 1.0.269', () => {
+  assert.match(fs.readFileSync(new URL('sw.js', SITE), 'utf8'), /const VERSION = '1\.0\.269'/);
 });
