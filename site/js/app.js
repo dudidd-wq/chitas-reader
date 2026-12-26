@@ -887,6 +887,13 @@ function saidWrongHint() {
 function saidWrongButtons() {
   return `<div class="said-wrong-row" id="said-wrong-row"><button type="button" class="btn" id="sh-said" aria-pressed="${prefs.ttsLiveHighlight ? 'true' : 'false'}">הדגשת המוקרא כעת</button><button type="button" class="btn" id="sh-wrong">לא נשמע נכון</button><button type="button" class="btn ghost" id="sh-wrong-list">דיווחים שמורים</button><div id="wrong-view" hidden></div></div>`;
 }
+function sanitizeFullScreen(v) { return ['off', 'manual', 'auto'].includes(v) ? v : 'auto'; }
+function sanitizeFullScreenSize(v) { return ['large', 'xlarge', 'xxlarge'].includes(v) ? v : 'xlarge'; }
+function fullScreenFields() {
+  const carBridge = typeof window !== 'undefined' && window.ChitasAutoDisplay;
+  const carHtml = carBridge ? `<fieldset class="speak-size-set" id="car-text-set"><legend>טקסט גדול במסך הרכב (Android Auto)</legend>${radio('carLiveText', carBridge.isCarLiveTextEnabled() ? 'on' : 'off', [['on', 'פעיל'], ['off', 'כבוי']])}<small>מציג על מסך הרכב בזמן ההקראה תמונת טקסט עברית גדולה וכותרת חיה של הקטע הנוכחי.</small></fieldset>` : '';
+  return `<fieldset class="speak-size-set" id="fs-mode-set"><legend>מסך מלא בהקראה</legend>${radio('ttsFullScreen', sanitizeFullScreen(prefs.ttsFullScreen), [['off', 'כבוי'], ['manual', 'כפתור ידני'], ['auto', 'אוטומטי בהקראה']])}<small>מציג את הפסוק או הקטע שמוקרא כעת על כל המסך בפונט ענק (בכל שיעור — תניא, חומש, תהילים, רמב״ם ועוד).</small></fieldset><fieldset class="speak-size-set" id="fs-size-set"><legend>גודל פונט במסך מלא</legend>${radio('ttsFullScreenSize', sanitizeFullScreenSize(prefs.ttsFullScreenSize), [['large', 'גדול'], ['xlarge', 'ענק'], ['xxlarge', 'ענק מאוד']])}</fieldset>${carHtml}`;
+}
 function speakSizeField() {
   return `<fieldset class="speak-size-set" id="speak-size-set"><legend>הגדלת הטקסט המוקרא</legend>${radio('ttsSpeakSize', sanitizeSpeakSize(prefs.ttsSpeakSize), [['off', 'ללא'], ['mid', 'בינוני'], ['large', 'גדול']])}<small>הקטע שמוקרא עכשיו גדל במסך (כשההדגשה דלוקה). בפירוש ארוך, כמו רש״י, מסומנות כשתי שורות בערך בכל פעם, לפי דיבור המתחיל והמשפטים.</small></fieldset>`;
 }
@@ -895,6 +902,7 @@ function ttsForm() {
   return `
   ${head}
   ${speakSizeField()}
+  ${fullScreenFields()}
   <h3 class="set-sub" id="tts-voice-h">קול</h3>
   ${qvForm()}
   ${proVisible() ? '<div id="pro-slot"></div>' : ''}
@@ -1649,6 +1657,7 @@ async function openReader(unit, iso, sid = null, lib = null) {
       <button class="btn" id="t-play" aria-label="הפעל">${ICON.play}</button>
       <button class="btn ghost" id="t-fwd" aria-label="קטע הבא">${ICON.rew}</button>
       <button class="btn ghost" id="t-stop" aria-label="עצור">${ICON.stop}</button>
+      <button class="btn ghost" id="t-fs" aria-label="מסך מלא להקראה" title="מסך מלא להקראה">⛶</button>
       <button class="btn ghost" id="t-set" aria-label="הגדרות הקראה" aria-haspopup="dialog">${ICON.gear}</button>
       <label class="sr" for="t-rate">מהירות</label>
       <select id="t-rate" title="מהירות ההקראה">${TTS_RATES.map(r => `<option value="${r}" ${Math.abs(r - prefs.ttsRate) < 0.01 ? 'selected' : ''}>×${r}</option>`).join('')}</select>
@@ -1660,6 +1669,28 @@ async function openReader(unit, iso, sid = null, lib = null) {
   </div>
   <div class="thin-progress" aria-hidden="true"><i id="tbar"></i></div>
   <div class="pflash" id="pflash" aria-hidden="true"></div>
+  <div class="tts-fs" id="tts-fs" hidden role="dialog" aria-modal="true" aria-label="הקראה במסך מלא" data-fs-size="xlarge">
+    <div class="tts-fs-top">
+      <div class="tts-fs-meta">
+        <span class="tts-fs-title" id="tts-fs-title"></span>
+        <span class="tts-fs-pos" id="tts-fs-pos"></span>
+      </div>
+      <div class="tts-fs-top-act">
+        <button type="button" class="btn ghost" id="tts-fs-dec" aria-label="הקטן פונט">א−</button>
+        <button type="button" class="btn ghost" id="tts-fs-inc" aria-label="הגדל פונט">א+</button>
+        <button type="button" class="btn ghost" id="tts-fs-close" aria-label="סגור מסך מלא">סגור</button>
+      </div>
+    </div>
+    <div class="tts-fs-stage" id="tts-fs-stage">
+      <div class="tts-fs-text" id="tts-fs-text" dir="rtl" aria-live="polite"></div>
+    </div>
+    <div class="tts-fs-bot">
+      <button type="button" class="btn ghost" id="tts-fs-back" aria-label="קטע קודם">${ICON.fwd}</button>
+      <button type="button" class="btn tts-fs-play" id="tts-fs-play" aria-label="השהה">${ICON.pause}</button>
+      <button type="button" class="btn ghost" id="tts-fs-fwd" aria-label="קטע הבא">${ICON.rew}</button>
+      <button type="button" class="btn ghost" id="tts-fs-set" aria-label="הגדרות הקראה">${ICON.gear}</button>
+    </div>
+  </div>
   <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-title"></div>`;
   bindReaderUi();
   try {
@@ -2156,6 +2187,51 @@ function setPage(n, save = true) {
 }
 // Keep the part of the segment being spoken (frac = share of the segment already read) inside the visible text area,
 // i.e. between the top bar and the player bar – also for long segments that run over several pages.
+function syncFullScreenUi() {
+  const mode = sanitizeFullScreen(prefs.ttsFullScreen);
+  const sz = sanitizeFullScreenSize(prefs.ttsFullScreenSize);
+  const btn = $('#t-fs');
+  if (btn) btn.hidden = mode === 'off';
+  const ov = $('#tts-fs');
+  if (ov) {
+    ov.dataset.fsSize = sz;
+    if (mode === 'off') ov.hidden = true;
+  }
+}
+function setFullScreenOpen(open, manual = false) {
+  const ov = $('#tts-fs');
+  if (!ov) return;
+  if (open && sanitizeFullScreen(prefs.ttsFullScreen) === 'off') { ov.hidden = true; return; }
+  ov.hidden = !open;
+  if (manual && !open) R.fsDismissed = true;
+  if (open) { R.fsDismissed = false; updateFullScreenContent(); }
+}
+function stepFullScreenSize(dir) {
+  const order = ['large', 'xlarge', 'xxlarge'];
+  const cur = order.indexOf(sanitizeFullScreenSize(prefs.ttsFullScreenSize));
+  const next = order[Math.max(0, Math.min(order.length - 1, cur + dir))];
+  setPref('ttsFullScreenSize', next);
+  syncFullScreenUi();
+}
+function updateFullScreenContent(el, chunk) {
+  const ov = $('#tts-fs');
+  if (!ov) return;
+  const target = (chunk && chunk.isConnected) ? chunk : (el || R.segs?.find(x => x.classList.contains('speaking')));
+  const txt = (target?.textContent || '').replace(/\s+/g, ' ').trim();
+  const tEl = $('#tts-fs-text');
+  if (tEl && txt) {
+    tEl.textContent = txt;
+    const stg = $('#tts-fs-stage');
+    if (stg) stg.scrollTop = 0;
+  }
+  const titleEl = $('#tts-fs-title');
+  if (titleEl) titleEl.textContent = R.doc?.title || $('#rtitle')?.textContent || '';
+  const posEl = $('#tts-fs-pos');
+  if (posEl && R.segs?.length) {
+    const idx = el ? R.segs.indexOf(el) : R.segs.findIndex(x => x.classList.contains('speaking'));
+    posEl.textContent = idx >= 0 ? `קטע ${idx + 1} מתוך ${R.segs.length}` : '';
+  }
+}
 function syncSpeakSize() {
   const r = $('#reader');
   if (r) r.dataset.speakSize = sanitizeSpeakSize(prefs.ttsSpeakSize);
@@ -2392,6 +2468,15 @@ function bindReaderUi() {
   $('#t-play').onclick = () => ttsToggle();
   $('#t-stop').onclick = () => { ++ttsRequest; R.speaker?.stop(); R.speaker = null; R.proBroken = false; R.proRetries = 0; };
   $('#t-set').onclick = () => openSheet('tts');
+  $('#t-fs').onclick = () => setFullScreenOpen(true, true);
+  $('#tts-fs-close').onclick = () => setFullScreenOpen(false, true);
+  $('#tts-fs-dec').onclick = () => stepFullScreenSize(-1);
+  $('#tts-fs-inc').onclick = () => stepFullScreenSize(1);
+  $('#tts-fs-play').onclick = () => ttsToggle();
+  $('#tts-fs-back').onclick = () => R.speaker?.skip(-1);
+  $('#tts-fs-fwd').onclick = () => R.speaker?.skip(1);
+  $('#tts-fs-set').onclick = () => { setFullScreenOpen(false, false); openSheet('tts'); };
+  syncFullScreenUi();
   $('#t-back').onclick = () => R.speaker?.skip(-1);
   $('#t-fwd').onclick = () => R.speaker?.skip(1);
   $('#t-rate').onchange = e => { setPref('ttsRate', snapRate(Number(e.target.value))); R.speaker?.setRate(prefs.ttsRate); };
@@ -2471,7 +2556,9 @@ function openSheet(kind, note = '') {
     else if (['size', 'lineHeight', 'layout', 'spread', 'readingBold', 'design', 'designFont'].includes(name)) { const a = anchor(); layout(); restore(a); }
     else if (name === 'wakeLock') requestWake();
     else if (name === 'ttsSpeakSize') { syncSpeakSize(); const ch = document.querySelector('.hl-now'); if (ch && prefs.layout === 'pages' && sanitizeSpeakSize(prefs.ttsSpeakSize) !== 'off' && $('#vp') && $('#rc')) layout(); if (ch) requestAnimationFrame(() => followSpeech(ch.closest('.seg') || ch, 0, ch)); }
-    else if (name.startsWith('tts') && !['ttsRate', 'ttsPitch', 'ttsSleep', 'ttsLiveHighlight', 'ttsSpeakSize'].includes(name)) {
+    else if (name === 'ttsFullScreen' || name === 'ttsFullScreenSize') { syncFullScreenUi(); if (name === 'ttsFullScreen' && sanitizeFullScreen(prefs.ttsFullScreen) === 'auto' && R.speaker?.state === 'playing') setFullScreenOpen(true, false); }
+    else if (name === 'carLiveText') { try { window.ChitasAutoDisplay?.setCarLiveTextEnabled(sh.querySelector('input[name="carLiveText"]:checked')?.value === 'on'); } catch {} }
+    else if (name.startsWith('tts') && !['ttsRate', 'ttsPitch', 'ttsSleep', 'ttsLiveHighlight', 'ttsSpeakSize', 'ttsFullScreen', 'ttsFullScreenSize'].includes(name)) {
       // The active pro speaker handles havara directly. These other controls belong to the quality or device voice.
       if (localProSpeaker() && ['ttsHavara', 'ttsGender', 'ttsModel', 'ttsVoice', 'ttsStress'].includes(name)) return;
       restartReaderVoice(true);
@@ -2781,6 +2868,7 @@ async function startReaderSpeech(resume, request) {
         followSpeech(el, frac, chunk);
       };
       go();
+      updateFullScreenContent(el, chunk);
       if (chunk && sanitizeSpeakSize(prefs.ttsSpeakSize) !== 'off') requestAnimationFrame(go);
       saveSay();
     },
