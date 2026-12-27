@@ -204,6 +204,7 @@ export async function runPhonikud(sentences, { threads = 4, timeoutMs = 120000, 
 
 // ---------------- self-test (§4.2) ----------------
 export const SELFTEST_KEY = 'pro-selftest';
+let selfTesting = false;
 export function selfTestResult() { try { return JSON.parse(localStorage.getItem(SELFTEST_KEY) || 'null'); } catch { return null; } }
 const TEST_SHORT = 'לֹא תַעֲשֶׂה לְךָ פֶסֶל וְכָל תְּמוּנָה.';
 const TEST_LONG = 'וְהָאָרֶץ הָיְתָה תֹהוּ וָבֹהוּ, וְחֹשֶׁךְ עַל פְּנֵי תְהוֹם, וְרוּחַ אֱלֹהִים מְרַחֶפֶת עַל פְּנֵי הַמָּיִם. וַיֹּאמֶר אֱלֹהִים יְהִי אוֹר, וַיְהִי אוֹר.';
@@ -216,7 +217,8 @@ export async function runSelfTest(onStep = () => {}) {
   const cands = coi ? [...new Set([2, Math.min(4, hc)])] : [1];
   const res = { ts: Date.now(), coi, pack: PACK_VERSION, bitness: await proBitness(), tried: [] };
   if (res.bitness === 32) { res.ok = false; res.reason = '32bit'; try { localStorage.setItem(SELFTEST_KEY, JSON.stringify(res)); } catch { /* blocked */ } return res; }
-  try { return await selfTestRuns(res, cands, onStep); } finally { if (!stageOwner) { sentinelClear(); terminateBlue('released'); } }
+  selfTesting = true;
+  try { return await selfTestRuns(res, cands, onStep); } finally { selfTesting = false; if (!stageOwner) { sentinelClear(); terminateBlue('released'); } }
 }
 async function selfTestRuns(res, cands, onStep) {
   for (const th of cands) {
@@ -992,5 +994,5 @@ if (typeof addEventListener === 'function') addEventListener('pagehide', () => {
 // reading gives its BlueV3 memory or Phonikud worker back
 if (typeof document === 'object') document.addEventListener?.('visibilitychange', () => {
   try { const s = JSON.parse(localStorage.getItem(SENTINEL_KEY) || 'null'); if (s) sentinelWrite(s.stage); } catch { /* storage blocked */ }
-  if (document.visibilityState === 'hidden') { abortPhonikud(); if (stageOwner?.state !== 'playing' && !phLock) terminateBlue('released'); }
+  if (document.visibilityState === 'hidden') { abortPhonikud(); if (stageOwner?.state !== 'playing' && !phLock && !selfTesting) terminateBlue('released'); }
 });
