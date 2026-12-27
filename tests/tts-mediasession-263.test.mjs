@@ -148,5 +148,5 @@ test('segments without headings keep the lesson title and album', () => {
 });
 
 test('service worker is 1.0.263+', () => {
-  assert.match(fs.readFileSync(new URL('../site/sw.js', import.meta.url), 'utf8'), /VERSION = '1\.0\.26[3-9]'/);
+  assert.match(fs.readFileSync(new URL('../site/sw.js', import.meta.url), 'utf8'), /VERSION = '1\.0\.(?:26[3-9]|2[7-9]\d|[3-9]\d\d)'/);
 });
