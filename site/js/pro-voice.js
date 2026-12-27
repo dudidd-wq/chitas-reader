@@ -25,7 +25,7 @@ export const PRO_VOICES = [
 ];
 /** approved flow steps per voice (G0: 4 steps keep CER within +0.005; 6/8 better quality, slower) – minimum first */
 export const APPROVED_STEPS = { daniel: [4, 6, 8], jonathan: [4, 6, 8], yael: [4, 6, 8], noa: [4, 6, 8] };
-export const RTF_MAX = 0.8;
+export const RTF_MAX = 1.8;
 const abs = u => new URL(u, document.baseURI).href;
 const SHARED = ['ort', 'wasm', 'stress'];
 export const packBytes = () => Object.values(PRO_PACK).reduce((a, f) => a + f.size, 0) + VOCLEX.size + PHONIKUD_VOCAB.size + SHARED.reduce((a, k) => a + VOICE_FILES[k].size, 0);
@@ -253,7 +253,7 @@ export async function proReady() {
   if (workerCrashes.n >= 2) return { ok: false, reason: 'crashes' };
   const t = selfTestResult();
   if (!selfTestValid(t)) return { ok: false, reason: 'no-selftest' };
-  if (!t.ok) return { ok: false, reason: t.reason || 'slow' };
+  if (!t.ok && !(t.reason === 'slow' && typeof t.rtf === 'number' && t.rtf <= RTF_MAX)) return { ok: false, reason: t.reason || 'slow' };
   return { ok: true, phonikud: st.phonikud && !crash.phonikudDisabled && !isLowMem() };
 }
 

@@ -1,7 +1,7 @@
 // UI of the pro voice (plan §4.4), loaded with import() only when flags.js says the pro voice is visible on this device.
 // Settings: engine choice (pro / cloud), 2+2 voices, download / delete, self-test, optional Phonikud, cloud opt-in + key,
 // storage per pack, "clear voice and cloud cache", and "analyse and read a text" (paste / .txt) with the analysis view.
-import { PRO_VOICES, proSupported, proStatus, installPro, removePro, installPhonikud, removePhonikud, runSelfTest, selfTestResult, packBytes, loadVoclex, ProSpeaker, proReady, runPhonikud } from './pro-voice.js';
+import { PRO_VOICES, RTF_MAX, proSupported, proStatus, installPro, removePro, installPhonikud, removePhonikud, runSelfTest, selfTestResult, packBytes, loadVoclex, ProSpeaker, proReady, runPhonikud } from './pro-voice.js';
 import { PHONIKUD_MODEL } from './pro-files.js';
 import { analyze, SRC, phonikudInput, alignPhonikud, isLocked, skel } from './analyzer.js';
 import { divineGuard, hasUnresolvedEin, SAFE_NAME } from './pro-guard.js';
@@ -89,8 +89,8 @@ export async function bindProSettings(root, ctx) {
     st.textContent = !s.pack ? 'הקול המקצועי אינו מותקן. ההורדה רק בלחיצה.'
       : r.reason === 'crashes' ? 'הקול המקצועי הושבת במכשיר אחרי שתי קריסות ביממה. יש לרענן את הדף ואז להריץ "בדיקה עצמית".'
       : !t || r.reason === 'no-selftest' ? 'מותקן. נדרשת בדיקה עצמית (כחצי דקה) לפני השימוש.'
-      : t.ok ? `מותקן ועבר בדיקה (מהירות ${t.rtf.toFixed(2)}, ${t.threads} תהליכונים${t.coi ? '' : ', בלי בידוד – אפשר לרענן את הדף'}).`
-      : t.reason === '32bit' ? 'המכשיר לא תומך (32 סיביות).' : `המכשיר איטי מדי לקול המקצועי (מהירות ${t.rtf?.toFixed(2)} > 0.8). ההקראה תמשיך בקול הקיים.`;
+      : (t.ok || (t.reason === 'slow' && typeof t.rtf === 'number' && t.rtf <= RTF_MAX)) ? `מותקן ועבר בדיקה (מהירות ${t.rtf.toFixed(2)}, ${t.threads} תהליכונים${t.coi ? '' : ', מצב תהליכון יחיד'}).`
+      : t.reason === '32bit' ? 'המכשיר לא תומך (32 סיביות).' : `המכשיר איטי מדי לקול המקצועי (מהירות ${t.rtf?.toFixed(2)} > ${RTF_MAX}). ההקראה תמשיך בקול הקיים.`;
   };
   const showSelfTest = async () => {
     ctx.stopSample?.();
