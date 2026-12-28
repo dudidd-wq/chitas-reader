@@ -2,6 +2,7 @@
 // Threads only when this worker is cross-origin isolated (COI from the service worker, §8.2) and SharedArrayBuffer
 // exists; otherwise 1 thread and a report (never a crash). Messages in:
 //   {type:'init', threads, voices:[names]} · {type:'synth', id, text, accents, havara, voice, steps, final, cont, speed, seed}
+//   (1.0.272 optional: cont ∈ ',' | '?' | '!' (else ','), register -> textToIPA options; absent = as before)
 //   {type:'ipa', id, text, accents, havara} (analysis view) · {type:'release'}
 // Messages out: {type:'ready', ms, threads, coi} · {type:'audio', id, audio, sampleRate, ipa, ms, suspect, unknown}
 //   {type:'ipa', id, ipa, trace, guarded} · {type:'error', id?, code, message}  (audio also carries guarded: Names replaced)
@@ -9,7 +10,7 @@ import { createBlue, SR, seedOf } from './blue-core.js';
 import { textToIPA } from './g2p.js';
 import { PRO_PACK } from './pro-files.js';
 import { VOICE_FILES } from './voice-files.js';
-import { runtimeCheck } from './pro-checks.js';
+import { synthCheck, contMark } from './pro-checks.js';
 import { guardSpeech, assertSafeIPA } from './pro-guard.js';
 
 const CACHE = 'voice-pro-v1', base = new URL('../', self.location.href);
@@ -41,7 +42,7 @@ async function voice(name) {
 // Divine-Name guard (§4.1.7 C) before G2P: a Name that reached the worker written is read as הַשֵּׁם, never as written.
 // Inline stress tags (accents.primary) belong to the unguarded text: they are dropped when the guard changed it.
 function guarded(m) { return { ...m, ...guardSpeech(m.text, m.accents) }; }
-const ipaOf = (m, trace) => textToIPA(m.text, { data: stress || {}, accents: m.accents || null, havara: m.havara || 'israeli', trace });
+const ipaOf = (m, trace) => textToIPA(m.text, { data: stress || {}, accents: m.accents || null, havara: m.havara || 'israeli', trace, ...(m.register !== undefined ? { register: m.register } : {}) });
 self.onmessage = async ({ data: m }) => {
   if (m.type === 'init') {
     try { loading ??= init(m); self.postMessage({ type: 'ready', ...(await loading) }); }
@@ -64,16 +65,17 @@ self.onmessage = async ({ data: m }) => {
       const g = guarded(m), t = performance.now(), trace = [], ipa = ipaOf(g, trace), v = await voice(m.voice);
       // the IPA and geresh checks (§4.1.7 C): never voice a written Tetragrammaton or output a geresh letter as a bare consonant
       assertSafeIPA(ipa, trace);
-      const o = { voice: v, steps: m.steps || 4, final: m.final !== false, cont: m.final === false ? (m.cont || ',') : '', speed: m.speed || 1 };
+      const o = { voice: v, steps: m.steps || 4, final: m.final !== false, cont: m.final === false ? contMark(m.cont, ipa) : '', speed: m.speed || 1 };
       const baseSeed = m.seed ?? seedOf(JSON.stringify(ipa));
-      let r = await blue.synth(ipa, { ...o, seed: m.seed }), chk = runtimeCheck(r.audio, SR, ipa, o.speed);
-      // coarse runtime check (§4.2): internal silence / extreme length -> retry with distinct seeds in the SAME pro voice
+      let r = await blue.synth(ipa, { ...o, seed: m.seed }), chk = synthCheck(r, SR, ipa, o.speed);
+      // coarse runtime check (§4.2): internal silence / extreme length / silent or invalid audio / dropped IPA symbols ->
+      // retry with distinct seeds in the SAME pro voice (assertSafeIPA above already passed for this IPA)
       for (const delta of [7919, 104729]) {
         if (chk.ok) break;
         r = await blue.synth(ipa, { ...o, seed: (baseSeed + delta) >>> 0 });
-        chk = runtimeCheck(r.audio, SR, ipa, o.speed);
+        chk = synthCheck(r, SR, ipa, o.speed);
       }
-      const suspect = !chk.ok ? chk.reason : (r.dropped?.length ? 'unknown-ipa' : false);
+      const suspect = !chk.ok ? chk.reason : false;
       self.postMessage({ type: 'audio', id: m.id, audio: r.audio, sampleRate: SR, ipa, ms: Math.round(performance.now() - t), suspect, unknown: r.unknown || [], dropped: r.dropped || [], guarded: g.guarded || 0 }, [r.audio.buffer]);
     } catch (e) { self.postMessage({ type: 'error', id: m.id, code: e.code || 'synth-failed', message: String(e?.message || e) }); }
   }

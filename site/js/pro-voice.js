@@ -5,6 +5,7 @@ import { PiperSpeaker, floatToWavBlob, synthWithPiper, timbreFor, voiceStatus } 
 import { PRO_PACK, VOCLEX, PHONIKUD_VOCAB, PHONIKUD_MODEL } from './pro-files.js';
 import { VOICE_FILES } from './voice-files.js';
 import { analyze, splitChunk, estSec, CUT_KINDS, phonikudInput, alignPhonikud, needsPhonikud, carryPrimary, skel } from './analyzer.js';
+import * as AN from './analyzer.js';
 import { chunkForPhonikud } from './phonikud-core.js';
 import { hasUnresolvedEin } from './pro-guard.js';
 import { Sha256 } from './pro-sha256.js';
@@ -299,11 +300,118 @@ export function repointPiece(text, words, from) {
   return { text: out, next: k };
 }
 
-/** 1.0.261: every BlueV3 chunk carries ~0.1-0.2 s of leading silence and ~0.06-0.45 s of trailing silence. Played one
- *  chunk after another, that silence (plus the hand-off) was heard as a hiccup at every chunk boundary, also in the
- *  middle of a sentence split by the opening planner. Trim the edges to a short margin (8 ms in, 20 ms out – soft
- *  onsets and releases kept) before the chunk is played; the intended pauses stay in the appended gap (q.gap). */
-export function trimSilence(audio, sampleRate, { lead = 0.008, tail = 0.02, rel = 0.02, floor = 0.003 } = {}) {
+// ---------------- 1.0.272 (Track C): continuous gapless flow ----------------
+/** pause hierarchy fallback, identical to analyzer.js PAUSE_MS (Track B contract v1); used only while
+ *  analyzer.pauseMsFor does not exist */
+export const PAUSE_MS_FALLBACK = Object.freeze({
+  tech: 30, weak: 90, aside: 120, comma: 150, dash: 190, colonQuote: 200, colon: 225, etnachta: 240,
+  semicolon: 270, ellipsis: 330, exclamation: 370, period: 380, question: 410, verse: 460, paragraph: 650, heading: 750 });
+const BRK_OF_FALLBACK = { tech: 0, weak: 1, aside: 2, comma: 2, dash: 2, colonQuote: 3, colon: 3, etnachta: 3, semicolon: 3, ellipsis: 3, exclamation: 4, period: 4, question: 4, verse: 4, paragraph: 5, heading: 6 };
+export function pauseMs(b, { rate = 1, scale = 1 } = {}) {
+  if (typeof AN.pauseMsFor === 'function') return AN.pauseMsFor(b, { rate, scale });
+  const base = PAUSE_MS_FALLBACK[b?.endPunct] ?? (b?.brk >= 4 ? PAUSE_MS_FALLBACK.period : PAUSE_MS_FALLBACK.tech);
+  if (!(scale > 0)) return 0;
+  const r = Math.max(0.25, Number(rate) || 1), t = base * scale / Math.pow(r, 0.6);
+  return (b?.brk ?? BRK_OF_FALLBACK[b?.endPunct] ?? 0) >= 4 ? Math.max(t, 0.6 * base * scale) : t;
+}
+/** lead quiet assumed at the head of the next chunk (trimEdges' default lead margin) */
+export const LEAD_ASSUMED = 0.012;
+const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
+/** the silence of one join: target pause = kept tail quiet + pad + kept lead quiet (all ms). An overlap (crossfade inside
+ *  verified silence) only with overlapOk, when the kept quiet alone is longer than the target. */
+export function planJoin({ targetMs, tailQuietMs, leadQuietMs, overlapOk = false, maxOverlapMs = 6 } = {}) {
+  const T = Math.max(0, fin(targetMs)), tq = Math.max(0, fin(tailQuietMs)), lq = Math.max(0, fin(leadQuietMs));
+  const padMs = Math.max(0, T - tq - lq);
+  const overlapMs = overlapOk && T < tq + lq ? Math.min(Math.max(0, fin(maxOverlapMs)), tq + lq - T) : 0;
+  return { padMs, overlapMs, expectedSilenceMs: tq + lq + padMs - overlapMs };
+}
+/** start time of the next scheduled chunk on the audio clock: exactly nextAt when it is still ahead by minLead, else
+ *  now + minLead (late; never earlier than nextAt). */
+export function nextStartAt(nextAt, now, { minLead = 0.005 } = {}) {
+  if (nextAt == null) return now;
+  return nextAt >= now + minLead ? nextAt : now + minLead;
+}
+/** split point (index of the first word of half B) for a suspect chunk: near the middle, only where AN.boundaryOK allows
+ *  a cut (never inside a negation, a Divine Name or a construct), preferring the strongest boundary within ±2 words.
+ *  -1: no legal split. */
+export function safeSplitIndex(words) {
+  const ws = (words || []).filter(Boolean), n = ws.length; if (n < 2) return -1;
+  const ok = h => { try { return typeof AN.boundaryOK !== 'function' || AN.boundaryOK(ws, h - 1); } catch { return false; } };
+  const brkAt = h => {
+    if (typeof AN.boundaryOf === 'function') { try { const b = AN.boundaryOf(ws.slice(0, h).join(' '), ws.slice(h).join(' ')); if (Number.isFinite(b?.brk)) return b.brk; } catch { /* contract not met: punctuation below */ } }
+    const w = ws[h - 1]; return /[.!?׃]["״”')\]]*$/.test(w) ? 4 : /[;:]$/.test(w) ? 3 : /[,—–-]$/.test(w) ? 2 : 0;
+  };
+  const mid = Math.floor(n / 2); let best = -1, bestBrk = -1, bestD = Infinity;
+  for (let h = Math.max(1, mid - 2); h <= Math.min(n - 1, mid + 2); h++) {
+    if (!ok(h)) continue;
+    const b = brkAt(h), d = Math.abs(h - mid);
+    if (b > bestBrk || (b === bestBrk && d < bestD)) { best = h; bestBrk = b; bestD = d; }
+  }
+  if (best > 0) return best;
+  for (let d = 3; d < n; d++) for (const h of [mid - d, mid + d]) if (h >= 1 && h <= n - 1 && ok(h)) return h;
+  return -1;
+}
+const pctl = (arr, p) => { if (!arr.length) return 0; const s = Float64Array.from(arr).sort(); return s[Math.min(s.length - 1, Math.max(0, Math.floor(p * (s.length - 1))))]; };
+/** Edge analysis of one rendered chunk (linear in time): 5 ms frames, 2.5 ms hop, RMS (DC removed) and first-difference
+ *  RMS (fricative noise). Per-edge noise floor = 15th percentile of the outer 120 ms when a stable quiet run exists.
+ *  Speech core: 2 frames above hi; scanned outward until >= 25 ms below lo and below the dRms floor, keeping a weak
+ *  continuous segment / burst up to 45 ms from the core and fricative noise (dRms > 2.5·dNoise) up to 120 ms.
+ *  Returns sample positions; an edge reached by speech, or a low-confidence analysis, is not to be cut. */
+export function analyzeEdges(audio, sr, { floor = 0.003 } = {}) {
+  const n = audio?.length || 0, none = { activeStart: 0, activeEnd: n, noise: 0, confidence: 0, leadOk: false, tailOk: false };
+  if (!n || !(sr > 0)) return none;
+  const S1 = new Float64Array(n + 1), S2 = new Float64Array(n + 1), D2 = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    const v = audio[i]; if (!Number.isFinite(v)) return { ...none, invalid: true };
+    const d = i ? v - audio[i - 1] : 0; S1[i + 1] = S1[i] + v; S2[i + 1] = S2[i] + v * v; D2[i + 1] = D2[i] + d * d;
+  }
+  const mu = S1[n] / n, fl = Math.max(1, Math.round(sr * 0.005)), hop = Math.max(1, Math.round(sr * 0.0025));
+  const F = n <= fl ? 1 : Math.floor((n - fl) / hop) + 1, rms = new Float64Array(F), drms = new Float64Array(F);
+  for (let f = 0; f < F; f++) {
+    const a = f * hop, b = Math.min(n, a + fl), L = b - a, s1 = S1[b] - S1[a];
+    rms[f] = Math.sqrt(Math.max(0, (S2[b] - S2[a] - 2 * mu * s1 + L * mu * mu) / L));
+    drms[f] = Math.sqrt(Math.max(0, (D2[b] - D2[a]) / L));
+  }
+  const W = Math.max(1, Math.min(F, Math.round(0.12 * sr / hop))), runMin = Math.max(1, Math.round(0.025 * sr / hop));
+  const p95 = pctl(Array.from(rms), 0.95);
+  // a quiet run is quiet relative to the chunk (<= -20 dB re P95): speech filling the outer 120 ms is not a noise floor
+  const edgeNoise = (f0, f1) => {
+    const r = Array.from(rms.subarray(f0, f1)), d = Array.from(drms.subarray(f0, f1)), nz = pctl(r, 0.15), dz = pctl(d, 0.15);
+    if (!(nz <= 0.1 * p95)) return null;
+    const lim = Math.max(1.5 * nz, nz + 5e-4); let run = 0, best = 0;
+    for (const x of r) { run = x <= lim ? run + 1 : 0; if (run > best) best = run; }
+    return best >= runMin ? { noise: nz, dNoise: dz } : null;
+  };
+  const nl = edgeNoise(0, W), nt = edgeNoise(F - W, F);
+  const thr = e => {
+    const noise = e?.noise ?? 0, dNoise = e?.dNoise ?? 0;
+    const hi = Math.max(floor, 3 * noise, 0.015 * p95), lo = Math.min(hi, Math.max(0.001, 1.6 * noise, 0.3 * hi));
+    return { hi, lo, dLo: Math.max(6e-4, 1.6 * dNoise), dKeep: Math.max(1.2e-3, 2.5 * dNoise) };
+  };
+  const TL = thr(nl ?? nt), TT = thr(nt ?? nl);
+  let c0 = -1; for (let f = 0; f < F; f++) if (rms[f] > TL.hi && (f + 1 >= F || rms[f + 1] > TL.hi)) { c0 = f; break; }
+  let c1 = -1; for (let f = F - 1; f >= 0; f--) if (rms[f] > TT.hi && (f === 0 || rms[f - 1] > TT.hi)) { c1 = f; break; }
+  const noise = Math.max(nl?.noise ?? 0, nt?.noise ?? 0);
+  if (c0 < 0 || c1 < 0 || c1 < c0) return { ...none, noise };
+  const snrDb = 20 * Math.log10(p95 / Math.max(noise, 1e-4)), confidence = Math.max(0, Math.min(1, (snrDb - 10) / 20));
+  const weakF = Math.round(0.045 * sr / hop), fricF = Math.round(0.12 * sr / hop);
+  // scan from the core towards one edge; returns the last active frame, or -1 when no 25 ms quiet run was confirmed
+  const scan = (from, step, T) => {
+    let last = from, quiet = 0;
+    for (let f = from + step; f >= 0 && f < F; f += step) {
+      const dist = Math.abs(f - from);
+      const active = rms[f] > T.hi || (rms[f] >= T.lo && dist <= weakF) || (drms[f] > T.dKeep && dist <= fricF);
+      if (active) { last = f; quiet = 0; continue; }
+      if (rms[f] < T.lo && drms[f] < T.dLo) { if (++quiet >= runMin) return last; } else quiet = 0;
+    }
+    return -1;
+  };
+  const a = scan(c0, -1, TL), b = scan(c1, 1, TT), conf = confidence >= 0.3;
+  const leadOk = conf && a >= 0 && a > 0, tailOk = conf && b >= 0 && b < F - 1;
+  return { activeStart: leadOk ? a * hop : 0, activeEnd: tailOk ? Math.min(n, b * hop + fl) : n, noise, confidence, leadOk, tailOk, confident: conf };
+}
+/** the 1.0.261 algorithm (relative threshold, 4 ms linear fade): kept bit for bit for callers that pass `rel` */
+function trimSilenceLegacy(audio, sampleRate, { lead = 0.008, tail = 0.02, rel = 0.02, floor = 0.003 } = {}) {
   const n = audio?.length || 0; if (!n || !sampleRate) return audio;
   const win = Math.max(1, Math.round(sampleRate * 0.005)), frames = [];
   for (let s = 0; s < n; s += win) { let e = 0; const end = Math.min(n, s + win); for (let j = s; j < end; j++) e += audio[j] * audio[j]; frames.push(Math.sqrt(e / (end - s))); }
@@ -320,6 +428,50 @@ export function trimSilence(audio, sampleRate, { lead = 0.008, tail = 0.02, rel 
   if (start > 0) for (let k = 0; k < fade; k++) out[k] *= k / fade;
   if (end < n) for (let k = 0; k < fade; k++) out[out.length - 1 - k] *= k / fade;
   return out;
+}
+const rcos = (k, L) => 0.5 - 0.5 * Math.cos(Math.PI * k / L); // raised cosine, rcos(0) = 0
+/** 1.0.272 edge trim. Keeps `lead` s before the speech onset and `tail` s after its release (final: a sentence end keeps
+ *  75 ms, a continuation 45 ms); a cut edge gets a raised-cosine fade (<= 12 ms, inside the kept quiet margin, the edge
+ *  sample exactly 0). fadeInMs/fadeOutMs (soft seams) override the fade length and, when speech reaches that edge,
+ *  apply at most 3 ms there. Returns how much quiet was kept on each side (s) for the join planner. */
+export function trimEdges(audio, sampleRate, opts = {}) {
+  const n = audio?.length || 0, sr = sampleRate;
+  if (!n || !sr) return { audio, leadQuietSec: undefined, tailQuietSec: undefined, activeStart: 0, activeEnd: n };
+  if (opts.rel !== undefined) {
+    const out = trimSilenceLegacy(audio, sr, opts);
+    return { audio: out, leadQuietSec: undefined, tailQuietSec: undefined, activeStart: 0, activeEnd: out.length };
+  }
+  const { final = false, edges, floor = 0.003, fadeInMs, fadeOutMs } = opts;
+  const lead = opts.lead ?? 0.012, tail = opts.tail ?? (final ? 0.075 : 0.045);
+  const e = edges || analyzeEdges(audio, sr, { floor });
+  const start = e.leadOk ? Math.max(0, e.activeStart - Math.round(lead * sr)) : 0;
+  const end = e.tailOk ? Math.min(n, e.activeEnd + Math.round(tail * sr)) : n;
+  // quiet kept at each side: the margin when cut; 0 when speech (or unconfirmed sound) reaches an edge; unknown otherwise
+  const leadQ = e.leadOk ? e.activeStart - start : (e.confident ? 0 : undefined);
+  const tailQ = e.tailOk ? end - e.activeEnd : (e.confident ? 0 : undefined);
+  const res = { leadQuietSec: leadQ == null ? undefined : leadQ / sr, tailQuietSec: tailQ == null ? undefined : tailQ / sr, activeStart: e.activeStart - start, activeEnd: e.activeEnd - start };
+  const cutL = start > 0, cutT = end < n;
+  const wantIn = fadeInMs != null ? Math.round(fadeInMs / 1000 * sr) : 0, wantOut = fadeOutMs != null ? Math.round(fadeOutMs / 1000 * sr) : 0;
+  if (!cutL && !cutT && !wantIn && !wantOut) return { ...res, audio };
+  const out = cutL || cutT ? audio.slice(start, end) : audio.slice(), len = out.length, maxF = Math.round(0.012 * sr), edgeF = Math.round(0.003 * sr);
+  const fadeLen = (cut, quiet, want) => {
+    if (cut) return Math.min(want || maxF, Math.max(0, quiet));
+    return want ? Math.min(want, edgeF) : 0; // speech reaches this edge (or it is unknown): at most 3 ms
+  };
+  const fi = Math.min(len >> 1, fadeLen(cutL, leadQ ?? 0, wantIn)), fo = Math.min(len >> 1, fadeLen(cutT, tailQ ?? 0, wantOut));
+  for (let k = 0; k < fi; k++) out[k] *= rcos(k, fi);
+  for (let k = 0; k < fo; k++) out[len - 1 - k] *= rcos(k, fo);
+  return { ...res, audio: out };
+}
+/** 1.0.261: every BlueV3 chunk carries ~0.1-0.2 s of leading silence and ~0.06-0.45 s of trailing silence. Played one
+ *  chunk after another, that silence (plus the hand-off) was heard as a hiccup at every chunk boundary, also in the
+ *  middle of a sentence split by the opening planner. Trim the edges to a short margin (8 ms in, 20 ms out – soft
+ *  onsets and releases kept) before the chunk is played; the intended pauses stay in the appended gap (q.gap).
+ *  1.0.272: edge analysis (trimEdges / analyzeEdges): 12 ms in, 45 ms out (75 ms at a sentence end). Returns the same
+ *  object when nothing is cut. Passing `rel` selects the 1.0.261 algorithm unchanged. */
+export function trimSilence(audio, sampleRate, opts = {}) {
+  const n = audio?.length || 0; if (!n || !sampleRate) return audio;
+  return trimEdges(audio, sampleRate, opts).audio;
 }
 /** 1.0.264: compress overly long internal silences (> 0.65 s) down to a natural pause (0.22 s) in the SAME pro voice
  *  with smooth 8 ms crossfades, salvaging chunks that would otherwise trigger a mid-reading Piper voice switch. */
@@ -364,9 +516,12 @@ export function compressInternalSilence(audio, sampleRate, { maxSilence = 0.65, 
   return out;
 }
 /** 1.0.264: gentle per-chunk voiced-RMS loudness leveling so consecutive BlueV3 chunks flow at a steady volume
- *  instead of jumping 3–4 dB between adjacent sentences. Soft limiter prevents clipping. */
-export function levelLoudness(audio, sampleRate, { targetRms = 0.265, minGain = 0.78, maxGain = 1.4 } = {}) {
-  const n = audio?.length || 0; if (!n || !sampleRate) return audio;
+ *  instead of jumping 3–4 dB between adjacent sentences. Soft limiter prevents clipping.
+ *  1.0.272 (C-4): with prevGain (the gain of the chunk played just before, same sentence/paragraph) the gain moves at
+ *  most ±maxStepDb from it, ramped linearly in dB over the first rampMs. Without prevGain: exactly as before. */
+export function levelWithGain(audio, sampleRate, { targetRms = 0.265, minGain = 0.78, maxGain = 1.4, prevGain, maxStepDb = 1.5, rampMs = 40 } = {}) {
+  const n = audio?.length || 0; if (!n || !sampleRate) return { audio, gain: 1 };
+  const chain = Number.isFinite(prevGain) && prevGain > 0;
   const win = Math.max(1, Math.round(sampleRate * 0.02));
   let sumSq = 0, voiced = 0;
   for (let i = 0; i + win <= n; i += win) {
@@ -374,19 +529,35 @@ export function levelLoudness(audio, sampleRate, { targetRms = 0.265, minGain = 
     const r = Math.sqrt(e / win);
     if (r >= 0.015) { sumSq += e; voiced += win; }
   }
-  if (!voiced) return audio;
-  const rms = Math.sqrt(sumSq / voiced);
-  const g = Math.max(minGain, Math.min(maxGain, targetRms / Math.max(rms, 1e-4)));
-  if (Math.abs(g - 1) < 0.04) return audio;
-  const out = new Float32Array(n);
+  if (!voiced && !chain) return { audio, gain: 1 };
+  let g = voiced ? Math.max(minGain, Math.min(maxGain, targetRms / Math.max(Math.sqrt(sumSq / voiced), 1e-4))) : prevGain;
+  if (!chain) { if (Math.abs(g - 1) < 0.04) return { audio, gain: 1 }; }
+  else {
+    const step = Math.pow(10, Math.abs(maxStepDb) / 20);
+    g = Math.max(prevGain / step, Math.min(prevGain * step, g));
+    if (g === 1 && prevGain === 1) return { audio, gain: 1 };
+  }
+  const out = new Float32Array(n), ramp = chain ? Math.min(n, Math.max(0, Math.round(rampMs / 1000 * sampleRate))) : 0;
+  const d0 = chain ? 20 * Math.log10(prevGain) : 0, d1 = 20 * Math.log10(g);
   for (let i = 0; i < n; i++) {
-    let v = audio[i] * g;
+    const gi = i < ramp ? Math.pow(10, (d0 + (d1 - d0) * i / ramp) / 20) : g;
+    let v = audio[i] * gi;
     if (Math.abs(v) > 0.8) v = Math.sign(v) * (0.8 + 0.2 * Math.tanh((Math.abs(v) - 0.8) / 0.2));
     out[i] = v;
   }
-  return out;
+  return { audio: out, gain: g };
 }
-const trimmed = m => { if (m && m.audio?.length && !m.edgeTrimmed) { m.audio = levelLoudness(trimSilence(m.audio, m.sampleRate), m.sampleRate); m.edgeTrimmed = true; } return m; };
+export function levelLoudness(audio, sampleRate, opts) { return levelWithGain(audio, sampleRate, opts).audio; }
+// 1.0.272: trim once per message (trimEdges; final pieces keep a longer release). Leveling is deferred to play order
+// (levelForPlay), so the gain can follow the chunk played just before. Results already leveled (suspectChunk) stay.
+const trimmed = m => {
+  if (m && m.audio?.length && !m.edgeTrimmed) {
+    const t = trimEdges(m.audio, m.sampleRate, { final: m.final !== false, fadeInMs: m.softIn ? 6 : undefined, fadeOutMs: m.softOut ? 10 : undefined });
+    m.audio = t.audio; m.leadQuietSec = t.leadQuietSec; m.tailQuietSec = t.tailQuietSec; m.edgeTrimmed = true;
+    if (!m.leveled) m.levelPending = true;
+  }
+  return m;
+};
 /** phones: the pro voice plays through one <audio> element (screen-off / lock screen keep playing). A MediaStream from
  *  Web Audio fed into that element keeps this, and lets chunks be scheduled sample-exactly one after another. */
 export const streamPlaybackSupported = () => typeof HTMLMediaElement === 'function' && 'srcObject' in HTMLMediaElement.prototype && typeof AudioContext === 'function' && typeof AudioContext.prototype.createMediaStreamDestination === 'function';
@@ -418,7 +589,7 @@ export class ProSpeaker extends PiperSpeaker {
       pieces.forEach((p, j) => {
         const isLast = j === pieces.length - 1;
         const n = (p.text.match(/\S+/g) || []).filter(t => /[\u05D0-\u05EA]/.test(t)).length;
-        out.push({ ...q, text: p.text, acc: pieceAcc(q.acc, p.text), src: q.text, ana, w0: wi, final: isLast && forcedCut ? false : p.final, kind: p.kind, frac: q.frac + (j ? 1e-6 * j : 0), gap: isLast ? (forcedCut ? 0 : q.gap) : 0, entry: k, ph: needPh ? 'todo' : 'none', replanned: false });
+        out.push({ ...q, text: p.text, acc: pieceAcc(q.acc, p.text), src: q.text, ana, w0: wi, final: isLast && forcedCut ? false : p.final, kind: p.kind, frac: q.frac + (j ? 1e-6 * j : 0), gap: isLast ? (forcedCut ? 0 : q.gap) : 0, entry: k, ph: needPh ? 'todo' : 'none', replanned: false, ...(isLast ? {} : boundaryFields(p)) });
         wi += n;
       });
     });
@@ -427,14 +598,15 @@ export class ProSpeaker extends PiperSpeaker {
   /** opening planner (§4.2): phrase cuts (PHRASE_OPEN / RAMP via chooseCut) for the first 30 s after play/skip/setRate */
   planOpening(i) {
     let acc = 0, changed = false; const rate = this.opts.rate || 1;
-    const firstTarget = Math.max(1.2, Math.min(3, (1.3 - 0.1) / Math.max(0.25, this.rtfShort || 0.45)));
+    // C-8 (1.0.272): a fast device opens with a longer first piece
+    const firstTarget = this.rtfShort > 0 && this.rtfShort <= 0.35 ? 3.5 : Math.max(1.2, Math.min(3, (1.3 - 0.1) / Math.max(0.25, this.rtfShort || 0.45)));
     for (let k = i; k < this.queue.length && acc < 8; ) {
       const q = this.queue[k];
       if (q.replanned || q.kind === CUT_KINDS.HEADING) { acc += estSec(q.text, rate); k++; continue; }
-      const pieces = splitChunk(q.text, { opening: acc, target: acc === 0 ? firstTarget : 12, rate });
+      const pieces = splitChunk(q.text, { opening: acc, target: acc === 0 ? firstTarget : 12, rate, secPerPh: this.secPerPh });
       let wi = q.w0 || 0;
       const repl = pieces.map((p, j) => {
-        const r = { ...q, text: p.text, acc: pieceAcc(q.acc, p.text), w0: wi, final: j < pieces.length - 1 ? p.final : q.final, kind: p.kind, gap: j === pieces.length - 1 ? q.gap : 0, replanned: true };
+        const r = { ...q, text: p.text, acc: pieceAcc(q.acc, p.text), w0: wi, final: j < pieces.length - 1 ? p.final : q.final, kind: p.kind, gap: j === pieces.length - 1 ? q.gap : 0, replanned: true, ...(j < pieces.length - 1 ? boundaryFields(p) : {}) };
         wi += (p.text.match(/\S+/g) || []).filter(t => /[\u05D0-\u05EA]/.test(t)).length; return r;
       });
       this.queue.splice(k, 1, ...repl); changed = changed || repl.length > 1;
@@ -448,7 +620,7 @@ export class ProSpeaker extends PiperSpeaker {
   startAt(segIndex = 0, queueIndex) {
     if (Number.isInteger(queueIndex) && queueIndex >= 0 && queueIndex < this.queue.length) this.i = queueIndex;
     else { const k = this.queue.findIndex(q => q.si >= segIndex); this.i = k < 0 ? 0 : k; }
-    this.planOpening(this.i); this.played = this.i - 1; this.play();
+    this.planOpening(this.i); this.played = this.i - 1; this.lastLevel = null; this.play();
   }
   usesForegroundAudio() { return isMobile() || !!this.opts.lockscreen && isIOS(); } // (3ב) <audio> for the pro voice on every phone
   play() {
@@ -543,15 +715,17 @@ export class ProSpeaker extends PiperSpeaker {
     return this.swapping;
   }
   synthesisSettings() {
-    return { speed: this.opts.rate || 1, voice: this.voiceId, havara: this.opts.havara || 'israeli', steps: this.gov.steps };
+    const s = { speed: this.opts.rate || 1, voice: this.voiceId, havara: this.opts.havara || 'israeli', steps: this.gov.steps };
+    if (this.opts.register !== undefined) s.register = this.opts.register; // 1.0.272 contract: only when set (keys unchanged otherwise)
+    return s;
   }
-  keyFor(i, { speed, voice, havara, steps } = this.synthesisSettings()) { return `${i}@${speed}@${voice}@${havara}@${steps}`; }
+  keyFor(i, { speed, voice, havara, steps, register } = this.synthesisSettings()) { return `${i}@${speed}@${voice}@${havara}@${steps}` + (register !== undefined ? `@${register}` : ''); }
   /** Reuse an already-fetched chunk for index i with matching rate/voice/havara even if Governor changed flow steps. */
   findCachedChunk(i, settings = this.synthesisSettings()) {
     const exact = this.audio.get(this.keyFor(i, settings));
     if (exact && !exact.failed) return exact;
     const prefix = `${i}@${settings.speed}@${settings.voice}@${settings.havara}@`;
-    for (const [k, p] of this.audio) if (k.startsWith(prefix) && !p.failed) return p;
+    for (const [k, p] of this.audio) if (k.startsWith(prefix) && k.split('@')[5] === (settings.register === undefined ? undefined : String(settings.register)) && !p.failed) return p;
     return exact || null;
   }
   fetchChunk(i) {
@@ -570,7 +744,7 @@ export class ProSpeaker extends PiperSpeaker {
         const t0 = performance.now();
         const call = (text, acc = q.acc, final = q.final !== false) => {
           if (st.cancelled) throw err('replanned');
-          return blueCall({ type: 'synth', text, accents: acc, ...settings, final, cont: ',' });
+          return blueCall({ type: 'synth', text, accents: acc, ...settings, final, cont: q.cue || ',' });
         };
         // only a request caught by a Phonikud swap is sent again after the swap; a crash is not retried (K18)
         const once = async (text, acc = q.acc, final = q.final !== false) => { for (let a = 0; ; a++) { try { return await call(text, acc, final); } catch (e) { if (e.code === 'crashed') this.crashRetried.add(q.entry + ':' + q.text); const retryable = e.code === 'terminated-by-swap' ? a < 2 : e.code === 'timeout' ? a < 1 : false; if (!retryable || st.cancelled) throw e; while (this.swapping) await this.swapping.catch(() => {}); if (workerCrashes.n >= 2) throw err('crashed'); await getBlue(); } } };
@@ -583,7 +757,8 @@ export class ProSpeaker extends PiperSpeaker {
         m.rtf = ((m.fallback ? null : m.ms) ?? (performance.now() - t0)) / 1000 / Math.max(0.05, m.audio.length / m.sampleRate);
         return m;
       })();
-      p.st = st; p.catch(() => {}); p.then(r => { trimmed(r); p.value = r; p.done = true; p.sec = r.audio.length / r.sampleRate; }, () => { p.failed = true; }).then(() => { p.done = true; if (p.failed) p.sec = 0; this.onChunkSettled?.(); }, () => { p.done = true; p.sec = 0; }); this.audio.set(key, p);
+      const prevQ = this.queue[i - 1], softIn = !!prevQ && prevQ.final === false && prevQ.entry === q.entry && softJoin(prevQ);
+      p.st = st; p.catch(() => {}); p.then(r => { if (!r.edgeTrimmed) { r.final = q.final; r.softOut = q.final === false && softJoin(q); r.softIn = softIn; } trimmed(r); p.value = r; p.done = true; p.sec = r.audio.length / r.sampleRate; }, () => { p.failed = true; }).then(() => { p.done = true; if (p.failed) p.sec = 0; this.onChunkSettled?.(); }, () => { p.done = true; p.sec = 0; }); this.audio.set(key, p);
     }
     return this.audio.get(key);
   }
@@ -595,33 +770,38 @@ export class ProSpeaker extends PiperSpeaker {
     // 1.0.264: stay in the SAME pro voice first — (1) trim/compress silence on the rendered pro audio,
     // (2) split any >= 2-word chunk into two halves in the same pro voice, (3) only as last resort fall back to Piper.
     const spd = settings?.speed || this.opts.rate || 1;
-    if (m?.audio?.length && m.sampleRate && m.suspect !== 'unknown-ipa' && !(m.dropped?.length)) {
-      const tAudio = trimSilence(m.audio, m.sampleRate);
+    // silent or invalid audio is never "fixed" by trimming: straight to the split / fallback (1.0.272, C-7)
+    const salvage = m?.suspect !== 'unknown-ipa' && m.suspect !== 'silent-audio' && m.suspect !== 'invalid-audio' && !(m.dropped?.length);
+    if (m?.audio?.length && m.sampleRate && salvage) {
+      const t = trimEdges(m.audio, m.sampleRate, { final: q.final !== false }), tAudio = t.audio, quiet = { leadQuietSec: t.leadQuietSec, tailQuietSec: t.tailQuietSec };
       if (runtimeCheck(tAudio, m.sampleRate, m.ipa || '', spd).ok) {
-        return { ...m, audio: levelLoudness(tAudio, m.sampleRate), edgeTrimmed: true, suspect: false };
+        return { ...m, ...quiet, audio: levelLoudness(tAudio, m.sampleRate), edgeTrimmed: true, leveled: true, levelPending: false, suspect: false };
       }
       if (m.suspect === 'internal-silence' || m.suspect === 'too-long') {
         const cAudio = compressInternalSilence(tAudio, m.sampleRate);
         if (runtimeCheck(cAudio, m.sampleRate, m.ipa || '', spd).ok) {
-          return { ...m, audio: levelLoudness(cAudio, m.sampleRate), edgeTrimmed: true, suspect: false };
+          return { ...m, ...quiet, audio: levelLoudness(cAudio, m.sampleRate), edgeTrimmed: true, leveled: true, levelPending: false, suspect: false };
         }
       }
     }
     const ws = q.text.split(/\s+/).filter(Boolean);
-    if (ws.length >= 2) {
-      let half = Math.floor(ws.length / 2);
-      // prefer a punctuation boundary near the middle when available
-      for (let d = 0; d <= Math.min(2, half - 1); d++) {
-        if (/[,;:—–-]$/.test(ws[half - 1 - d] || '')) { half = half - d; break; }
-        if (half - 1 + d < ws.length - 1 && /[,;:—–-]$/.test(ws[half - 1 + d] || '')) { half = half + d; break; }
-      }
+    // 1.0.272 (C-6): split only where the analyzer allows a cut (never inside a negation, a Divine Name or a construct)
+    const half = safeSplitIndex(ws);
+    if (half > 0) {
       const tA = ws.slice(0, half).join(' ').replace(/[,;:]$/, ''), tB = ws.slice(half).join(' ');
+      const bA = boundaryOfText(ws.slice(0, half).join(' '), tB);
       const a = await once(tA, pieceAcc(q.acc, tA), false), b = await once(tB, pieceAcc(q.acc, tB), q.final !== false);
-      if (!a.suspect && !b.suspect) {
-        const aa = trimSilence(a.audio, a.sampleRate), bb = trimSilence(b.audio, b.sampleRate);
-        const gap = Math.round(0.06 * a.sampleRate), joined = new Float32Array(aa.length + gap + bb.length);
+      if (!a.suspect && !b.suspect && a.sampleRate === b.sampleRate) {
+        const ea = trimEdges(a.audio, a.sampleRate, { final: false }), eb = trimEdges(b.audio, b.sampleRate, { final: q.final !== false });
+        const aa = ea.audio, bb = eb.audio, sr = a.sampleRate;
+        let gap = Math.round(0.06 * sr);
+        if (bA?.endPunct != null) {
+          const j = planJoin({ targetMs: pauseMs(bA, { rate: spd, scale: globalThis.__ttsPauseScale ?? 1 }), tailQuietMs: (ea.tailQuietSec ?? 0.02) * 1000, leadQuietMs: (eb.leadQuietSec ?? LEAD_ASSUMED) * 1000 });
+          gap = Math.round(j.padMs / 1000 * sr);
+        }
+        const joined = new Float32Array(aa.length + gap + bb.length);
         joined.set(aa, 0); joined.set(bb, aa.length + gap);
-        return { ...b, audio: levelLoudness(joined, a.sampleRate), edgeTrimmed: true, ipa: a.ipa + ' | ' + b.ipa, ms: (m.ms || 0) + a.ms + b.ms, split: true };
+        return { ...b, audio: levelLoudness(joined, sr), edgeTrimmed: true, leveled: true, levelPending: false, leadQuietSec: ea.leadQuietSec, tailQuietSec: eb.tailQuietSec, ipa: a.ipa + ' | ' + b.ipa, ms: (m.ms || 0) + a.ms + b.ms, split: true };
       }
     }
     const fb = await this.piperFallback(q, settings, cancelled); if (fb) return fb;
@@ -648,6 +828,13 @@ export class ProSpeaker extends PiperSpeaker {
   }
   /** seconds of audio ready after queue index i – only chunks of the current settings (rate, voice, havara, steps) */
   bufferedSec(i) { const suf = this.keyFor(0).slice(1); let s = 0; for (const [k, p] of this.audio) if (parseInt(k) > i && k.endsWith(suf) && p.done) s += p.sec; return s; }
+  /** 1.0.272 (C-5): seconds of rendered audio from i+1 up to the first index not ready (current settings and text);
+   *  all: every remaining index is ready */
+  contiguousReadySec(i) {
+    let sec = 0, k = i + 1;
+    for (; k < this.queue.length; k++) { const p = this.findCachedChunk(k); if (!p || !p.done || p.failed || !p.value) break; sec += p.sec ?? (p.value.audio.length / p.value.sampleRate); }
+    return { sec, all: k >= this.queue.length, until: k };
+  }
   async speakCurrent() {
     if (this.state !== 'playing') return;
     this.chunkStarted = 0;
@@ -675,7 +862,12 @@ export class ProSpeaker extends PiperSpeaker {
     const sec = m.audio.length / m.sampleRate; this.gov.observe(m.rtf, sec);
     // the step decision comes before the look-ahead, so the chunks requested next carry the steps they will play at
     const next = this.queue[i + 1];
-    if (next) { const d = this.gov.decide({ paragraph: next.si !== q.si, buffered: this.queue.length - i - 1 <= 4 ? 99 : this.bufferedSec(i), next: estSec(next.text, this.opts.rate || 1, this.secPerPh) }); if (d === 'warn') this.onNotice?.('ההקראה עלולה להיקטע במכשיר הזה.'); }
+    if (next) {
+      // 1.0.272 (C-5): the real ready audio, not 99, near the end; with everything rendered nothing can starve (no notice)
+      const tail = this.queue.length - i - 1 <= 4, ready = tail ? this.contiguousReadySec(i) : null;
+      const d = this.gov.decide({ paragraph: next.si !== q.si, buffered: ready?.all ? ready.sec : this.bufferedSec(i), next: estSec(next.text, this.opts.rate || 1, this.secPerPh) });
+      if (d === 'warn' && !ready?.all) this.onNotice?.('ההקראה עלולה להיקטע במכשיר הזה.');
+    }
     this.prefetchAhead(i);
     if (!m.audio.length) { this.played = i; this.i++; this.speakCurrent(); return; }
     const pad = this.padFor(q, m);
@@ -683,7 +875,7 @@ export class ProSpeaker extends PiperSpeaker {
     this.playPcm(m, pad, token);
     this.chunkStarted = performance.now();
     this.maybeSwap(i);
-    if (globalThis.__proLog) globalThis.__proLog.push({ i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph });
+    if (globalThis.__proLog) globalThis.__proLog.push({ i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph, lateMs: this.sched?.items?.find(x => x.i === i)?.lateMs });
   }
   prefetchAhead(i) {
     // look-ahead by time (§4.2): >= 25 s of audio or 4 chunks buffered
@@ -695,10 +887,27 @@ export class ProSpeaker extends PiperSpeaker {
       this.fetchChunk(i + k); ahead += estSec(this.queue[i + k].text, this.opts.rate || 1, this.secPerPh); }
     for (const k of this.audio.keys()) if (parseInt(k) < i - 1) this.audio.delete(k);
   }
+  /** silence appended after a chunk (samples). Legacy q.gap and the 60 ms continuation breath are unchanged; a piece with
+   *  a known boundary (endPunct, contract v1) gets the pause hierarchy minus the quiet already kept at the join. */
   padFor(q, m) {
-    const scale = globalThis.__ttsPauseScale ?? 1;
-    const baseGap = q.gap ? q.gap : (q.final === false ? 0.06 : 0);
-    return Math.round(baseGap * scale * m.sampleRate / (this.opts.rate || 1));
+    const scale = globalThis.__ttsPauseScale ?? 1, rate = this.opts.rate || 1;
+    if (q.gap) return Math.round(q.gap * scale * m.sampleRate / rate);
+    if (q.endPunct != null) {
+      const j = planJoin({ targetMs: pauseMs(q, { rate, scale }), tailQuietMs: (m.tailQuietSec ?? 0.02) * 1000, leadQuietMs: LEAD_ASSUMED * 1000 });
+      return Math.round(j.padMs / 1000 * m.sampleRate);
+    }
+    return Math.round((q.final === false ? 0.06 : 0) * scale * m.sampleRate / rate);
+  }
+  /** 1.0.272 (C-4): level a chunk once, in play order: the gain follows the chunk played just before it when both belong
+   *  to the same entry or sentence group (no paragraph boundary between them) */
+  levelForPlay(k, m) {
+    if (!m?.audio?.length || m.leveled || !m.levelPending) return m;
+    const q = this.queue[k], prev = this.lastLevel, pq = prev && this.queue[prev.k];
+    const chain = !!(q && prev && pq && prev.k === k - 1 && pq.si === q.si && !(pq.brk >= 5));
+    const r = levelWithGain(m.audio, m.sampleRate, chain ? { prevGain: prev.gain } : undefined);
+    m.audio = r.audio; m.gain = r.gain; m.leveled = true; m.levelPending = false;
+    this.lastLevel = q && !(q.brk >= 5) ? { k, gain: r.gain } : null;
+    return m;
   }
   // ---------------- 1.0.261 / 1.0.262 / 1.0.264: gapless scheduler with stall recovery ----------------
   /** Web Audio scheduling for every chunk (desktop: straight to the speakers; phones: into one <audio> via MediaStream). */
@@ -737,17 +946,18 @@ export class ProSpeaker extends PiperSpeaker {
     return this.streamDest;
   }
   playPcm(m, pad, token) {
+    this.levelForPlay(this.i, m);
     if (!this.usesScheduler()) { super.playPcm(m, pad, token); return; }
     const i = this.i;
     if (!this.sched || this.sched.token !== token) {
       this.stopScheduled();
       const ac = this.ctx();
       const wall = performance.now();
-      this.sched = { token, items: [], nextAt: null, waiting: false, last: i, lastScheduled: -1, first: i, watch: null, lastClock: ac.currentTime, lastClockWall: wall, expectedEndWall: wall };
+      this.sched = { token, items: [], nextAt: null, waiting: false, blockedIndex: null, advanceCommitted: false, last: i, lastScheduled: -1, first: i, watch: null, lastClock: ac.currentTime, lastClockWall: wall, expectedEndWall: wall };
       this.onChunkSettled = () => this.scheduleAhead();
     }
-    if (this.sched.items.some(x => x.i === i)) { this.sched.waiting = false; return; } // scheduled ahead already
-    this.sched.waiting = false;
+    if (this.sched.items.some(x => x.i === i)) { this.sched.waiting = false; this.sched.blockedIndex = null; this.sched.advanceCommitted = false; return; } // scheduled ahead already
+    this.sched.waiting = false; this.sched.blockedIndex = null; this.sched.advanceCommitted = false;
     this.scheduleChunk(i, m, pad);
     this.scheduleAhead();
   }
@@ -760,9 +970,10 @@ export class ProSpeaker extends PiperSpeaker {
     if (this.scheduledAhead) { src.__ahead = true; src.__request = m.request; } // joined gaplessly to the chunk before it (tests count playback starts)
     const now = ac.currentTime;
     // the output <audio> adds its own latency, but every chunk goes through the same path: relative timing is exact
-    const at = sc.nextAt != null && sc.nextAt >= now + 0.01 ? sc.nextAt : now + (sc.nextAt == null ? 0 : 0.005);
+    // 1.0.272 (C-5): exactly at nextAt while it is ahead; never earlier than nextAt (a late join is logged as lateMs)
+    const at = nextStartAt(sc.nextAt, now), lateMs = sc.nextAt != null && at > sc.nextAt ? (at - sc.nextAt) * 1000 : 0;
     src.start(at);
-    const item = { i: k, src, start: at, end: at + buf.duration, token: sc.token, m };
+    const item = { i: k, src, start: at, end: at + buf.duration, token: sc.token, m, lateMs };
     sc.items.push(item); sc.nextAt = item.end; sc.last = k; sc.lastScheduled = k;
     sc.expectedEndWall = Math.max(sc.expectedEndWall, performance.now() + Math.max(0, item.end - now) * 1000);
     src.onended = () => this.scheduledEnded(item);
@@ -777,12 +988,12 @@ export class ProSpeaker extends PiperSpeaker {
       const k = sc.last + 1, q = this.queue[k]; if (!q) return;
       const p = this.findCachedChunk(k);
       if (!p || !p.done) return;
-      if (p.failed || !p.value) { sc.waiting = true; return; } // the normal path handles the failure when it gets there
+      if (p.failed || !p.value) { sc.waiting = true; sc.blockedIndex = k; return; } // the normal path handles the failure when it gets there
       const m = p.value;
       this.played = k;
       if (!m.audio.length) { sc.last = k; continue; }
       this.scheduledAhead = true;
-      try { this.scheduleChunk(k, m, this.padFor(q, m)); } finally { this.scheduledAhead = false; }
+      try { this.levelForPlay(k, m); this.scheduleChunk(k, m, this.padFor(q, m)); } finally { this.scheduledAhead = false; }
     }
   }
   scheduledEnded(item) {
@@ -790,9 +1001,16 @@ export class ProSpeaker extends PiperSpeaker {
     if (!sc || item.token !== sc.token || this.token !== sc.token || this.state !== 'playing') return;
     if (item.i < sc.lastScheduled) return; // a later chunk is already scheduled right after this one
     // last scheduled chunk ended and the next one is not rendered yet (or failed): continue the usual way
-    sc.waiting = true;
+    this.finishItemOnce(sc.token, item.i);
+  }
+  /** advance past the last scheduled chunk exactly once per schedule (an onended and the watchdog may both report it) */
+  finishItemOnce(token, index) {
+    const sc = this.sched;
+    if (!sc || sc.token !== token || this.token !== token || sc.advanceCommitted) return false;
+    sc.advanceCommitted = true; sc.waiting = true; sc.finishedIndex = index;
     this.i = Math.max(this.i, sc.last);
     this.advanceFromChunk(null);
+    return true;
   }
   /** follow the audio clock: this.i, the highlight and the sleep timer move at the scheduled chunk starts */
   watchSchedule() {
@@ -817,11 +1035,11 @@ export class ProSpeaker extends PiperSpeaker {
           return;
         }
       }
-      if (sc.items.length && !sc.waiting && schedTimeouts.endGraceMs > 0 && wall > sc.expectedEndWall + schedTimeouts.endGraceMs) {
-        // Browser dropped onended: advance cleanly instead of hanging forever
-        sc.waiting = true;
-        this.i = Math.max(this.i, sc.last);
-        this.advanceFromChunk(null);
+      // Browser dropped onended: advance cleanly instead of hanging forever. 1.0.272: also while scheduleAhead is blocked
+      // on a failed later chunk (sc.waiting/blockedIndex) – only an advance already committed stops this check.
+      const lastIt = sc.items.find(x => x.i === sc.lastScheduled);
+      if (sc.items.length && !sc.advanceCommitted && schedTimeouts.endGraceMs > 0 && (wall > sc.expectedEndWall + schedTimeouts.endGraceMs || (lastIt && now > lastIt.end + schedTimeouts.endGraceMs / 1000))) {
+        this.finishItemOnce(sc.token, sc.lastScheduled);
         return;
       }
       for (const it of sc.items) {
@@ -833,7 +1051,7 @@ export class ProSpeaker extends PiperSpeaker {
         this.prefetchAhead(it.i);
         const q = this.queue[it.i]; if (q) this.onSegment?.(q.si, q.frac, q);
         const m = it.m;
-        if (globalThis.__proLog && q && m) globalThis.__proLog.push({ i: it.i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec: m.audio.length / m.sampleRate, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph, ahead: true });
+        if (globalThis.__proLog && q && m) globalThis.__proLog.push({ i: it.i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec: m.audio.length / m.sampleRate, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph, ahead: true, lateMs: it.lateMs });
       }
       sc.items = sc.items.filter(it => !(it.shown && it.end < now - 1));
       const hidden = typeof document === 'object' && document.visibilityState === 'hidden';
@@ -928,10 +1146,10 @@ export class ProSpeaker extends PiperSpeaker {
     if (this.shouldRestartCurrent(delta)) { this.replay(); return; }
     const cur = this.queue[this.i]?.si ?? 0, target = Math.max(0, Math.min(this.segCount - 1, cur + delta));
     const k = this.queueIndexFor(target, delta); if (k < 0) return;
-    this.i = k; this.gov.reset(); this.played = k - 1; if (this.state === 'playing') this.cut(); this.planOpening(k);
+    this.i = k; this.gov.reset(); this.played = k - 1; this.lastLevel = null; if (this.state === 'playing') this.cut(); this.planOpening(k);
     if (this.state === 'playing') this.speakCurrent(); else this.onSegment?.(this.queue[k].si, this.queue[k].frac, this.queue[k]);
   }
-  replay() { const cur = this.queue[this.i]; const k = cur ? this.queue.findIndex(q => q.si === cur.si) : -1; this.played = (k < 0 ? this.i : k) - 1; super.replay(); }
+  replay() { const cur = this.queue[this.i]; const k = cur ? this.queue.findIndex(q => q.si === cur.si) : -1; this.played = (k < 0 ? this.i : k) - 1; this.lastLevel = null; super.replay(); }
   sentenceStart() {
     let i = this.i;
     while (i > 0 && this.queue[i] && this.queue[i - 1].si === this.queue[i].si) {
@@ -967,7 +1185,7 @@ export class ProSpeaker extends PiperSpeaker {
   setGender(g) { const v = PRO_VOICES.find(x => x.gender === (g === 'female' ? 'female' : 'male')); this.setVoice(g === 'female' ? (this.opts.proFemale || v.id) : (this.opts.proMale || v.id)); }
   setVoice(id) {
     if (id === this.voiceId) return;
-    this.voiceId = id;
+    this.voiceId = id; this.lastLevel = null;
     this.gov = new Governor(APPROVED_STEPS[id] || [4], { serial: this.useSerialSwap && !!this.opts.phonikud });
     this.restartWithSettings();
   }
@@ -982,11 +1200,17 @@ export class ProSpeaker extends PiperSpeaker {
     blueIdleTimer.unref?.();
   }
   pause() { this.phAbort?.abort(); super.pause(); this.idle(); }
-  stop(silent) { this.phAbort?.abort(); this.dropAudio(-1); this.streamFailed = false; super.stop(silent); if (pending.size) terminateBlue('released'); this.idle(); }
+  stop(silent) { this.phAbort?.abort(); this.dropAudio(-1); this.lastLevel = null; this.streamFailed = false; super.stop(silent); if (pending.size) terminateBlue('released'); this.idle(); }
   finish() { this.stopScheduled(); this.idle(); super.finish(); if (this.usesForegroundAudio() && this.el?.srcObject) { try { this.el.pause(); } catch { /* already paused */ } } }
   fail(code) { this.phAbort?.abort(); this.idle(); super.fail(code === 'piper-play-failed' ? 'pro-play-failed' : code); }
 }
 /** the inline stress tags of compiled speech (acc.primary) follow a piece: each piece gets the tagged words it holds */
+/** contract v1 boundary fields of a non-last piece (absent fields stay undefined: legacy pauses) */
+function boundaryFields(p) { return { brk: p?.brk, endPunct: p?.endPunct, cue: p?.cue }; }
+/** a join soft enough for baked seam fades (a technical / weak cut inside a phrase) */
+function softJoin(q) { return q?.brk != null ? q.brk <= 1 : (q?.endPunct === 'tech' || q?.endPunct === 'weak'); }
+/** the boundary after `text` from the analyzer (contract v1), or null while it does not exist */
+function boundaryOfText(text, next) { if (typeof AN.boundaryOf !== 'function') return null; try { return AN.boundaryOf(text, next) || null; } catch { return null; } }
 function pieceAcc(acc, text) { return acc && typeof acc === 'object' && typeof acc.primary === 'string' ? { primary: carryPrimary(acc.primary, text) } : acc; }
 export { floatToWavBlob };
 if (typeof addEventListener === 'function') addEventListener('pagehide', () => { sentinelClear(); abortPhonikud(); if (!phLock) terminateBlue('released'); });

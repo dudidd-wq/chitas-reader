@@ -169,19 +169,66 @@ export function accentWords(text) {
     })).filter(x => /[א-ת]/.test(x.word));
 }
 /** Lookup key of a word: no accents or meteg, marks sorted, qamatz katan as qamatz (as the suffix model's norm). */
-export const stressKey = w => normalize(String(w).replace(RE_ACC_METEG, '')).replace(/\u05C7/g, QAMATZ)
+export const stressKey = w => normalize(String(w).replace(RE_ACC_METEG, '').replace(/\u05C7/g, QAMATZ))
   .replace(/[^\u05D0-\u05EA\u05B0-\u05BC\u05BF\u05C1\u05C2\u05C7]/g, '');
 /** clusters (letter + marks) of a key */
 const clusters = k => k.match(/[\u05D0-\u05EA][^\u05D0-\u05EA]*/g) || [];
+
+/** Same key before and after vocal-shva annotation. Preserve explicit qamatz katan. */
+export function qamatzKey(w) {
+  const L = Array.isArray(w) ? w : letters(w);
+  return L.map(l => l.ch + l.diac.replaceAll(VSHVA, '')).join('').replace(/[^\u05D0-\u05EA\u05B0-\u05C7]/g, '');
+}
+const normalized = new WeakMap();
+function normData(data) {
+  if (normalized.has(data)) return normalized.get(data);
+  const result = { conflicts: [] };
+  for (const name of ['exc', 'excForce', 'lex', 'suf', 'qk']) {
+    const map = result[name] = Object.create(null);
+    const keyOf = name === 'qk' ? qamatzKey : stressKey;
+    const raw = data[name] || {};
+    for (const [original, value] of Object.entries(raw)) {
+      const key = keyOf(original);
+      // A pre-existing canonical hit always wins, independent of insertion order.
+      const kept = raw[key] ?? map[key] ?? value;
+      if (value !== kept && JSON.stringify(value) !== JSON.stringify(kept))
+        result.conflicts.push({ name, key, original, kept, value });
+      map[key] = kept;
+    }
+  }
+  normalized.set(data, result);
+  return result;
+}
+export const normConflicts = data => normData(data).conflicts.slice();
+
+// Pointed rabbinic forms only. Keep the manifest-pinned voice data immutable.
+const EXTRA_EXC = Object.freeze({
+  'מַשֶּׂגֶת': 1, 'מִתְפַּשֶּׁטֶת': 1, 'מְקַיֶּמֶת': 1, 'קוֹדֶמֶת': 1,
+  'נוֹהֶגֶת': 1, 'קַיֶּמֶת': 1, 'וְקַיֶּמֶת': 1, 'הַמְּקַיֶּמֶת': 1,
+  'הַקּוֹדֶמֶת': 1, 'הַנּוֹהֶגֶת': 1, 'הַמִּתְפַּשֶּׁטֶת': 1, 'הַמַּשֶּׂגֶת': 1,
+  'מְסֻיֶּמֶת': 1, 'מְסַיֶּמֶת': 1, 'מִסְתַּיֶּמֶת': 1, 'מִתְקַיֶּמֶת': 1,
+  'מְרַחֶמֶת': 1, 'נִרְשֶׁמֶת': 1, 'נֶעֱלֶמֶת': 1, 'מְרַמֶּזֶת': 1,
+  'שׁוֹפֶטֶת': 1, 'עֵסֶק': 1, 'הָעֵסֶק': 1, 'רֶמֶז': 1,
+  'תֹּקֶף': 1, 'בְּתֹקֶף': 1, 'תּוֹקֶף': 1, 'הֵיכָן': 1,
+  'מֵהֵיכָן': 1, 'לָמָה': 1, 'אֵלּוּ': 1, 'כַּמָּה': 1,
+  'אֲפִלּוּ': 1, 'אֲפִילּוּ': 1, 'וַאֲפִילּוּ': 1, 'כְּאִלּוּ': 1,
+  'כְּאִילּוּ': 1, 'אִלּוּ': 1, 'וְאִלּוּ': 1, 'וְהִגִּיעָנוּ': 1,
+  'כָּתַבְתָּ': 1, 'תַּנְיָא': 1, 'דַּוְקָא': 1, 'דַּיְקָא': 1,
+  'תִּקְּנוּ': 0, 'נִכְנְסוּ': 0, 'נָהֲגוּ': 0,
+});
+const extraStress = new Map(Object.entries(EXTRA_EXC).map(([w, k]) => [stressKey(w), k]));
 
 /** Stress index from the end for a word without usable accents: exception list → Torah/Tehillim lexicon → suffix model.
  *  data = {exc:{key:k}, lex:{key:k}, suf:{suffix:k}, maxn}. Returns [k, source]. */
 export function predictStress(word, data = {}) {
   const key = stressKey(word);
-  if (data.exc && key in data.exc) return [data.exc[key], 'exc'];
-  if (data.lex && key in data.lex) return [data.lex[key], 'lex'];
+  const { exc, excForce, lex, suf } = normData(data);
+  if (key in exc) return [exc[key], 'exc'];
+  if (key in excForce) return [excForce[key], 'excForce'];
+  if (extraStress.has(key)) return [extraStress.get(key), 'extraExc'];
+  if (key in lex) return [lex[key], 'lex'];
   if (nuclei(key).length <= 1) return [0, 'mono'];
-  const cs = clusters(key), suf = data.suf || {};
+  const cs = clusters(key);
   for (let k = Math.min(data.maxn || 6, cs.length); k > 0; k--) {
     const s = cs.slice(-k).join('');
     if (s in suf) return [suf[s], 'suf' + k];
@@ -271,14 +318,14 @@ export function markQamatzKatan(L, data = {}) {
     if (k.diac.includes(QAMATZ) && !hasFull(l)) { setAll(k, k.all.replace(QAMATZ, QAMATZ_KATAN)); return L; }
   }
   if (data.qk) {
-    const key = L.map(l => l.ch + l.diac.replace(VSHVA, '')).join('').replace(/[^\u05D0-\u05EA\u05B0-\u05C7]/g, '');
-    let hit = data.qk[key], off = 0;
+    const key = qamatzKey(L), { qk } = normData(data);
+    let hit = qk[key], off = 0;
     if (hit === undefined) {   // a prefix letter (ו ב ל כ ה מ ש with its vowel) before a verified form
       const m = /^[ובלכהמש][\u05B0-\u05BC\u05C1\u05C2]*/.exec(key);
       if (m) {   // the stem's first letter may gain or lose a dagesh after the prefix
         const st = key.slice(m[0].length), l = st[0], rest = st.slice(1);
         for (const v of [st, l + rest.replace(/^([\u05B0-\u05C7]*?)\u05BC/, '$1'), l + SORT(DAGESH + (rest.match(/^[\u05B0-\u05C7]*/)[0])) + rest.replace(/^[\u05B0-\u05C7]*/, '')])
-          if (data.qk[v] !== undefined) { hit = data.qk[v]; off = 1; break; }
+          if (qk[v] !== undefined) { hit = qk[v]; off = 1; break; }
       }
     }
     if (hit !== undefined) for (const i of [].concat(hit)) { const x = L[i + off]; if (x?.diac.includes(QAMATZ)) setAll(x, x.all.replace(QAMATZ, QAMATZ_KATAN)); }
@@ -378,7 +425,10 @@ export function phonemizeLetters(L) {
   const ph = [];
   for (let i = 0; i < L.length;) {
     const [p, skip] = letter(L[i], L[i - 1] || null, L[i + 1] || null, L[i - 2] || null);
-    ph.push(...p); i += skip + 1;
+    // A merged vowel belongs to both letters. sortStress also folds two tags into one.
+    if (skip && L[i + 1].all.includes(HATAMA)) ph.push(...sortStress([...p, STRESS]));
+    else ph.push(...p);
+    i += skip + 1;
   }
   return ph.join('');
 }
@@ -406,10 +456,10 @@ function wordToIPA1(word, k, data, opt) {
   if (!opt.noShvaNa) markShvaNa(L);
   markQamatzKatan(L, data);
   const nu = nuclei(L);
-  if (nu.length) {
+  if (!opt.noStress && nu.length) {
     const j = Math.max(0, nu.length - 1 - Math.min(k ?? 0, nu.length - 1));
     const t = L[nu[j].own]; setAll(t, t.all + HATAMA);
-  } else if (L.length) setAll(L[0], L[0].all + HATAMA);   // e.g. an unvocalised word: stress on its first letter
+  } else if (!opt.noStress && L.length) setAll(L[0], L[0].all + HATAMA);   // e.g. an unvocalised word: stress on its first letter
   // Phonikud's sort_hatama: stress on a letter that is not read moves to the next letter
   for (let i = 0; i < L.length - 1; i++) if (L[i].all.includes(HATAMA) && L[i].all.includes(HASER)) { setAll(L[i], L[i].all.replace(HATAMA, '')); setAll(L[i + 1], L[i + 1].all + HATAMA); }
   const spoken = phonemizeLetters(L);
@@ -445,17 +495,76 @@ export function milelStress(word, k) {
   const pen = nu[nu.length - 2], P = L[pen.own];
   if (/[\u05B1-\u05B3]/.test(P.diac)) return k;
   if (pen.own === 0 && nu.length === 2) {
-    if (/[הבכל]/.test(P.ch) && /[\u05B7\u05B8]/.test(P.diac) && L[1] && L[1].diac.includes(DAGESH) && !/[בגדכפת]/.test(L[1].ch)) return k;   // article + dagesh forte: הַשֵּׁם, בַּיּוֹם
+    if (/[הבכל]/.test(P.ch) && /[\u05B7\u05B8]/.test(P.diac) && L[1] && L[1].diac.includes(DAGESH) && (P.ch === 'ה' || !/[בגדכפת]/.test(L[1].ch))) return k;   // article + dagesh forte: הַשֵּׁם, בַּיּוֹם
+    if (P.ch === 'ש' && has(P, SEGOL)) return k;
     if (P.ch === 'ו') return k;                                                                         // וּ conjunction
   }
   if (pen.own === 0 && P.ch === 'ו' && P.diac.includes(DAGESH)) return k;
   return 1;
 }
 
+// Expand only the phonemes. Each source token retains a single trace entry.
+const ABBR_IPA = Object.freeze({
+  "רש\"י": { pointed: 'רַשִׁי' },
+  "רמב\"ם": { pointed: 'רַמְבַּם' },
+  "רמב\"ן": { pointed: 'רַמְבַּן' },
+  "ע\"ש": { pointed: 'עַיֵּן שָׁם' },
+  "וכו'": { pointed: 'וְכוּלֵי', vocalized: "וְכוּ'" },
+  "ז\"ל": { pointed: 'זִכְרוֹנוֹ לִבְרָכָה' },
+  "אדמו\"ר": { pointed: 'אַדְמוֹר' },
+  "נ\"ע": { pointed: 'נוּחוֹ עֵדֶן' },
+  "ע\"ה": { pointed: 'עָלָיו הַשָּׁלוֹם' },
+  "כמ\"ש": { pointed: 'כְּמוֹ שֶׁכָּתוּב', israeli: 'kmo ʃekatˈuv' },
+  "ד\"ה": { pointed: 'דִּבּוּר הַמַּתְחִיל' },
+  "חז\"ל": { pointed: 'חַזַּל' },
+  "אעפ\"כ": { pointed: 'אַף עַל פִּי כֵן', israeli: 'ʔaf ʔal pi χˈen' },
+  "עכ\"פ": { pointed: 'עַל כָּל פָּנִים', israeli: 'kol pˈanim' },
+  "רז\"ל": { pointed: 'רַבּוֹתֵינוּ זִכְרוֹנָם לִבְרָכָה' },
+  "אע\"פ": { pointed: 'אַף עַל פִּי' },
+  "משא\"כ": { pointed: 'מַה שֶּׁאֵין כֵּן' },
+  "כיו\"ב": { pointed: 'כַּיּוֹצֵא בָּזֶה' },
+  "אח\"כ": { pointed: 'אַחַר כָּךְ' },
+  "ג\"כ": { pointed: 'גַּם כֵּן' },
+  "ע\"י": { pointed: 'עַל יְדֵי' },
+  "ע\"פ": { pointed: 'עַל פִּי' },
+  "ע\"כ": { pointed: 'עַד כָּאן' },
+  "ע\"ד": { pointed: 'עַל דֶּרֶךְ' },
+  "כ\"כ": { pointed: 'כָּל כָּךְ' },
+  "ב\"ד": { pointed: 'בֵּית דִּין' },
+  "יו\"ט": { pointed: 'יוֹם טוֹב' },
+  "ר\"ח": { pointed: 'רֹאשׁ חֹדֶשׁ' },
+  "ת\"ח": { pointed: 'תַּלְמִיד חָכָם' },
+  "שו\"ע": { pointed: 'שֻׁלְחָן עָרוּךְ' },
+});
+function abbreviationIPA(entry, data, opt) {
+  if (entry.israeli && havaraOf(opt.havara).id === 'israeli') return entry.israeli;
+  return entry.pointed.split(' ').map(word => {
+    const k = predictStress(word, data)[0];
+    return wordToIPA(word, k, data, opt);
+  }).join(' ');
+}
+
+// Keep the worker independent of analyzer / tts-prep. Exclude protected spellings
+// (including prefixed substitutes), unexpanded abbreviations and negative לא.
+const PROCLITICS = new Set('את של על מן עד בין כל כי אם גם או אף'.split(' '));
+function canDeaccent(word, joined) {
+  if (/['"]/.test(word)) return false;
+  const s = word.replace(/[^א-ת]/g, '');
+  if (/^[ובלכמהש]{0,3}(?:לא|יה|יהוה|ייי?|אדני|אדשם|הויה|השם|אל(?:[והק].*)?|שדי|צבאות|עליון)$/.test(s) || /יהו?ה/.test(s)) {
+    // Only the explicitly pointed preposition אֶל is eligible.
+    return /^(?:[ובלכמהש][\u05B0-\u05C7]*)?אֶל$/.test(word);
+  }
+  if (joined) return true;
+  const stem = /^[ושבלכמה]/.test(s) ? s.slice(1) : '';
+  return PROCLITICS.has(s) || PROCLITICS.has(stem) || /^(?:[ובלכמהש][\u05B0-\u05C7]*)?עִם$/.test(word);
+}
+
 /** Prepared TTS text (vocalised Hebrew, accents removed, divine names and numbers already expanded by tts-prep) → IPA.
  *  opt.accents: raw Tanakh string / Map, or {primary: preparedChunkWithOleTags} for compiled speech;
  *  opt.data: stress data (exc, lex, suf, qk). Compiled tags are occurrence-specific, not a distinct-word lookup.
  *  opt.afiluGemination: disabled review candidate; only explicit true enables exact pointed Chabad forms.
+ *  opt.register: 'liturgical' suppresses Chabad milel. milelKeepsPrimary protects explicit tags.
+ *  opt.deaccent: optional weak proclitics / maqaf components, off by default.
  *  opt.trace: array that receives {word, ipa, k, src} per word (for tests). */
 export function textToIPA(text, opt = {}) {
   const H = havaraOf(opt.havara), milel = H.milel && opt.milel !== false;
@@ -463,32 +572,53 @@ export function textToIPA(text, opt = {}) {
   const data = opt.data || {}, acc = typeof opt.accents === 'string' ? accentStressMap(opt.accents) : opt.accents instanceof Map ? opt.accents : null;
   // Compiled speech has per-occurrence tags. Chunk them with the text, not a paragraph-wide word map:
   // the same pointed spelling can occur twice with different stress. Reject any text/metadata mismatch.
+  const { excForce } = normData(data);
   const marked = opt.accents?.primary;
   const inline = typeof marked === 'string' && normalize(marked.replace(/\u05AB/g, '')) === normalize(String(text));
   const input = inline ? marked : String(text);
-  const t = normalize(input.replace(inline ? /[\u0591-\u05AA\u05AC-\u05AF\u05BD]/g : /[\u0591-\u05AF\u05BD]/g, '').replace(/\u05C3/g, '.')).replace(/[\u05BE]/g, ' ').replace(/[–—]/g, ',').replace(/;/g, ',').replace(/:/g, '.');
-  return t.replace(/[\u05D0-\u05EA\u05AB\u05B0-\u05C7'"|]+/g, w => {
+  const stripped = input.replace(inline ? /[\u0591-\u05AA\u05AC-\u05AF\u05BD]/g : /[\u0591-\u05AF\u05BD]/g, '');
+  // Leave maqaf between (not inside) token matches until the IPA cleanup.
+  const t = normalize(stripped.replace(/\u05C3/g, '.'))
+    .replace(/[–—;]|(?<=\s)-(?=\s)/g, ',')
+    .replace(/:|…|\.{3,}/g, (mark, i, s) => /[א-ת]/.test(s.slice(i + mark.length)) ? ',' : '.')
+    .replace(/[()[\]]/g, ',');
+  return t.replace(/[\u05D0-\u05EA\u05AB\u05B0-\u05BD\u05BF-\u05C7'"|]+/g, (w, at) => {
     const tagged = fixShinVav(w.replace(/^['"]+|['"]+$/g, '')), core = tagged.replace(/\u05AB/g, '');
     if (!/[\u05D0-\u05EA]/.test(core)) return ' ';
     const key = stressKey(core);
     let k = inline ? stressFromAccents(tagged) : null, src = k === null ? 'acc' : 'primary';
     if (k === null && acc && acc.has(key)) k = acc.get(key);
     // Locked exceptions win over compiled ole tags in say-text. Real cantillation (acc from a verse) is never overridden.
-    if (data.excForce && key in data.excForce && !acc) { k = data.excForce[key]; src = 'excForce'; }
+    if (key in excForce && !acc) { k = excForce[key]; src = 'excForce'; }
     if (k === null) [k, src] = predictStress(core, data);
     // 1.0.91 Ashkenazi milel; cantillated text (Torah, Tehillim) keeps its accent / grammatical stress for every word
-    if (milel && !acc) { const m = milelStress(core, k); if (m !== k) { k = m; src += '+milel'; } }
-    let ipa = wordToIPA(core.replace(/"/g, ''), k, data, opt);
+    if (milel && !acc && opt.register !== 'liturgical' && !(opt.milelKeepsPrimary === true && src === 'primary')) {
+      const m = milelStress(core, k);
+      if (m !== k) { k = m; src += '+milel'; }
+    }
+    const after = t[at + w.length] || '';
+    const unstressed = opt.deaccent === true && (!after || /[\s־]/.test(after))
+      && !/^\s+[,!?\.]/.test(t.slice(at + w.length)) && canDeaccent(w, after === '־');
+    const entry = /['"]/.test(w) ? ABBR_IPA[w.replace(/[\u0591-\u05C7]/g, '').replace(/^"+|"+$/g, '')] : null;
+    let ipa;
+    if (entry) {
+      ipa = abbreviationIPA(entry, data, opt);
+      src = 'abbr';
+    } else {
+      ipa = wordToIPA(core.replace(/"/g, ''), k, data, unstressed ? { ...opt, noStress: true } : opt);
+    }
     // 1.0.64 safety net: an abbreviation / numeral that reached here unexpanded (ד׳, י״ב) has no vowel and was not heard –
     // spell it with the names of its letters instead (tts-prep normally does this already; verification/VOICE-NUMERALS.md)
-    // (an internal ״ or a trailing ׳ after ≤ 4 letters; a closing quotation mark after a plain word is not an abbreviation)
-    if (!/[aeiou]/.test(ipa) && (/['"]/.test(core) || /^[\u05D0-\u05EA][\u05B0-\u05C7]*$/.test(core) || /^(?:[\u05D0-\u05EA][\u05B0-\u05C7]*){1,4}'$/.test(w.replace(/^['"]+/, '')))) {
+    // An internal ״ or a trailing ׳ after ≤ 4 letters.
+    if (!entry && !/[aeiou]/.test(ipa) && (/['"]/.test(core) || /^[\u05D0-\u05EA][\u05B0-\u05C7]*$/.test(core) || /^(?:[\u05D0-\u05EA][\u05B0-\u05C7]*){1,4}'$/.test(w.replace(/^['"]+/, '')))) {
       ipa = [...core.replace(/[^\u05D0-\u05EA]/g, '')].map(l => { const n = LETTER_NAME[l]; return wordToIPA(n, predictStress(n, data)[0], data, opt); }).join(' ');
       src = 'spell';
     }
-    opt.trace?.push({ word: core, raw: w, ipa, k, src });
+    // For a known trailing geresh, retain both the source and its pointed
+    // consonants so gereshGuard can verify the vowel on the final vav.
+    opt.trace?.push({ word: core, raw: w, ipa, k, src, ...(entry?.vocalized && { input: w, raw: entry.vocalized }) });
     return ipa;
-  }).replace(/[^ .,!?aeiouʔvɡdhzχtjklmnsfʁʃbpˈʒw]/g, ' ').replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').trim();
+  }).replace(/[^ .,!?aeiouʔvɡdhzχtjklmnsfʁʃbpˈʒw]/g, ' ').replace(/\s+([.,!?])/g, '$1').replace(/,{2,}/g, ',').replace(/\s+/g, ' ').trim();
 }
 
 /** IPA → Piper phoneme ids (BOS, pad after each phoneme, EOS), as piper's phonemes_to_ids. Unknown characters are dropped. */

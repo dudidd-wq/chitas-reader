@@ -13,6 +13,55 @@ const PRIORITY = { edit: 5, source: 4, phonikud: 3, voclex: 2, rules: 1 };
 /** seconds of audio per IPA character at speed 1 (BlueV3, measured on the G0 sentences; recalibrated by the self-test) */
 export const SEC_PER_PH = 0.07;
 
+function accentLevel(w) {
+  if (w.includes('׃')) return 4;
+  if (/־$/.test(w)) return -1;
+  if (/[\u0591-\u0593]/.test(w) || (w.includes('\u05AB') && w.includes('\u05A5'))) return 3;
+  // A conjunctive on the same word as a primary disjunctive is auxiliary.
+  if (/[\u0594-\u0596]/.test(w)) return 2;
+  if (/[\u0597\u0599\u059B\u059C\u059E\u05A0\u05A1\u05AE]/.test(w)) return 1;
+  return /[\u05A3-\u05AA]/.test(w) ? -1 : 0;
+}
+export const accentBreaks = words => words.map(accentLevel);
+
+export const BRK = Object.freeze({ TECH: 0, WEAK: 1, CLAUSE: 2, MAJOR: 3, SENTENCE: 4, PARAGRAPH: 5, HEADING: 6 });
+export const PAUSE_MS = Object.freeze({
+  tech: 30, weak: 90, aside: 120, comma: 150, dash: 190, colonQuote: 200, colon: 225, etnachta: 240,
+  semicolon: 270, ellipsis: 330, exclamation: 370, period: 380, question: 410, verse: 460, paragraph: 650, heading: 750 });
+export const BRK_OF = Object.freeze({ tech: 0, weak: 1, aside: 2, comma: 2, dash: 2, colonQuote: 3, colon: 3, etnachta: 3,
+  semicolon: 3, ellipsis: 3, exclamation: 4, period: 4, question: 4, verse: 4, paragraph: 5, heading: 6 });
+/** pause in ms between the end of speech and the next onset, for a boundary {endPunct, brk} */
+export function pauseMsFor(b, { rate = 1, scale = 1 } = {}) {
+  const base = PAUSE_MS[b?.endPunct] ?? (b?.brk >= 4 ? PAUSE_MS.period : PAUSE_MS.tech);
+  if (!(scale > 0)) return 0;
+  const r = Math.max(0.25, Number(rate) || 1), t = base * scale / Math.pow(r, 0.6);
+  return (b?.brk ?? BRK_OF[b?.endPunct] ?? 0) >= 4 ? Math.max(t, 0.6 * base * scale) : t;
+}
+/** classify the boundary at the END of a piece of text (punctuation still attached); next: following text or '' */
+export function boundaryOf(text, next = '') {
+  const tail = String(text).trimEnd().replace(/\s+(?=["״'׳’”»)\]}]+$)/, '').split(/\s+/).at(-1);
+  const following = next.trimStart();
+  const w = tail.replace(/["״'׳’”»)\]}]+$/, '');
+  let endPunct = 'tech';
+  if (w.endsWith('׃')) endPunct = 'verse';
+  else if (w.endsWith('?')) endPunct = 'question';
+  else if (w.endsWith('!')) endPunct = 'exclamation';
+  else if (/(?:…|\.{3})$/.test(w)) endPunct = 'ellipsis';
+  else if (w.endsWith('.') && !/^[א-ת]\.$/.test(w)) endPunct = 'period';
+  else if (w.endsWith(';')) endPunct = 'semicolon';
+  else if (w.endsWith(':')) endPunct = /^["״“„]/.test(following) ? 'colonQuote' : 'colon';
+  else if (/[—–]$/.test(w) || w === '-') endPunct = 'dash';
+  else if (/[)\]]["״'׳’”»]*$/.test(tail) || /^[(\[]/.test(following)) endPunct = 'aside';
+  else if (w.endsWith(',')) endPunct = 'comma';
+  else {
+    const level = accentLevel(w);
+    if (level === 3) endPunct = 'etnachta';
+    else if (level > 0) endPunct = 'weak';
+  }
+  const brk = BRK_OF[endPunct];
+  return { brk, endPunct, cue: brk >= 4 ? '' : ',', final: brk >= 4 || (endPunct === 'ellipsis' && !following) };
+}
+
 const RE_MARK = /[\u0591-\u05C7]/g, RE_VOW = /[\u05B0-\u05BC\u05C1\u05C2\u05C7]/;
 const VOWELS = /[\u05B0-\u05BB\u05C7]/;
 export const stripNiqqud = w => String(w).replace(RE_MARK, '');
@@ -134,6 +183,8 @@ const DIVINE_RE = /^[ובלכמהש]{0,2}(יהוה|יי|ייי|אדני|אדשם
 export const isDivine = w => {
   const raw = String(w).replace(/[\u0591-\u05C7]/g, '').replace(/[,;:.?!]+$/, '').replace(/^[ובלכמהש]{0,2}(?=ה['׳]$)/, '');
   if (/^ה['׳]$/.test(raw) || /^י['׳]$/.test(raw)) return true;
+  // Opening delimiters must not expose a break inside a quoted Name.
+  if (/^[("״“„\[]*[ובלכמהש]{0,2}[הי]['׳]["״”)\],;:.?!]*$/.test(raw)) return true;
   const s = skel(w); return s.length > 1 && (DIVINE_RE.test(s) || /יהו?ה/.test(s));
 };
 // common construct (nasmach) forms – never cut after them (closed list; the analyzer has no tagger in v1)
@@ -146,9 +197,24 @@ export function isNasmach(w) {
   for (let k = 1; k <= 2; k++) { const p = s.slice(0, k), r = s.slice(k); if (/^[ובלכמש]+$/.test(p) && r.length >= 2 && NASMACH.has(r) && !['על', 'אל', 'עד', 'את', 'עם', 'שם'].includes(r)) return true; }
   return false;
 }
+const NO_CUT_BIGRAMS = new Set([
+  'תהו ובהו', 'ברוך הוא', 'הקדוש ברוך', 'אין סוף', 'ברוך שם', 'כבוד מלכותו', 'לעולם ועד',
+  'עולם הבא', 'עולם הזה', 'סטרא אחרא', 'נפש האלקית', 'נפש הבהמית', 'יראת שמים', 'לא תעשה', 'מצות עשה',
+]);
+function boundPair(left, right) {
+  const stems = s => {
+    const result = [s];
+    for (let i = 0; i < 2 && /[ובלכמהשד]/.test(s[i]); i++) result.push(s.slice(i + 1));
+    if (s.startsWith('וכש')) result.push(s.slice(3));
+    return result;
+  };
+  const a = stems(skel(left)), b = stems(skel(right));
+  return a.some(l => b.some(r => NO_CUT_BIGRAMS.has(l + ' ' + r)));
+}
 /** May a chunk boundary fall right after word i (and before i+1)? */
 export function boundaryOK(words, i) {
   const w = words[i], n = words[i + 1]; if (w == null || n == null) return true;
+  if (accentLevel(w) < 0 || /^־/.test(n) || boundPair(w, n)) return false;
   if (isNegation(w)) return false;                       // the negation stays with the next word
   if (isDivine(w) && isDivine(n)) return false;          // inside a Divine Name
   if (/^[ובלכמהש]{0,2}(אלהי|אלקי|אלוקי)$/.test(skel(w))) return false; // construct Divine Name (אלקי ישראל)
@@ -174,47 +240,87 @@ export function approvedPrefix(w) {
   return false;
 }
 
-/** The single source of every cut inside a clause (§4.1.7). words: tokens; [lo, hi]: allowed range of the cut position
- *  (the cut is after word index c); kind: one of CUT_KINDS. Candidates in order: punctuation -> discourse word ->
- *  before an approved prefix -> before a free preposition. Returns {at, tier} or null (then the clause stays whole). */
-export function chooseCut(words, lo, hi, kind) {
-  if (!Object.values(CUT_KINDS).includes(kind)) throw new Error('chooseCut: unknown kind ' + kind);
-  lo = Math.max(0, lo); hi = Math.min(words.length - 2, hi);
-  const ok = c => c >= lo && c <= hi && boundaryOK(words, c) && !quoteShort(words, c);
-  const tiers = [
-    c => /[,;:.]$/.test(words[c]),
-    c => isDiscourse(words[c + 1]) || DISCOURSE.some(d => d.includes(' ') && skel(words[c + 1] + ' ' + (words[c + 2] || '')).startsWith(skel(d))),
-    c => approvedPrefix(words[c + 1]),
-    c => PREP_FREE.has(skel(words[c + 1])) || (skel(words[c + 1]) === 'אל' && clusters(words[c + 1])[0]?.includes('\u05B6')),
-  ];
-  for (let t = 0; t < tiers.length; t++) { for (let c = hi; c >= lo; c--) if (ok(c) && tiers[t](c)) return { at: c, tier: t, kind }; }
+// Cumulative durations let widening and candidate scoring share the same clock.
+function durations(words, rate, secPerPh) {
+  let sum = 0;
+  return words.map(w => sum += estSec(w, rate, secPerPh));
+}
+function cutTier(words, c) {
+  const w = words[c], next = words[c + 1];
+  if (/[,;:?!׃—–…)\]"”״]$/.test(w) || w === '-' || (w.endsWith('.') && !/^[א-ת]\.$/.test(w)) || /^[(\["“„״]/.test(next)) return 0;
+  const level = accentLevel(w);
+  if (level >= 2) return (4 - level) / 4; // preserve public tiers 1..3
+  if (isDiscourse(next) || DISCOURSE.some(d => d.includes(' ') && skel(next + (words[c + 2] || '')).startsWith(skel(d)))) return 1;
+  if (approvedPrefix(next)) return 2;
+  if (PREP_FREE.has(skel(next)) || (skel(next) === 'אל' && clusters(next)[0]?.includes('\u05B6'))) return 3;
   return null;
 }
-// a quotation of <= 3 words is never split
+
+/** Select a legal cut after index c in [lo,hi]. A technical fallback is
+ *  requested only after the ordinary window has been exhausted. */
+export function chooseCut(words, lo, hi, kind, { target = 12, rate = 1, secPerPh, times = durations(words, rate, secPerPh), technical = false, requireBreak = false } = {}) {
+  if (!Object.values(CUT_KINDS).includes(kind)) throw new Error('chooseCut: unknown kind ' + kind);
+  const closed = boundaryOf(words.at(-1)).brk >= BRK.SENTENCE;
+  let best = null, cost = Infinity, distance = Infinity;
+  for (let c = Math.max(0, lo); c <= Math.min(words.length - 2, hi); c++) {
+    const tier = technical ? 0 : cutTier(words, c);
+    if (tier === null || !boundaryOK(words, c) || quoteShort(words, c)) continue;
+    if (requireBreak && boundaryOf(words[c], words[c + 1]).brk === BRK.TECH) continue;
+    const delta = Math.abs(times[c] - target);
+    const orphan = !closed && (times.at(-1) - times[c] < 1.2 || c === words.length - 2);
+    const score = tier + 2 * delta / Math.max(0.01, target) + 4 * Number(orphan);
+    if (score < cost - 1e-9 || (Math.abs(score - cost) < 1e-9 && delta <= distance + 1e-9)) {
+      best = { at: c, tier, kind };
+      cost = score;
+      distance = delta;
+    }
+  }
+  return best;
+}
+// Keep short quotations intact even next to another quotation.
 function quoteShort(words, c) {
-  const open = words.slice(Math.max(0, c - 3), c + 1).some(w => /^["“]/.test(w)) && !words.slice(Math.max(0, c - 3), c + 1).some(w => /["”]$/.test(w));
-  return open;
+  // Quotes may also be separate tokens around the three words.
+  if (/^["״”»][,;:.?!׃]*$/.test(words[c + 1])) return true;
+  for (let i = c; i >= Math.max(0, c - 3); i--) {
+    if (/["״”»][,;:.?!׃]*$/.test(words[i]) && words[i].length > 1) return false;
+    if (/^["״“„«]/.test(words[i])) return i > c - 3 || words[i].length === 1;
+  }
+  return false;
 }
 
 // ---------------- K14 punctuation (for synthesis only) ----------------
 // Only unambiguous interrogatives open a question: מה / מי are left out (מַה טֹּבוּ is an exclamation, מֵי is "water of").
 const Q_OPEN = new Set(['האם', 'מדוע', 'כיצד', 'למה', 'היכן', 'איך', 'מתי', 'מאין']);
+const Q_RABBINIC = new Set(['וכי', 'מאי', 'אמאי', 'היאך', 'בשלמא']);
+const SENTENCES = /(?<=[.!?:׃]["״”’)\]]*)\s+/;
 // the §4.1.5 K14 marker list: a comma is added before these only (not before כי / היינו / וזהו / כמבואר)
 const K14 = ['שנאמר', 'שנא\'', 'כמו שכתוב', 'כמ"ש', 'דהיינו', 'כלומר', 'אבל', 'אלא', 'ולכן', 'לפיכך', 'וכו\'', 'ע"ש'];
 const isK14 = (ws, i) => K14.some(d => !d.includes(' ') ? (skel(d) === skel(ws[i]) && (/['"״׳]/.test(d) === /['"״׳]/.test(ws[i]))) : (ws[i + 1] && skel(ws[i] + ' ' + ws[i + 1]) === skel(d)));
-const HAS_TAAM = /[\u0591-\u05AF]/;
+const HAS_TAAM = /[\u0591-\u05AA\u05AC-\u05AF]/;
 /** Adds '?' to an unpointed sentence that opens with an unambiguous interrogative, and a comma before a K14 marker that
  *  has no punctuation before it. Never in a sentence with cantillation (the accents are the punctuation), never in a
  *  pointed source sentence's question mark, never after a negation, inside a Divine Name or a construct, and never
  *  after a colon or a closing quote. Display text is not touched. */
-export function completePunct(text, { sourcePointed } = {}) {
-  const sentences = String(text).split(/(?<=[.!?:׃])\s+/);
+export function completePunct(text, { sourcePointed, accentCommas = false } = {}) {
+  const sentences = String(text).split(SENTENCES);
   return sentences.map((s, idx) => {
-    if (HAS_TAAM.test(s)) return s;
     const ws = s.split(/\s+/).filter(Boolean); if (!ws.length) return s;
-    const first = skel(ws[0]), pointed = sourcePointed && sourcePointed.length === sentences.length ? sourcePointed[idx] : RE_VOW.test(s), last = ws[ws.length - 1];
-    if (!pointed && Q_OPEN.has(first) && ws.length >= 3 && !/[?!:"״”'’)\]]$/.test(last)) ws[ws.length - 1] = last.replace(/[.׃]?$/, '?');
-    for (let i = 1; i < ws.length; i++) if (isK14(ws, i) && !/[,;:.?!"״”–—\-)\]]$/.test(ws[i - 1]) && boundaryOK(ws, i - 1) && i > 2) ws[i - 1] += ',';
+    if (HAS_TAAM.test(s)) {
+      if (!accentCommas || ws.filter(w => /[א-ת]/.test(w)).length < 7) return s;
+      for (let i = 0; i < ws.length - 1; i++) {
+        if (accentLevel(ws[i]) >= 3 && !/[,;:.!?׃…–—]["״”')\]]*$/.test(ws[i]) && boundaryOK(ws, i)) ws[i] += ',';
+      }
+      return ws.join(' ');
+    }
+    const first = skel(ws[0]), last = ws.at(-1);
+    const pointed = sourcePointed?.length === sentences.length ? sourcePointed[idx] : RE_VOW.test(s);
+    if (!pointed && (Q_OPEN.has(first) || Q_RABBINIC.has(first)) && ws.length >= 3) {
+      // Preserve geresh abbreviations and existing punctuation. Replace only
+      // a single full stop immediately after a word, before closing quotes.
+      const terminal = last.replace(/(["״”’»])\.$/, '$1');
+      ws[ws.length - 1] = terminal.replace(/([א-ת\p{M}\d])\.?(["״”’»)\]]*)$/u, '$1?$2');
+    }
+    for (let i = 1; i < ws.length; i++) if (isK14(ws, i) && !/[,;:.?!׃…"״”–—\-)\]]$/.test(ws[i - 1]) && boundaryOK(ws, i - 1) && i > 2) ws[i - 1] += ',';
     return ws.join(' ');
   }).join(' ');
 }
@@ -295,8 +401,8 @@ export function analyze(text, opts = {}) {
     if (rawEdit && !edit) { conflicts.push({ k, src: w, pred: rawEdit, reason: 'edit-mismatch' }); console.warn?.('[analyzer] dropped mismatched edit', { k, orig: w, edit: rawEdit }); }
     const ph = opts.phonikud?.get?.(k) ?? opts.phonikud?.[k];
     const m = !edit && !isLocked(w) && (lvl !== 'full' || partialEin) && ph ? mergeNiqqud(w, ph, { keepPh: lvl === 'none' }) : null;
-    if (edit) { niq = edit; src = SRC.EDIT; }
-    else if (isLocked(w)) { niq = LOCKED[skel(w)]; src = SRC.EDIT; }
+    if (isLocked(w)) { niq = LOCKED[skel(w)]; src = SRC.EDIT; }
+    else if (edit) { niq = edit; src = SRC.EDIT; }
     else if (m) { niq = m.word; src = lvl === 'none' ? SRC.PHONIKUD : SRC.SOURCE; conflicts.push(...m.conflicts.map(c => ({ ...c, k }))); }
     // a Phonikud word that cannot be merged (other letters) falls through to voc-lex
     else if (lvl === 'none' && lexHits[k] && !isAbbr(w)) { niq = lexHits[k].niq; src = SRC.VOCLEX; rung = lexHits[k].rung; }
@@ -317,8 +423,8 @@ export function analyze(text, opts = {}) {
     words.push({ orig: w, niq, src, rung, offset: offsets[k], estimated: src === SRC.RULES || src === SRC.VOCLEX || src === SRC.PHONIKUD });
   });
   const out = toks.slice(); wordIdx.forEach((ti, k) => { out[ti] = toks[ti].replace(bare[k], words[k].niq); });
-  const sourcePointed = sp.text.split(/(?<=[.!?:׃])\s+/).map(s => RE_VOW.test(s));
-  return { words, text: completePunct(out.join(''), { sourcePointed }), conflicts, notes: sp.notes };
+  const sourcePointed = sp.text.split(SENTENCES).map(s => RE_VOW.test(s));
+  return { words, text: completePunct(out.join(''), { sourcePointed, accentCommas: opts.accentCommas }), conflicts, notes: sp.notes };
 }
 /** The text Phonikud is given for a passage (§4.1.2): the scriptPass output (so its Hebrew words are exactly the
  *  analyzer's words) with every mark U+0591–U+05C7 removed. */
@@ -343,35 +449,75 @@ export const wins = (a, b) => (PRIORITY[a] || 0) >= (PRIORITY[b] || 0);
 export const estSec = (text, rate = 1, secPerPh = SEC_PER_PH) => stripNiqqud(text).replace(/[^\u05D0-\u05EA]/g, '').length * 1.45 * secPerPh / rate;
 /** Split one prepared chunk {text, final?} into synthesis pieces. opening: seconds of audio already planned since
  *  play/skip/setRate (phrase cuts only inside the first 30 s); target: ramp target seconds for this piece. */
-export function splitChunk(text, { opening = Infinity, target = 12, rate = 1, heading = false } = {}) {
+export function splitChunk(text, { opening = Infinity, target = 12, rate = 1, heading = false, secPerPh = SEC_PER_PH } = {}) {
   const words = text.split(/\s+/).filter(Boolean);
-  if (heading) return [{ text, final: true, kind: CUT_KINDS.HEADING }];
-  const pieces = []; let start = 0;
-  const inOpening = () => opening + pieces.reduce((a, p) => a + estSec(p.text, rate), 0) < 30;
+  if (heading) return [{ text, final: true, kind: CUT_KINDS.HEADING, brk: BRK.HEADING, endPunct: 'heading', cue: '' }];
+  const pieces = [];
+  let start = 0, elapsed = opening, sentenceStart = 0;
   while (start < words.length) {
-    const rest = words.slice(start), dur = estSec(rest.join(' '), rate);
-    const tgt = inOpening() ? Math.min(target, 3 + 2 * pieces.length) : 12;
-    const tooManyWords = !inOpening() && rest.length > 18;
-    if (dur <= Math.max(tgt, inOpening() ? 0 : 12) && !tooManyWords) { pieces.push({ text: rest.join(' '), final: true, kind: pieces.length ? (inOpening() ? CUT_KINDS.RAMP : CUT_KINDS.LONG_CLAUSE) : CUT_KINDS.COMMA }); break; }
-    // cut window: [1.2 s, min(3 s, target)] in the opening, else a 6-12 s clause (or <= 18 words per K14)
-    let acc = 0, lo = -1, hi = -1; const minS = inOpening() ? 1.2 : 6, maxS = inOpening() ? Math.max(1.2, Math.min(12, tgt)) : 12;
-    for (let j = 0; j < rest.length - 1; j++) { acc += estSec(rest[j], rate); if (acc >= minS && lo < 0) lo = j; if (acc <= maxS) hi = j; }
-    if (tooManyWords) { if (lo < 0 || lo > 17) lo = Math.min(5, rest.length - 2); hi = Math.min(hi >= lo ? hi : 17, 17); }
-    const kind = inOpening() ? (pieces.length ? CUT_KINDS.RAMP : CUT_KINDS.PHRASE_OPEN) : (tooManyWords && dur <= 12 ? CUT_KINDS.K14 : CUT_KINDS.LONG_CLAUSE);
-    const cut = lo >= 0 && hi >= lo ? chooseCut(rest, lo, hi, kind) : null;
-    if (!cut) { pieces.push({ text: rest.join(' '), final: true, kind: CUT_KINDS.COMMA, whole: true }); break; }
-    // a cut at a sentence end keeps its full stop and is final (falling intonation); any other cut is a continuation
-    const head = rest.slice(0, cut.at + 1).join(' '), ends = /[.!?׃]["״”']?$/.test(head);
-    pieces.push({ text: ends ? head : head.replace(/[,;:]$/, ''), final: ends, kind });
-    start += cut.at + 1;
+    const rest = words.slice(start), times = durations(rest, rate, secPerPh), dur = times.at(-1);
+    const early = elapsed < 30, limit = early ? 6 : 18;
+    const tgt = early ? Math.min(target, 3 + 2 * pieces.length) : target;
+    const tooMany = !early && rest.length > 18;
+    const needsCut = dur > Math.min(tgt, limit) || tooMany;
+    let kind = early ? (pieces.length ? CUT_KINDS.RAMP : CUT_KINDS.PHRASE_OPEN)
+      : (tooMany && dur <= tgt ? CUT_KINDS.K14 : CUT_KINDS.LONG_CLAUSE);
+    let cut = null, technical = false;
+    if (needsCut) {
+      let lo = times.findIndex(t => t >= (early ? 1.2 : 6));
+      if (tooMany && (lo < 0 || lo > 17)) lo = Math.min(5, rest.length - 2);
+      const closed = boundaryOf(rest.at(-1)).brk >= BRK.SENTENCE;
+      let last = rest.length - 2;
+      while (last >= 0 && !closed && dur - times[last] < (early ? 1.2 : 1.5)) last--;
+      // After the opening, first search for a spoken boundary. Bare quote
+      // edges and discourse markers are still legal when no pause fits.
+      const window = { target: tgt, times, requireBreak: !early };
+      let hi = -1, max = Math.min(limit, Math.max(1.2, tgt));
+      for (;;) {
+        while (hi < last && times[hi + 1] <= max) hi++;
+        if (lo >= 0 && hi >= lo) cut = chooseCut(rest, lo, hi, kind, window);
+        if (cut || max >= limit) break;
+        max = Math.min(limit, max + 1.5);
+      }
+      // Before resorting to a mid-phrase cut, consider a shorter complete
+      // clause when the next legal boundary lies beyond the duration cap.
+      if (!cut && !early && lo > 0) {
+        const first = times.findIndex(t => t >= 1.5);
+        if (first >= 0) cut = chooseCut(rest, first, Math.min(hi, lo - 1), kind, window);
+      }
+      if (!cut && !early && lo >= 0) cut = chooseCut(rest, lo, hi, kind, { target: tgt, times });
+      if (!cut && !early) {
+        cut = chooseCut(rest, 0, hi, kind, { target: tgt, times, technical: true });
+        technical = !!cut;
+      }
+    }
+    const count = cut ? cut.at + 1 : rest.length, head = rest.slice(0, count).join(' ');
+    const b = boundaryOf(head, rest[count] || '');
+    if (technical && b.brk < BRK.SENTENCE) Object.assign(b, { brk: BRK.TECH, endPunct: 'tech', cue: ',' });
+    if (!cut) kind = needsCut || !pieces.length ? CUT_KINDS.COMMA : early ? CUT_KINDS.RAMP : CUT_KINDS.LONG_CLAUSE;
+    const piece = { text: cut && !b.final ? head.replace(/[,;:]$/, '') : head, kind, ...b };
+    if (needsCut && !cut) piece.whole = true;
+    // Track sentence starts, not piece starts. Only the cut immediately
+    // preceding the question mark can inherit the interrogative contour.
+    for (let j = start; j < start + count; j++) {
+      if (!/[.?!׃]/.test(words[j])) continue;
+      const end = boundaryOf(words[j], words[j + 1]);
+      if (end.endPunct === 'question' && sentenceStart < start && Q_OPEN.has(skel(words[sentenceStart]))) {
+        pieces.at(-1).cue = '?';
+      }
+      if (end.brk >= BRK.SENTENCE) sentenceStart = j + 1;
+    }
+    pieces.push(piece);
+    elapsed += times[count - 1];
+    start += count;
   }
   return pieces;
 }
 /** Carry the inline stress tags (U+05AB) of compiled speech onto a piece cut from the same text: every token of the
  *  piece that equals a tagged token without its tags takes the tagged form (in order, window ±3). The result always
  *  equals the piece once the tags are removed, as textToIPA requires for inline tags. */
-export function carryPrimary(primary, text) {
-  const tagged = String(primary).split(/\s+/).filter(Boolean); let t = 0;
+export function carryPrimary(primary, text, { fromWord = 0 } = {}) {
+  const tagged = String(primary).split(/\s+/).filter(Boolean); let t = fromWord;
   return String(text).split(/(\s+)/).map(tok => {
     if (!tok || /^\s+$/.test(tok)) return tok;
     for (let d = 0; d <= 3 && t + d < tagged.length; d++) {

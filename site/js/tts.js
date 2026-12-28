@@ -2,6 +2,7 @@
 // optional silent-audio keep-alive for lock-screen controls. Policy (1.0.224): the reader never speaks with a network
 // voice (localService === false) – such voices make the browser send the text to the vendor. hebrewVoices() returns
 // usable (local) voices only; allHebrewVoices() lists network voices too, solely so the UI can show them as unavailable.
+import { boundaryOf, pauseMsFor } from './analyzer.js';
 import { pauseChunks } from './tts-prep.js';
 import { prepareSpeechForTTS } from './divine-tts.js';
 import { sanitizeSpeech } from './pro-guard.js';
@@ -73,6 +74,11 @@ export function sectionHeadingFor(el) {
   return '';
 }
 
+export function pauseSeconds(q, rate = 1, scale = globalThis.__ttsPauseScale ?? 1) {
+  if (q?.gap > 0) return q.gap * scale / rate;
+  return q?.endPunct ? pauseMsFor(q, { rate, scale }) / 1000 : 0;
+}
+
 export class Speaker {
   /** onEnd({complete}) is called only when the queue ran to its end; complete=true only if every chunk was really spoken.
    *  onError(code) is called when speech fails – playback stops, nothing is marked as read. */
@@ -96,11 +102,26 @@ export class Speaker {
         const prepared = prepareSpeechForTTS(html, { stress: opts.stress, divineName: s.divineNames?.[pi] ?? opts.divineName, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], unit: opts.unit, guardNames: opts.guardNames });
         // 1.0.101: same comma/period pauses as the local voice; the gap is a delay after the utterance (tests may set __ttsPauseScale = 0)
         // t362u: follow sub-utterances are slices of this already-prepared text (concat unchanged; mid-slice gap is 0).
-        for (const x of followPauseChunks([...pauseChunks(prepared)], s.hls?.[pi])) chunks.push(x);
+        const source = [...pauseChunks(prepared)];
+        let index = 0, offset = 0;
+        for (const x of followPauseChunks(source, s.hls?.[pi])) {
+          // A slice can have no hl of its own. Compare its end with the
+          // original pause boundary, not with the presence of a highlight.
+          offset += x.c.length;
+          while (index < source.length && offset >= source[index].c.length) offset -= source[index++].c.length;
+          chunks.push(offset ? { ...x, internalFollow: true } : x);
+        }
       });
       // frac: share of the segment already spoken when this chunk starts (lets the view follow long segments)
       const total = chunks.reduce((a, x) => a + x.c.length, 0) || 1; let done = 0;
-      for (const { c, gap, hl } of chunks) { this.queue.push({ si, text: c, gap, hl, frac: done / total }); done += c.length; }
+      for (const { c, gap, hl, internalFollow } of chunks) {
+        this.queue.push({ si, text: c, gap, hl, frac: done / total, ...(internalFollow && { internalFollow }) });
+        done += c.length;
+      }
+    });
+    this.queue.forEach((q, i) => {
+      const { brk, endPunct, cue } = boundaryOf(q.text, this.queue[i + 1]?.text);
+      Object.assign(q, { brk, endPunct, cue });
     });
     this.segCount = segments.length; this.bad = 0;
   }
@@ -185,7 +206,8 @@ export class Speaker {
   advanceFromChunk(q) {
     if (this.stopAfterCurrent) { this.stopAfterCurrent = false; this.stop(); this.onSleepStop?.(); return; }
     this.i++;
-    const gap = (q?.gap || 0) * (globalThis.__ttsPauseScale ?? 1) / (this.opts.rate || 1);
+    // An internal highlighting slice has no acoustic boundary of its own.
+    const gap = q?.internalFollow && q.gap === 0 ? 0 : pauseSeconds(q, this.opts.rate || 1);
     if (gap > 0) this.gapTimer = setTimeout(() => this.speakCurrent(), gap * 1000);
     else this.speakCurrent();
   }

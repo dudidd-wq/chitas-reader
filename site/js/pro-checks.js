@@ -6,6 +6,18 @@
 export function runtimeCheck(audio, sr, ipa, speed = 1) {
   const n = audio?.length || 0, phon = String(ipa || '').replace(/[^a-zʔʁʃʒχˈɡ]/g, '').length;
   if (!phon) return { ok: true };
+  // 1.0.272 (Track C-7): broken or silent output is never played. Checked before the length checks; empty audio keeps
+  // the legacy 'too-short' result.
+  if (n) {
+    if (!(typeof sr === 'number' && Number.isFinite(sr) && sr > 0)) return { ok: false, reason: 'invalid-audio' };
+    const w = Math.max(1, Math.round(sr * 0.02)); let tot = 0, wins = 0, loud = 0;
+    for (let i = 0; i < n; i += w) {
+      const end = Math.min(n, i + w); let e = 0;
+      for (let j = i; j < end; j++) { const v = audio[j]; if (!Number.isFinite(v)) return { ok: false, reason: 'invalid-audio' }; e += v * v; }
+      tot += e; wins++; if (Math.sqrt(e / (end - i)) >= 0.003) loud++;
+    }
+    if (Math.sqrt(tot / n) < 1e-4 || loud < 0.05 * wins) return { ok: false, reason: 'silent-audio' };
+  }
   const spd = Math.max(0.5, Math.min(3, Number(speed) || 1));
   const sec = n / sr, exp = (phon * 0.075) / spd;
   if (sec < exp * 0.35) return { ok: false, reason: 'too-short' };
@@ -14,6 +26,20 @@ export function runtimeCheck(audio, sr, ipa, speed = 1) {
   for (let i = lead; i + win <= n - lead; i += win) { let e = 0; for (let j = i; j < i + win; j++) e += audio[j] * audio[j]; if (e / win < 1e-6) { run += win; if (run > maxRun) maxRun = run; } else run = 0; }
   if (maxRun / sr > 1.2) return { ok: false, reason: 'internal-silence' };
   return { ok: true };
+}
+/** 1.0.272 (Track C-7): the worker's verdict on one synthesis: the runtime check, then dropped (unknown) IPA symbols.
+ *  A not-ok verdict makes the worker try the next seed; the reason becomes the message's `suspect`. */
+export function synthCheck(r, sr, ipa, speed = 1) {
+  const c = runtimeCheck(r?.audio, sr, ipa, speed);
+  if (!c.ok) return c;
+  return r?.dropped?.length ? { ok: false, reason: 'unknown-ipa' } : c;
+}
+/** continuation mark sent with a non-final piece: only ',', '?' or '!' (anything else -> ','); none when the IPA itself
+ *  already ends with a mark (a mark is never both at the IPA end and in cont) */
+export const CONT_MARKS = Object.freeze([',', '?', '!']);
+export function contMark(cont, ipa = '') {
+  if (/[,.?!;:]\s*$/.test(String(ipa))) return '';
+  return CONT_MARKS.includes(cont) ? cont : ',';
 }
 
 // ---------------- crash sentinel (K18, §4.2) ----------------
