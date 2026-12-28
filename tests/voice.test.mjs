@@ -24,10 +24,10 @@ test('no voice file is requested without a click – also with the engine set to
     await p.goto(srv.url + `#/r/tehillim/${D}`); await p.waitForSelector('#rc .seg');
     await p.keyboard.press('p');                         // play: the voice is not installed → browser voice
     await p.waitForFunction(() => window.__spoken.length > 0);
-    await p.click('#t-set'); await p.waitForSelector('#qv-st'); await p.waitForFunction(() => !/בודק/.test(document.querySelector('#qv-st').textContent));
+    await p.click('#t-set'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-st'); await p.waitForFunction(() => !/בודק/.test(document.querySelector('#qv-st').textContent));
     assert.match(await p.textContent('#qv-st'), /אינו מותקן/);
     assert.ok(await p.isVisible('#qv-dl'), 'download button shown');
-    await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-st'); await p.waitForTimeout(500);
+    await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-st'); await p.waitForTimeout(500);
     assert.deepEqual(voiceReqs(log), [], 'no request under /voice/');
     assert.deepEqual(p.errors, []);
   } finally { await b.close(); srv.close(); }
@@ -67,7 +67,7 @@ test('failed download: message shown, engine stays the browser voice', { skip },
   try {
     const p = await pageWith(b, srv.url, { prefs: { ttsModel: 'int8' }, init: fakeSynth });
     await p.route('**/voice/he_IL-noa-medium-int8.onnx*', r => r.fulfill({ status: 404, body: '' }));
-    await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-dl:not([hidden])');
+    await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-dl:not([hidden])');
     await p.click('#qv-dl');
     await p.waitForFunction(() => /נכשלה/.test(document.querySelector('#qv-st').textContent), null, { timeout: 30000 });
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('chitas-reader.v1')).prefs.ttsEngine || 'web'), 'web');
@@ -78,7 +78,7 @@ test('click installs the voice (progress, size) and the lesson is read with it �
   const log = [], srv = await serve(undefined, log), b = await launch();
   try {
     const p = await pageWith(b, srv.url, { prefs: { ttsModel: 'int8' }, init: fakeSynth });
-    await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-dl:not([hidden])');
+    await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-dl:not([hidden])');
     assert.match(await p.textContent('#qv-dl'), /\d+ MB/);
     assert.deepEqual(voiceReqs(log), []);
     await p.click('#qv-dl');

@@ -39,7 +39,7 @@ const HOVE = { 'הוֹוֶה': 'hovˈe', 'הַהוֹוֶה': 'hahovˈe' };
 // Regressions: 1.0.87 shuruk / consonant vav / word-internal shuruk left as nach
 const KEEP = {
   'הוּא': 'hˈu', 'צִוָּה': 'tsivˈa', 'מִצְוָה': 'mitsvˈa', 'מִצְוֹת': 'mitsvˈot', 'מִצְוֺת': 'mitsvˈot',
-  'מִצְווֹת': 'mitsvot', 'עָוֹן': 'ʔavˈon', 'לְלַוּוֹתוֹ': 'lelavotˈo', 'בָּרוּךְ': 'baʁˈuχ',
+  'מִצְווֹת': 'mitsvˈot', 'עָוֹן': 'ʔavˈon', 'לְלַוּוֹתוֹ': 'lelavotˈo', 'בָּרוּךְ': 'baʁˈuχ',
   'וְהָיָה': 'vehajˈa', 'נוּקְבָא': 'nukvˈa', 'קוּרְבָה': 'kuʁvˈa', 'סוּכְלְתָנוּ': 'suχletanˈu',
 };
 

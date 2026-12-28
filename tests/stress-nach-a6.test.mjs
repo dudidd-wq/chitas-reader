@@ -28,11 +28,11 @@ test('corpus includes Nach and Biblical Aramaic, and skips nach/Psalms beside Te
   assert.ok(rows.some(r => isAramaicBook(r.book)));
 });
 
-test('common rabbinic words keep their previous stress; tied Nach forms are not forced into the lex', () => {
+test('1.0.272 explicit rabbinic stress overrides win; tied Nach forms are not forced into the lex', () => {
   assert.equal(predictStress('אֶלָּא', data)[0], 0);
-  assert.equal(predictStress('אֲפִלּוּ', data)[0], 0);
-  assert.equal(predictStress('אֲפִילּוּ', data)[0], 0);
-  assert.equal(predictStress('אֵלּוּ', data)[0], 0);
+  assert.deepEqual(predictStress('אֲפִלּוּ', data), [1, 'extraExc']);
+  assert.deepEqual(predictStress('אֲפִילּוּ', data), [1, 'extraExc']);
+  assert.deepEqual(predictStress('אֵלּוּ', data), [1, 'extraExc']);
   assert.equal(predictStress('לְפִיכָךְ', data)[0], 0);
   assert.ok(!('מְבָרֵךְ' in data.lex), 'tied Isaiah/Proverbs form must not enter the lex');
   assert.ok(!('מַנִּי' in data.lex), 'Daniel hapax must not override Gemara מַנִּי');

@@ -157,7 +157,8 @@ test('t362u: source keeps frozen pins and adds the size control next to the high
   assert.match(app, /querySelectorAll\('\.biur p'\)/);
   const tts = fs.readFileSync(new URL('../site/js/tts.js', import.meta.url), 'utf8');
   const piper = fs.readFileSync(new URL('../site/js/piper.js', import.meta.url), 'utf8');
-  assert.match(tts, /followPauseChunks\(\[\.\.\.pauseChunks\(prepared\)\]/);
+  assert.match(tts, /const source = \[\.\.\.pauseChunks\(prepared\)\]/);
+  assert.match(tts, /followPauseChunks\(source, s\.hls\?\.\[pi\]\)/);
   assert.match(piper, /const text = this\.isPro \? pointEinAffirmations\(prepared\) : prepared;/);
   assert.match(piper, /followPauseChunks\(\[\.\.\.pauseChunks\(text\)\], s\.hls\?\.\[pi\], nameOptions\)/);
   assert.doesNotMatch(app, /הצג מה שהוקרא/);
@@ -176,7 +177,7 @@ test('t362u: settings and TTS sheet show the size control; default mid; persists
     const p = await pageWith(b, srv.url, { viewport: { width: 320, height: 568 } });
     p.setDefaultTimeout(60000);
     await p.goto(srv.url + '#/settings');
-    await p.waitForSelector('#speak-size-set');
+    await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#speak-size-set');
     const hint = await p.locator('#said-wrong-hint').innerText();
     assert.match(hint, /הגדלת הטקסט המוקרא/);
     assert.match(hint, /הדגשת המוקרא כעת/);
@@ -187,7 +188,7 @@ test('t362u: settings and TTS sheet show the size control; default mid; persists
     await p.waitForSelector('#rc .seg');
     await openChrome(p);
     await p.evaluate(() => document.getElementById('t-set')?.click());
-    await p.waitForSelector('#sheet #speak-size-set');
+    await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#sheet #speak-size-set');
     assert.equal(await p.locator('#sheet input[name=ttsSpeakSize]:checked').inputValue(), 'large');
     assert.equal(await p.locator('#sh-said').getAttribute('aria-pressed'), 'true');
     const overflow = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, iw: innerWidth }));

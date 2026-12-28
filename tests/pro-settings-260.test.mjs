@@ -130,6 +130,7 @@ for (const mobile of [true, false]) test(`pro settings restart at the sentence b
     await p.evaluate(() => window.lateEnded = endOutput());
     await nextStart(p, 2);
     await p.locator('#t-set').click();
+    await p.click('.tts-adv-details > summary:visible');
     // Test the slider's input sequence followed by releasing it.
     await p.locator('input[name=ttsRate]').evaluate(input => {
       for (const value of ['1.1', '1.2']) {
@@ -182,6 +183,10 @@ for (const mobile of [true, false]) test(`pro settings restart at the sentence b
     assert.equal(trace[7].overlap, 0);
 
     await p.locator('#t-set').click();
+    await p.click('.tts-adv-details > summary:visible');
+    // Keep the fallback utterance live until the state is observed. The shared 3 ms mock
+    // otherwise trips the silent-output detector before the next animation frame.
+    await p.evaluate(() => { speechSynthesis.speak = u => u.onstart?.({}); });
     await choose(p, 'proEngine', 'off');
     await p.waitForFunction(() => R.speaker && !R.speaker.isPro);
     assert.equal(await oldSpeaker.evaluate(s => s.state), 'stopped');
@@ -199,6 +204,7 @@ test('pro samples report readiness, use the selected voice and share the playbac
     await p.waitForSelector('#rc .seg');
     await installPcmProbe(p);
     await openTts(p);
+    await p.click('.tts-adv-details > summary:visible');
     const button = p.locator('#pro-sample');
     await p.waitForFunction(() => document.querySelector('#pro-st')?.textContent.includes('אינו מותקן'));
     const box = await button.boundingBox();
@@ -252,6 +258,7 @@ test('the desktop install reload shows progress until its automatic self-test co
     await p.goto(srv.url + lesson);
     await p.waitForFunction(() => !!navigator.serviceWorker.controller);
     await openTts(p);
+    await p.click('.tts-adv-details > summary:visible');
     const download = p.locator('#pro-dl');
     await download.waitFor();
     await seedPack(p, false);

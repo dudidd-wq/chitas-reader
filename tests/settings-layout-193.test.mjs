@@ -18,12 +18,12 @@ const GROUP = {
   'set-display': ['design', 'designFont', 'theme', 'size', 'lineHeight', 'layout', 'spread', 'wakeLock'],
   'set-fonts': ['font', 'readingBold'],
   'set-text': ['taamim', 'rashi', 'rashiFont', 'hayomNiqqud', 'mitzvotNiqqud', 'biurNiqqud', 'divine', 'gloss', 'studyNotes', 'shortBiur'],
-  'set-tts': ['ttsEngine', 'ttsGender', 'ttsPitch', 'ttsHavara', 'ttsModel', 'ttsVoice', 'ttsRate', 'ttsStress', 'ttsDivineScripture', 'ttsDivineOral', 'ttsRashi', 'ttsBiur', 'ttsVocalizedGemara', 'ttsGemaraBiurOnly', 'ttsSkipCites', 'ttsContinuous', 'ttsLockscreen', 'ttsSleep', 'ttsSpeakSize', 'ttsFullScreen', 'ttsFullScreenSize'],
+  'set-tts': ['ttsSource', 'carLandscape', 'carWake', 'carLiveText', 'carFontScale', 'carAudioSource', 'ttsEngine', 'ttsGender', 'ttsPitch', 'ttsHavara', 'ttsModel', 'ttsVoice', 'ttsRate', 'ttsStress', 'ttsDivineScripture', 'ttsDivineOral', 'ttsRashi', 'ttsBiur', 'ttsVocalizedGemara', 'ttsGemaraBiurOnly', 'ttsSkipCites', 'ttsContinuous', 'ttsLockscreen', 'ttsSleep', 'ttsSpeakSize', 'ttsFullScreen', 'ttsFullScreenSize'],
   'set-siddur': ['siddurKaddish', 'hideSiddurInstructions', 'siddurLang', 'smartSiddur', 'purimJerusalem'],
 };
 
 test('1.0.93: settings cards in order, each setting once in its group, defaults shown, jump index scrolls, version shown', async () => {
-  const p = await mobile(390); await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-st');
+  const p = await mobile(390); await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-st');
   assert.deepEqual(await p.locator('#sf > section.set-card').evaluateAll(a => a.map(e => e.id)), CARDS);
   assert.deepEqual(await p.locator('.set-jump [data-jump]').evaluateAll(a => a.map(e => e.dataset.jump)), CARDS);
   for (const [card, names] of Object.entries(GROUP)) {
@@ -50,7 +50,7 @@ test('1.0.93: settings cards in order, each setting once in its group, defaults 
 
 test('1.0.93: no horizontal overflow at 320/360/390 px; checkboxes keep their size; rows put the checkbox at the left end', async () => {
   for (const w of [320, 360, 390]) {
-    const p = await mobile(w); await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-st'); await p.waitForTimeout(300);
+    const p = await mobile(w); await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-st'); await p.waitForTimeout(300);
     const m = await p.evaluate(() => ({ iw: innerWidth, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
       boxes: [...document.querySelectorAll('#sf .check input')].map(e => [e.name, Math.round(e.getBoundingClientRect().width)]),
       side: [...document.querySelectorAll('#sf .set-card .check')].filter(l => l.offsetParent).map(l => { const i = l.querySelector('input').getBoundingClientRect(), r = l.getBoundingClientRect(); return [l.querySelector('input').name, Math.round(i.left - r.left)]; }) }));
@@ -102,7 +102,7 @@ test('1.0.130: jump chips stay visible buttons in every design; helper text is c
   for (const design of ['classic', 'modern', 'nocturne']) {
     const p = await mobile(390);
     await p.addInitScript(d => { const k = 'chitas-reader.v1'; const s = JSON.parse(localStorage.getItem(k) || '{"prefs":{}}'); s.prefs = { ...s.prefs, design: d }; localStorage.setItem(k, JSON.stringify(s)); }, design);
-    await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-st');
+    await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-st');
     const m = await p.evaluate(() => {
       const chips = [...document.querySelectorAll('.set-jump .chip')].map(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { t: e.textContent, h: Math.round(r.height), w: Math.round(r.width), bg: cs.backgroundColor, bd: cs.borderTopWidth, fs: cs.fontSize }; });
       const smalls = [...document.querySelectorAll('#sf small, #sf .set-more > summary')].map(e => parseFloat(getComputedStyle(e).fontSize));

@@ -640,7 +640,7 @@ function isOmitBlockNote(en, he) {
   if (/Upon completion of the Amidah one is to say Tachanun|בסיום תפילת העמידה אומרים/i.test(t) && /on days that Ta/i.test(t)) return false;
   // Pure navigation ("continue on at X") without "omit the following …"
   if (/continue on at|ממשיכים ב/i.test(t) && !/omit the following|משמיטים את|אין אומרים את/i.test(t)) return false;
-  return /the following|את הפסק|את המזמור|את הברכ|את השור|את הפסוק|ברכה זו|omit this blessing|From the second night|שתי הפסק|הפסקאות הבאות|המזמור הבא|אמרים בימי שני|except when Techanun|חוץ מימים שאין|On weekdays the following two Psalms/i.test(t)
+  return /Say Av Harachamim except|the following|את הפסק|את המזמור|את הברכ|את השור|את הפסוק|ברכה זו|omit this blessing|From the second night|שתי הפסק|הפסקאות הבאות|המזמור הבא|אמרים בימי שני|except when Techanun|חוץ מימים שאין|On weekdays the following two Psalms/i.test(t)
     || (/Psalm|מזמור|תהל/i.test(t) && /omit|אין אומרים|משמיט/i.test(t));
 }
 
@@ -937,7 +937,8 @@ export async function buildSiddurDoc(book, n, { lang = 'he', hideNoTachanun = fa
   const blockStart = blocks.length;
   sec.b.forEach(([t0, h0, he], i) => {
     for (const t of plan.notes.get(i) || []) blocks.push({ type: 'note', id: `${book}-${n}-${i}s${blocks.length}`, html: t, lang: 'he', smart: true });
-    if (hid.has(i) || plan.hide.has(i)) return;
+    // The 1.0.272 audit left empty placeholders to keep the original row IDs stable.
+    if ((!t0 && !h0) || hid.has(i) || plan.hide.has(i)) return;
     const fd = plan.fold.get(i), mark = b => { if (fd) { b.fold = fd.gid; b.foldLabel = fd.label; if (fd.need) b.foldNeed = true; } if (plan.why.has(i) && b.type === 'p') b.why = plan.why.get(i); return b; };
     const at = blocks.length;
     let h = h0, sayI = sec.say?.[i];
@@ -970,6 +971,7 @@ export async function buildSiddurDoc(book, n, { lang = 'he', hideNoTachanun = fa
         if (om.isEnd[i]) extra.omitEnd = true;
       }
       const text = localizeRuns(inlineOnly(h), runs, lang, { hideInstructions }), cnt = reps.get(i) || 1;
+      if (smart && !text.replace(/<[^>]+>/g, '').trim()) return;
       blocks.push({ type: 'p', id, text, say: sayI, ...extra, ...(cnt > 1 ? { rep: 1, repOf: cnt } : {}) });
       for (let k = 2; k <= cnt; k++) blocks.push({ type: 'p', id: `${id}x${k}`, text, say: sayI, rep: k, repOf: cnt, ...(kd[i] ? { kaddish: true } : {}) });
     }

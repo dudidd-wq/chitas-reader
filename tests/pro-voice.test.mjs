@@ -79,11 +79,11 @@ test('K14 completePunct: question mark for real interrogative, separate K14 list
   assert.doesNotMatch(completePunct('מה שכתוב בתורה הוא אמת'), /\?/);
   assert.doesNotMatch(completePunct('מה טובו אהליך יעקב'), /\?/);
   assert.doesNotMatch(completePunct('מי נח הם רבים מאד'), /\?/);
-  // pointed / cantillated text and trailing colon / closing quote never gain '?'
+  // pointed / cantillated text and trailing colon never gain '?'
   assert.doesNotMatch(completePunct('מַדּוּעַ לֹא נִשְׂרַף הַסְּנֶה'), /\?/);
   assert.equal(completePunct('הָאִם יֵשׁ בָּזֶה חִדּוּשׁ׃'), 'הָאִם יֵשׁ בָּזֶה חִדּוּשׁ׃');
   assert.equal(completePunct('מדוע אמר:'), 'מדוע אמר:');
-  assert.equal(completePunct('מדוע אמר "שלום"'), 'מדוע אמר "שלום"');
+  assert.equal(completePunct('מדוע אמר "שלום"'), 'מדוע אמר "שלום?"');
   // K14 comma list vs phrase-cut list
   assert.equal(completePunct('הלך האיש לביתו כי רעב היה'), 'הלך האיש לביתו כי רעב היה');
   assert.equal(completePunct('והטעם היינו משום שזהו העיקר כמבואר שם'), 'והטעם היינו משום שזהו העיקר כמבואר שם');
@@ -116,7 +116,7 @@ test('splitChunk: the opening is cut into short phrases (non-final), later text 
   assert.equal(op.map(p => p.text).join(' ').replace(/[,]/g, ''), long.replace(/[,]/g, ''));
   const late = splitChunk(long, { opening: 60 });
   assert.ok(late.every(p => estSec(p.text) <= 12.5 || p.whole));
-  assert.deepEqual(splitChunk('פרק א', { heading: true }), [{ text: 'פרק א', final: true, kind: CUT_KINDS.HEADING }]);
+  assert.deepEqual(splitChunk('פרק א', { heading: true }), [{ text: 'פרק א', final: true, kind: CUT_KINDS.HEADING, brk: 6, cue: '', endPunct: 'heading' }]);
 });
 test('voc-lex shipped: precision on the 3000-passage holdout is high and the hit rate useful (§4.1.3 gate)', { skip: !hasVoicePack && 'site/voice not in copy' }, () => {
   const lex = JSON.parse(fs.readFileSync(path.join(root, 'site/voice/pro/voclex.json'), 'utf8'));

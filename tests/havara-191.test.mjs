@@ -105,7 +105,7 @@ test('1.0.91 browser: "הגייה" next to the voice choice (settings + read-alo
   };
   try {
     const p = await pageWith(b, srv.url, { init });
-    await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-st');
+    await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-st');
     assert.deepEqual(await p.$$eval('#qv input[name=ttsHavara]', a => a.map(x => x.value)), ['israeli', 'chabad']);
     assert.equal(await p.isChecked('#qv input[name=ttsHavara][value=israeli]'), true, 'default Israeli');
     // placed right after the voice choice

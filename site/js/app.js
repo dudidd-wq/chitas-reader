@@ -1,3 +1,5 @@
+import { createCarMode } from './car-mode.js';
+import { DailySpeaker, loadDailyAudio } from './daily-audio-client.js';
 import { nps1Speech } from './bavli-nps1.js';
 import { speechTextForBlock, primaryPartForSegment, ensureAramForms, tagGemaraBlocks } from './gemara-speech.js';
 import { CHOL } from './chol.js';
@@ -750,16 +752,12 @@ const pitchField = () => `<div id="qv-pitch">
 const voiceName = v => v === 'natural' ? 'הקול הגברי הטבעי' : v === 'int8' ? 'הקול הקל' : 'הקול הרגיל';
 // 1.0.59: the local "quality voice". Nothing is downloaded until the reader presses #qv-dl.
 function qvForm() {
-  if (!piperSupported()) return `<fieldset id="qv"><legend>קול איכותי</legend><small>הדפדפן הזה אינו תומך בקול המקומי (WebAssembly / Web Audio); ההקראה משתמשת בקול הדפדפן.</small>${pitchField()}</fieldset>`;
-  return `<fieldset id="qv"><legend>קול איכותי (פועל במכשיר, ניסיוני)</legend>
+  if (!piperSupported()) return `<fieldset id="qv-install"><legend>קול איכותי</legend><small>הדפדפן הזה אינו תומך בקול המקומי (WebAssembly / Web Audio); ההקראה משתמשת בקול הדפדפן.</small>${pitchField()}</fieldset>`;
+  return `<fieldset id="qv-install"><legend>קול איכותי (פועל במכשיר, ניסיוני)</legend>
     ${radio('ttsEngine', prefs.ttsEngine, [['web', 'קול הדפדפן / המכשיר'], ['piper', 'קול איכותי (מקומי)']])}
-    <p class="qv-sub" id="qv-gender-label">בחירת קול:</p>
-    ${radio('ttsGender', prefs.ttsGender, VOICE_CHOICES)}
     <small id="qv-gender-note">${voiceNote(prefs.ttsGender)}</small>
-    <p class="row" id="qv-prev-row"><span>שמע דוגמה:</span> ${VOICE_CHOICES.map(([v, l]) => `<button type="button" class="btn ghost qv-prev" data-v="${v}" aria-label="שמע דוגמה – ${l}">▶ ${l.replace(' (ברירת מחדל)', '')}</button>`).join(' ')}</p>
+    <p class="row" id="qv-local-examples"><span>שמע דוגמה:</span> ${VOICE_CHOICES.map(([v, l]) => `<button type="button" class="btn ghost qv-prev" data-v="${v}" aria-label="שמע דוגמה – ${l}">▶ ${l.replace(' (ברירת מחדל)', '')}</button>`).join(' ')}</p>
     ${pitchField()}
-    <h3 class="set-sub qv-sub" id="qv-havara-label">הגייה</h3>
-    ${radio('ttsHavara', prefs.ttsHavara, HAVARA_CHOICES)}
     <small id="qv-havara-note">${havaraNote(prefs.ttsHavara)}</small>
     <p class="row" id="qv-havara-prev"><span>שמע דוגמה:</span> ${HAVARA_CHOICES.map(([v, l]) => `<button type="button" class="btn ghost qv-prev" data-v="havara-${v}" aria-label="שמע דוגמה – הגייה ${l}">▶ ${l.replace(' (ברירת מחדל)', '')}</button>`).join(' ')}</p>
     <div id="qv-model"${prefs.ttsGender === 'natural' ? ' hidden' : ''}>${radio('ttsModel', prefs.ttsModel, [['full', `רגיל (${mb(voiceBytes('full'))} MB)`], ['int8', `קל, למכשירים חלשים (${mb(voiceBytes('int8'))} MB, איכות מעט נמוכה)`]])}</div>
@@ -865,7 +863,7 @@ async function bindQv(root) {
     dl.disabled = true; prog.hidden = false; prog.value = 0;
     try {
       await installVoice(v, (d, t) => { prog.value = d / t; st.textContent = `מוריד… ${mb(d)} מתוך ${mb(t)} MB`; });
-      setPref('ttsEngine', 'piper'); root.querySelectorAll('input[name=ttsEngine]').forEach(r => { r.checked = r.value === 'piper'; });
+      applyEngine(root, 'piper');
       R.piperBroken = false;
       if (R.speaker) { const was = R.speaker.state; R.speaker.stop(true); R.speaker = null; if (was === 'playing') ttsToggle(); }
       await refresh(); toast(v === 'natural' ? 'הקול הגברי הטבעי הותקן' : 'הקול האיכותי הותקן');
@@ -875,7 +873,7 @@ async function bindQv(root) {
   del.onclick = async () => {
     if (!confirm(DELETE_CONFIRM)) return;
     if (R.speaker instanceof PiperSpeaker) { R.speaker.stop(); R.speaker = null; }
-    await removeVoice(); setPref('ttsEngine', 'web'); root.querySelectorAll('input[name=ttsEngine]').forEach(r => { r.checked = r.value === 'web'; });
+    await removeVoice(); applyEngine(root, 'web');
     await refresh(); toast('הקול האיכותי נמחק מהמכשיר');
   };
   refresh();
@@ -889,28 +887,64 @@ function saidWrongButtons() {
 }
 function sanitizeFullScreen(v) { return ['off', 'manual', 'auto'].includes(v) ? v : 'auto'; }
 function sanitizeFullScreenSize(v) { return ['large', 'xlarge', 'xxlarge'].includes(v) ? v : 'xlarge'; }
+const carSizes = [['large', 'גדול'], ['xlarge', 'גדול מאוד'], ['xxlarge', 'ענק']];
 function fullScreenFields() {
-  const carBridge = typeof window !== 'undefined' && window.ChitasAutoDisplay;
-  const carHtml = carBridge ? `<fieldset class="speak-size-set" id="car-text-set"><legend>טקסט גדול במסך הרכב (Android Auto)</legend>${radio('carLiveText', carBridge.isCarLiveTextEnabled() ? 'on' : 'off', [['on', 'פעיל'], ['off', 'כבוי']])}<small>מציג על מסך הרכב בזמן ההקראה תמונת טקסט עברית גדולה וכותרת חיה של הקטע הנוכחי.</small></fieldset>` : '';
-  return `<fieldset class="speak-size-set" id="fs-mode-set"><legend>מסך מלא בהקראה</legend>${radio('ttsFullScreen', sanitizeFullScreen(prefs.ttsFullScreen), [['off', 'כבוי'], ['manual', 'כפתור ידני'], ['auto', 'אוטומטי בהקראה']])}<small>מציג את הפסוק או הקטע שמוקרא כעת על כל המסך בפונט ענק (בכל שיעור — תניא, חומש, תהילים, רמב״ם ועוד).</small></fieldset><fieldset class="speak-size-set" id="fs-size-set"><legend>גודל פונט במסך מלא</legend>${radio('ttsFullScreenSize', sanitizeFullScreenSize(prefs.ttsFullScreenSize), [['large', 'גדול'], ['xlarge', 'ענק'], ['xxlarge', 'ענק מאוד']])}</fieldset>${carHtml}`;
+  const bridge = window.ChitasAutoDisplay;
+  let live = prefs.carLiveText, scale = prefs.carFontScale, source = prefs.carAudioSource;
+  try {
+    live = bridge?.isCarLiveTextEnabled?.() ?? live;
+    const mode = bridge?.getAudioSourceMode?.();
+    if (mode) source = mode === 'device' ? 'local' : 'auto';
+    const value = bridge?.getCarFontScale?.();
+    if (carSizes.some(([v]) => v === value)) scale = value;
+  } catch { /* local defaults */ }
+  return `
+  <h3 class="set-sub">תצוגה בזמן ההקראה</h3>
+  <fieldset id="fs-mode-set"><legend>מסך מלא בהקראה</legend>
+    ${radio('ttsFullScreen', sanitizeFullScreen(prefs.ttsFullScreen), [['off','כבוי'],['manual','ידני'],['auto','אוטומטי']])}
+    <div id="fs-size-set"><p>גודל הכתב</p>${radio('ttsFullScreenSize', sanitizeFullScreenSize(prefs.ttsFullScreenSize), carSizes)}</div>
+  </fieldset>
+  <fieldset><legend>מצב רכב בטלפון</legend>
+    <button type="button" class="btn" id="car-start">פתיחת מצב רכב · 2 שורות</button>
+    ${check('carLandscape', prefs.carLandscape, 'מעבר אוטומטי לתצוגה לרוחב')}
+    ${check('carWake', prefs.carWake, 'השארת המסך דולק במצב רכב')}
+  </fieldset>
+  <fieldset id="car-text-set"><legend><bdi>Android Auto</bdi></legend>
+    ${check('carLiveText', live, 'הצגת טקסט חי ברכב (2 שורות)')}
+    <p>גודל הכתב ברכב</p>${radio('carFontScale', scale, carSizes)}
+    <p>מקור השמע</p>${radio('carAudioSource', source, [['auto','שמע יומי וקול מקצועי'],['local','מקומי בלבד']])}
+    <small>ההגדרות נשמרות במכשיר ופועלות בגרסאות תומכות של אפליקציית הרכב.</small>
+  </fieldset>`;
 }
 function speakSizeField() {
   return `<fieldset class="speak-size-set" id="speak-size-set"><legend>הגדלת הטקסט המוקרא</legend>${radio('ttsSpeakSize', sanitizeSpeakSize(prefs.ttsSpeakSize), [['off', 'ללא'], ['mid', 'בינוני'], ['large', 'גדול']])}<small>הקטע שמוקרא עכשיו גדל במסך (כשההדגשה דלוקה). בפירוש ארוך, כמו רש״י, מסומנות כשתי שורות בערך בכל פעם, לפי דיבור המתחיל והמשפטים.</small></fieldset>`;
 }
 function ttsForm() {
-  const head = lessonReaderOpen() ? saidWrongButtons() : saidWrongHint();
+  const reading = lessonReaderOpen();
   return `
-  ${head}
-  ${speakSizeField()}
-  ${fullScreenFields()}
+  ${reading ? saidWrongButtons() : ''}
+  <section id="qv" class="tts-primary">
+  <h3 class="set-sub">הגדרות הקראה</h3>
+  <fieldset class="tts-source"><legend>איכות השמע</legend>
+    ${radio('ttsSource', prefs.ttsSource, [['auto','אוטומטי (מומלץ)'],['pro','קול מקצועי'],['local','מקומי מהיר']])}
+    <small id="tts-source-note"></small>
+  </fieldset>
   <h3 class="set-sub" id="tts-voice-h">קול</h3>
+  <div id="qv-gender-label"><span class="sr">בחירת קול</span>${radio('ttsGender', prefs.ttsGender, [['male','גברי'],['deep','עמוק'],['natural','טבעי'],['female','נשי']])}</div>
+  <div id="qv-prev-row"><button type="button" class="btn ghost" id="tts-preview">▶ שמע דוגמה</button></div>
+  <h3 class="set-sub" id="qv-havara-label">הגייה</h3>
+  ${radio('ttsHavara', prefs.ttsHavara, [['israeli','ישראלית'],['chabad','חב״ד']])}
+  <h3 class="set-sub" id="tts-opts-h">מהירות ואפשרויות הקראה</h3>
+  <label class="field"><span>מהירות: <output id="o-rate">${prefs.ttsRate}</output></span><input type="range" name="ttsRate" min="${TTS_RATES[0]}" max="${TTS_RATES.at(-1)}" step="0.1" value="${prefs.ttsRate}"></label>
+  ${fullScreenFields()}
+  ${reading ? '' : saidWrongHint()}
+  <details class="tts-adv-details"><summary>הגדרות מתקדמות (הורדת קולות, בדיקה עצמית, Phonikud, ענן Azure)</summary>
+  ${speakSizeField()}
   ${qvForm()}
   ${proVisible() ? '<div id="pro-slot"></div>' : ''}
   <div id="voice-warn"></div>
   <label class="field"><span>קול הדפדפן / המכשיר (מקומי בלבד)</span><select name="ttsVoice" id="voice-sel"><option value="">ברירת מחדל (עברית, מקומי)</option></select></label>
   <small id="voice-net" hidden>קול המסומן ״מקוון״ אינו פועל במכשיר: הדפדפן היה שולח את הטקסט המוקרא לשרת של ספק הקול (למשל Google, Microsoft או Apple). לכן הוא לא זמין לבחירה, וההקראה משתמשת רק בקול מותקן במכשיר.</small>
-  <h3 class="set-sub" id="tts-opts-h">מהירות ואפשרויות הקראה</h3>
-  <label class="field"><span>מהירות: <output id="o-rate">${prefs.ttsRate}</output></span><input type="range" name="ttsRate" min="${TTS_RATES[0]}" max="${TTS_RATES.at(-1)}" step="0.1" value="${prefs.ttsRate}"></label>
   ${check('ttsStress', prefs.ttsStress, 'הקראה בהטעמה – שליחת הטקסט המנוקד למנוע הדיבור (מומלץ)')}
   <fieldset><legend>הקראת שם ה׳ בפסוקים ובתפילה</legend>${radio('ttsDivineScripture', prefs.ttsDivineScripture, [['hashem', '״השם״ / ״אדשם״ / ״אלוקים״'], ['adonai', 'כהוויתו בתפילה וקריאה (אֲדֹנָי / אֱלֹהִים)']])}
     <small>חומש ותרגומו, נ״ך, תהילים, סידור, ושניים מקרא. פירושים שנלווים לפסוק (רש״י, מצודות וביאור קצר) נקראים לפי ההגדרה של תורה שבעל פה.</small></fieldset>
@@ -928,9 +962,47 @@ function ttsForm() {
   ${check('ttsLockscreen', prefs.ttsLockscreen, 'פקדים במסך הנעילה והשמעה ברקע באייפון (לא נבדק במכשיר אמיתי)')}
   <small>באייפון, כשהאפשרות מסומנת, הקול המקומי מושמע באלמנט שמע רגיל כדי שיוכל להמשיך כשהמסך נעול. זה עדיין לא נבדק במכשיר אמיתי. בדפדפנים אחרים מסלול ההשמעה לא משתנה, ונוספים פקדים במסך הנעילה.</small>
   <label class="field"><span>טיימר שינה</span><select name="ttsSleep">${TTS_SLEEP.map(m => `<option value="${m}" ${prefs.ttsSleep === m ? 'selected' : ''}>${m ? m + ' דקות' : 'כבוי'}</option>`).join('')}</select></label>
-  <small>כשמופעל, ההקראה נעצרת בסוף הקטע שאחרי הזמן שנבחר. השעון רץ גם בהשהיה. השיעור לא מסומן כנלמד. חזרה לקטע הנוכחי: בסרגל ההקראה, «קטע קודם» אחרי כשתי שניות בתוך הקטע.</small>`;
+  <small>כשמופעל, ההקראה נעצרת בסוף הקטע שאחרי הזמן שנבחר. השעון רץ גם בהשהיה. השיעור לא מסומן כנלמד. חזרה לקטע הנוכחי: בסרגל ההקראה, «קטע קודם» אחרי כשתי שניות בתוך הקטע.</small></details></section>`;
+}
+function syncVoiceControls(root) {
+  const note = root.querySelector('#tts-source-note');
+  if (!note) return;
+  const cloud = prefs.ttsEngine === 'cloud';
+  const voices = root.querySelector('#pro-voices');
+  if (voices) {
+    const pro = prefs.ttsEngine === 'pro';
+    if (pro) root.querySelector('#qv-prev-row').before(voices);
+    else root.querySelector('#pro-sample').parentElement.before(voices);
+    const local = root.querySelector('#qv-gender-label');
+    if (pro) root.querySelector('#qv-local-examples').before(local);
+    else root.querySelector('#qv-prev-row').before(local);
+  }
+  note.textContent = cloud ? 'קול Azure נבחר בהגדרות המתקדמות.' : ({
+    auto: 'שמע יומי מוכן, אחריו קול מקצועי מותקן ולבסוף קול מקומי.',
+    pro: 'קול מקצועי במכשיר או שמע יומי מוכן. אם שניהם חסרים יופעל קול מקומי.',
+    local: 'קול מקומי מותקן או קול המכשיר. בחירת הגוון וההגייה חלה על הקול המקומי המותקן.',
+  })[prefs.ttsSource];
+  const selected = { ttsSource: cloud ? '' : prefs.ttsSource, ttsEngine: prefs.ttsEngine,
+    proEngine: cloud ? 'cloud' : prefs.ttsEngine === 'pro' ? 'pro' : 'off' };
+  for (const [name, value] of Object.entries(selected))
+    root.querySelectorAll('input[name=' + name + ']').forEach(r => { r.checked = r.value === value; });
+}
+function applyEngine(root, engine, source = engine === 'pro' ? 'pro' : 'local') {
+  setPref('ttsEngine', engine);
+  setPref('ttsSource', source);
+  syncVoiceControls(root);
 }
 function bindForm(root, onChange) {
+  syncVoiceControls(root);
+  root.querySelector('#tts-preview')?.addEventListener('click', () => {
+    const sample = root.querySelector('#pro-sample');
+    if (prefs.ttsEngine === 'pro' && sample) sample.click();
+    else playSample(prefs.ttsGender);
+  });
+  root.querySelector('#car-start')?.addEventListener('click', () => {
+    if (lessonReaderOpen()) { closeSheet(); enterCar(); }
+    else { R.openCar = true; location.hash = '#/r/chumash/' + currentDate; }
+  });
   const setRate = () => {
     R.speaker?.setRate(prefs.ttsRate);
     const t = $('#t-rate'); if (t) t.value = String(prefs.ttsRate);
@@ -944,7 +1016,18 @@ function bindForm(root, onChange) {
     let v = el.type === 'checkbox' ? el.checked : el.value;
     if (typeof DEFAULT_PREFS[el.name] === 'number') v = Number(v);
     if (el.name === 'il') { v = v === 'true' || v === true; setPref('locationChosen', true); }
-    setPref(el.name, v);
+    if (el.name === 'ttsSource') applyEngine(root, v === 'pro' ? 'pro' : v === 'local' ? 'piper' : 'web', v);
+    else if (el.name === 'ttsEngine') applyEngine(root, v);
+    else setPref(el.name, v);
+    try {
+      const bridge = window.ChitasAutoDisplay;
+      if (el.name === 'carLiveText') bridge?.setCarLiveTextEnabled?.(v);
+      if (el.name === 'carFontScale') bridge?.setCarFontScale?.(v);
+      if (el.name === 'carAudioSource') {
+        if (bridge?.setAudioSourceMode) bridge.setAudioSourceMode(v === 'local' ? 'device' : 'auto');
+        else bridge?.setCarAudioSource?.(v);
+      }
+    } catch { /* the local setting is still saved */ }
     if (el.name === 'ttsGemaraBiurOnly' && v === true) { setPref('ttsVocalizedGemara', false); const m = root.querySelector('input[name=ttsVocalizedGemara]'); if (m) m.checked = false; }
     if (el.name === 'ttsVocalizedGemara' && v === true) { setPref('ttsGemaraBiurOnly', false); const m = root.querySelector('input[name=ttsGemaraBiurOnly]'); if (m) m.checked = false; ensureAramForms(); }
     if (el.name === 'ttsSleep') {
@@ -976,8 +1059,9 @@ function bindForm(root, onChange) {
   if (slot) import('./pro-ui.js').then(m => {
     if (!slot.isConnected) return;
     slot.innerHTML = m.proSettingsHtml(prefs);
+    syncVoiceControls(root);
     return m.bindProSettings(slot, {
-      prefs, setPref, toast, beginSample, stopSample,
+      prefs, setPref: (k, v) => k === 'ttsEngine' ? applyEngine(root, v) : setPref(k, v), toast, beginSample, stopSample,
       pauseReading: () => R.speaker?.pause(),
       onVoiceChange: id => localProSpeaker()?.setVoice(id),
       onEngineChange: () => restartReaderVoice(false),
@@ -1605,9 +1689,60 @@ function vocState(blocks) {
 }
 function niqqudRatio(text) { const L = (text.match(/[\u05D0-\u05EA]/g) || []).length; const N = (text.match(/[\u05B0-\u05BC\u05C1\u05C2\u05C7]/g) || []).length; return N / Math.max(L, 1); }
 
+const car = createCarMode(document.getElementById('car-mode'), {
+  prefs: () => prefs,
+  current() {
+    const s = R.speaker;
+    return { title: R.doc?.title || '', playing: s?.state === 'playing', rate: s?.opts?.rate || R.carRate || prefs.ttsRate,
+      q: s?.queue[s.i], text: (R.segs[R.carStart] || currentSeg())?.querySelector('.t')?.textContent };
+  },
+  toggle: () => ttsToggle(),
+  skip(delta) {
+    if (R.speaker) R.speaker.skip(delta);
+    else {
+      const index = (R.carStart ?? R.segs.indexOf(currentSeg())) + delta;
+      const el = R.segs[index];
+      if (!el) return;
+      if (prefs.layout === 'pages') setPage(pageOf(el));
+      else el.scrollIntoView({ block: 'start' });
+      R.carStart = index;
+      car.render();
+    }
+  },
+  speed(rate) { R.carRate = rate; R.speaker?.setRate(rate); },
+  resize: size => setPref('carSize', size),
+  exit() {
+    R.carStart = R.carRate = null;
+    const s = R.speaker;
+    if (s && s.opts.rate !== prefs.ttsRate) s.setRate(prefs.ttsRate);
+    if (s && s.state !== 'stopped') {
+      // Restore the normal player actions without starting a second keep-alive.
+      s.mediaSession(true);
+      if (s.state === 'paused') {
+        s.keepAlive?.pause();
+        if (navigator.mediaSession) navigator.mediaSession.playbackState = 'paused';
+      }
+    }
+    requestWake();
+  },
+});
+function enterCar() {
+  setFullScreenOpen(false, true);
+  car.open();
+  requestWake();
+}
 async function openReader(unit, iso, sid = null, lib = null) {
   currentDate = iso;
   const lpath = lib?.path || null, seek = lib?.seek || null;
+  R.daily = null;
+  if (!sid && !lib && ['chumash','tehillim','tanya','rambam1','rambam3','hayomyom'].includes(unit)) {
+    // Start metadata lookup alongside text loading. Play never waits on publication.
+    const pending = loadDailyAudio(iso, unit);
+    R.dailyRequest = pending;
+    pending.then(data => { if (R.dailyRequest === pending) R.daily = data; });
+  } else R.dailyRequest = null;
+  R.fsDismissed = car.active;
+  R.carStart = null;
   const auto = R.autoplay; R.autoplay = false;
   // keep the wall-clock sleep deadline across ttsContinuous auto-advance
   const holdSleep = auto ? (R.pendingSleepUntil || R.sleepUntil) : null;
@@ -1657,6 +1792,7 @@ async function openReader(unit, iso, sid = null, lib = null) {
       <button class="btn" id="t-play" aria-label="הפעל">${ICON.play}</button>
       <button class="btn ghost" id="t-fwd" aria-label="קטע הבא">${ICON.rew}</button>
       <button class="btn ghost" id="t-stop" aria-label="עצור">${ICON.stop}</button>
+      <button class="btn ghost" id="t-car" aria-label="מצב רכב" title="מצב רכב"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17v-6l3-7h12l3 7v6H3Zm0-6h18M5 17v3m14-3v3M6 14h3m6 0h3"/></svg></button>
       <button class="btn ghost" id="t-fs" aria-label="מסך מלא להקראה" title="מסך מלא להקראה">⛶</button>
       <button class="btn ghost" id="t-set" aria-label="הגדרות הקראה" aria-haspopup="dialog">${ICON.gear}</button>
       <label class="sr" for="t-rate">מהירות</label>
@@ -1688,6 +1824,7 @@ async function openReader(unit, iso, sid = null, lib = null) {
       <button type="button" class="btn ghost" id="tts-fs-back" aria-label="קטע קודם">${ICON.fwd}</button>
       <button type="button" class="btn tts-fs-play" id="tts-fs-play" aria-label="השהה">${ICON.pause}</button>
       <button type="button" class="btn ghost" id="tts-fs-fwd" aria-label="קטע הבא">${ICON.rew}</button>
+      <button type="button" class="btn ghost" id="tts-fs-car">מצב רכב</button>
       <button type="button" class="btn ghost" id="tts-fs-set" aria-label="הגדרות הקראה">${ICON.gear}</button>
     </div>
   </div>
@@ -1740,6 +1877,7 @@ async function openReader(unit, iso, sid = null, lib = null) {
   const p = getProgress(iso, unit);
   if (p?.pos && !p.done) restore(p);
   requestWake();
+  if (R.openCar) { R.openCar = false; enterCar(); }
   if (dayFocus) dayMoved(dayFocus, plan, iso);
   if (auto) ttsToggle();
 }
@@ -2468,6 +2606,7 @@ function bindReaderUi() {
   $('#t-play').onclick = () => ttsToggle();
   $('#t-stop').onclick = () => { ++ttsRequest; R.speaker?.stop(); R.speaker = null; R.proBroken = false; R.proRetries = 0; };
   $('#t-set').onclick = () => openSheet('tts');
+  $('#t-car').onclick = enterCar;
   $('#t-fs').onclick = () => setFullScreenOpen(true, true);
   $('#tts-fs-close').onclick = () => setFullScreenOpen(false, true);
   $('#tts-fs-dec').onclick = () => stepFullScreenSize(-1);
@@ -2475,6 +2614,7 @@ function bindReaderUi() {
   $('#tts-fs-play').onclick = () => ttsToggle();
   $('#tts-fs-back').onclick = () => R.speaker?.skip(-1);
   $('#tts-fs-fwd').onclick = () => R.speaker?.skip(1);
+  $('#tts-fs-car').onclick = enterCar;
   $('#tts-fs-set').onclick = () => { setFullScreenOpen(false, false); openSheet('tts'); };
   syncFullScreenUi();
   $('#t-back').onclick = () => R.speaker?.skip(-1);
@@ -2500,6 +2640,7 @@ document.addEventListener('fullscreenchange', () => {
 // Escape never leaves the text: it closes the innermost layer only (word pop-up → sheet → full screen / hidden bars).
 // Going back to the day is the explicit ‹ button (or the browser's Back).
 function readerEscape() {
+  if (!$('#tts-fs').hidden) { setFullScreenOpen(false, true); return 'speech'; }
   if (document.querySelector('.gloss-pop')) return 'popup';          // gloss.js closes it
   if (!$('#sheet').hidden) { closeSheet(); return 'sheet'; }
   if (Date.now() - fsExitT < 400) return 'fullscreen';                // this Esc already left full screen
@@ -2508,7 +2649,7 @@ function readerEscape() {
   return 'none';
 }
 document.addEventListener('keydown', e => {
-  if ($('#reader').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (car.active || $('#reader').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
   const k = e.key;
   if (k !== 'Escape' && e.target.closest('input, select, textarea')) return;
   if (k === 'Escape') { R.lastEsc = readerEscape(); return; }
@@ -2557,7 +2698,6 @@ function openSheet(kind, note = '') {
     else if (name === 'wakeLock') requestWake();
     else if (name === 'ttsSpeakSize') { syncSpeakSize(); const ch = document.querySelector('.hl-now'); if (ch && prefs.layout === 'pages' && sanitizeSpeakSize(prefs.ttsSpeakSize) !== 'off' && $('#vp') && $('#rc')) layout(); if (ch) requestAnimationFrame(() => followSpeech(ch.closest('.seg') || ch, 0, ch)); }
     else if (name === 'ttsFullScreen' || name === 'ttsFullScreenSize') { syncFullScreenUi(); if (name === 'ttsFullScreen' && sanitizeFullScreen(prefs.ttsFullScreen) === 'auto' && R.speaker?.state === 'playing') setFullScreenOpen(true, false); }
-    else if (name === 'carLiveText') { try { window.ChitasAutoDisplay?.setCarLiveTextEnabled(sh.querySelector('input[name="carLiveText"]:checked')?.value === 'on'); } catch {} }
     else if (name.startsWith('tts') && !['ttsRate', 'ttsPitch', 'ttsSleep', 'ttsLiveHighlight', 'ttsSpeakSize', 'ttsFullScreen', 'ttsFullScreenSize'].includes(name)) {
       // The active pro speaker handles havara directly. These other controls belong to the quality or device voice.
       if (localProSpeaker() && ['ttsHavara', 'ttsGender', 'ttsModel', 'ttsVoice', 'ttsStress'].includes(name)) return;
@@ -2608,7 +2748,7 @@ function ttsSegments() {
     const verseSpeech = primary.text || (tSrc ? unAbbr(ttsHtml(tSrc)).replace(/<span class="(vn|hn|ketiv|sr)[^>]*>.*?<\/span>/g, '') : '');
     const parts = [], accParts = [], primaryParts = [], hls = [], divineNames = [];
     const pushPart = (text, acc, isPrimary, hl, dname) => { parts.push(text); accParts.push(acc); primaryParts.push(isPrimary); hls.push(hl || null); divineNames.push(dname); };
-    const wrapHost = (el, prefix) => el ? prepareFollowChunks(el, { idPrefix: prefix, maxLetters: letterBudget(el) }) : null;
+    const wrapHost = (el, prefix) => el ? prepareFollowChunks(el, { idPrefix: prefix, maxLetters: car.active ? 36 : letterBudget(el) }) : null;
     const tEl = s.querySelector('.t');
     const block = byId?.get(s.dataset.id);
     const sbv = sbm?.get(s.dataset.id);
@@ -2696,7 +2836,7 @@ function showTtsBar(on) { $('#ttsctl').hidden = !on; $('#rb').classList.toggle('
 function personalText() { return !!R.sid || R.unit === 'tehillim' || (!R.lib && !(R.unit in UNITS)); }
 async function ttsEngine() {
   // the pro / cloud voice was not available: Piper if it is installed, else the device voice (no "not installed" nag)
-  if (['pro', 'cloud'].includes(prefs.ttsEngine)) return !R.piperBroken && piperSupported() && (await voiceStatus())[modelFor(prefs.ttsGender, prefs.ttsModel)] ? 'piper' : 'web';
+  if (prefs.ttsSource === 'auto' || ['pro', 'cloud'].includes(prefs.ttsEngine)) return !R.piperBroken && piperSupported() && (await voiceStatus())[modelFor(prefs.ttsGender, prefs.ttsModel)] ? 'piper' : 'web';
   if (prefs.ttsEngine !== 'piper' || R.piperBroken || !piperSupported()) return 'web';
   if ((await voiceStatus())[modelFor(prefs.ttsGender, prefs.ttsModel)]) return 'piper';
   // 1.0.224: the fall-back is the browser's *local* voice only; with none, ttsToggle stops with a clear message
@@ -2817,7 +2957,7 @@ function restartReaderVoice(restartOther) {
     return;
   }
   const playing = s.state === 'playing', pro = localProSpeaker();
-  const q = pro?.queue[pro.sentenceStart()];
+  const q = pro?.queue[pro.sentenceStart()] || s.queue[s.i];
   if (!restartOther) saveSay();
   s.stop(true); R.speaker = null;
   if (playing && (pro || restartOther)) ttsToggle(q ? { doc: R.doc, q } : null);
@@ -2834,30 +2974,37 @@ async function startReaderSpeech(resume, request) {
   if (R.speaker) { R.speaker.toggle(); return; }
   const unit = R.unit, iso = R.iso, doc = R.doc;
   if (!doc) return; // still loading (e.g. right after a day change): nothing to read yet
-  const wantPro = ['pro', 'cloud'].includes(prefs.ttsEngine) && !(prefs.ttsEngine === 'cloud' ? R.cloudBroken : R.proBroken) && proVisible();
-  const engine = wantPro ? 'pro?' : ['piper', 'pro', 'cloud'].includes(prefs.ttsEngine) && !R.piperBroken && piperSupported() ? 'piper?' : 'web';
-  if (engine === 'web' && !ttsSupported()) { toast('הדפדפן אינו תומך בהקראה'); return; }
+  const automatic = prefs.ttsSource === 'auto' && prefs.ttsEngine === 'web';
+  const segmentIds = R.daily && new Set(R.segs.map(el => el.dataset.id));
+  const daily = (automatic || prefs.ttsEngine === 'pro') && !R.lib && !R.sid && !R.personal &&
+    prefs.ttsHavara === 'israeli' && !prefs.ttsBiur && prefs.ttsSkipCites &&
+    prefs.ttsDivineScripture === 'hashem' && prefs.ttsDivineOral === 'hashem' &&
+    (unit !== 'chumash' || (prefs.ttsRashi && prefs.il && prefs.rashi)) && R.daily?.date === iso && R.daily.lessonId === unit &&
+    R.daily.phrases.every(p => !p.segmentId || segmentIds.has(p.segmentId)) ? R.daily : null;
+  const wantPro = !daily && (automatic || ['pro', 'cloud'].includes(prefs.ttsEngine)) && !(prefs.ttsEngine === 'cloud' ? R.cloudBroken : R.proBroken) && proVisible();
+  const engine = daily ? 'daily' : wantPro ? 'pro?' : (automatic || ['piper', 'pro', 'cloud'].includes(prefs.ttsEngine)) && !R.piperBroken && piperSupported() ? 'piper?' : 'web';
+  if (engine === 'web' && !ttsSupported()) { car.close(); toast('הדפדפן אינו תומך בהקראה'); return; }
   // the AudioContext must start inside the click: make it now, before anything is awaited
   if (engine === 'piper?' || engine === 'pro?') try { PiperSpeaker.prototype.ctx.call({}); } catch { /* checked again on play */ }
   let PM = null, lex = null, proOk = null;
   if (engine === 'pro?') {
     try { PM = prefs.ttsEngine === 'cloud' ? await import('./cloud.js') : await import('./pro-voice.js'); } catch { PM = null; }
     if (request !== ttsRequest) return;
-    if (PM && prefs.ttsEngine === 'pro') { proOk = await PM.proReady(); if (proOk.ok) lex = await PM.loadVoclex(); else PM = null; }
+    if (PM && prefs.ttsEngine !== 'cloud') { proOk = await PM.proReady().catch(() => null); if (proOk?.ok) lex = await PM.loadVoclex().catch(() => null); else PM = null; }
     if (PM && prefs.ttsEngine === 'cloud') { const info = await PM.cloudKeyInfo().catch(() => ({})); if (!PM.cloudOptedIn() || !info.has || personalText() || savedFlags().cloud !== 'on') PM = null; else { try { lex = await (await import('./pro-voice.js')).loadVoclex(); } catch { /* optional voclex */ } } }
     if (request !== ttsRequest) return;
-    if (!PM) toast(prefs.ttsEngine === 'cloud' ? (personalText() ? 'טקסט אישי לא נשלח לענן – ההקראה בקול שבמכשיר.' : 'הקול בענן אינו מוגדר (הסכמה ומפתח בהגדרות) – ההקראה בקול שבמכשיר.') : `הקול המקצועי אינו מוכן (${({ 'not-installed': 'לא הורד', 'no-selftest': 'נדרשת בדיקה עצמית', slow: 'המכשיר איטי מדי', crashes: 'הושבת אחרי קריסות', '32bit': 'מכשיר 32 סיביות', unsupported: 'הדפדפן לא תומך' })[proOk?.reason] || 'לא זמין'}) – ההקראה בקול הקיים.`);
+    if (!PM && !automatic) toast(prefs.ttsEngine === 'cloud' ? (personalText() ? 'טקסט אישי לא נשלח לענן – ההקראה בקול שבמכשיר.' : 'הקול בענן אינו מוגדר (הסכמה ומפתח בהגדרות) – ההקראה בקול שבמכשיר.') : `הקול המקצועי אינו מוכן (${({ 'not-installed': 'לא הורד', 'no-selftest': 'נדרשת בדיקה עצמית', slow: 'המכשיר איטי מדי', crashes: 'הושבת אחרי קריסות', '32bit': 'מכשיר 32 סיביות', unsupported: 'הדפדפן לא תומך' })[proOk?.reason] || 'לא זמין'}) – ההקראה בקול הקיים.`);
   }
-  const eng = PM ? prefs.ttsEngine : engine === 'web' ? 'web' : await ttsEngine();
-  if (eng === 'web' && !ttsSupported()) { toast('הדפדפן אינו תומך בהקראה'); return; }
+  const eng = daily ? 'daily' : PM ? (automatic ? 'pro' : prefs.ttsEngine) : engine === 'web' ? 'web' : await ttsEngine();
+  if (eng === 'web' && !ttsSupported()) { car.close(); toast('הדפדפן אינו תומך בהקראה'); return; }
   if (eng === 'web') await waitForVoices();
   if (request !== ttsRequest || R.doc !== doc) return;
   // 1.0.224: local voices only. No local Hebrew voice (network voices are never used): say so and stop – nothing is sent to a vendor.
-  if (eng === 'web' && !hebrewVoices().length) { openSheet('tts', TTS_ERR['no-voice']); return; }
+  if (eng === 'web' && !hebrewVoices().length) { car.close(); openSheet('tts', TTS_ERR['no-voice']); return; }
   if (request !== ttsRequest || R.unit !== unit || R.iso !== iso || R.doc !== doc || R.speaker) return;
   if (needsAramForms()) await ensureAramForms();
   if (request !== ttsRequest || R.unit !== unit || R.iso !== iso || R.doc !== doc || R.speaker) return;
-  R.speaker = new (eng === 'pro' ? PM.ProSpeaker : eng === 'cloud' ? PM.CloudSpeaker : eng === 'piper' ? PiperSpeaker : Speaker)({
+  R.speaker = new (daily ? DailySpeaker : eng === 'pro' ? PM.ProSpeaker : eng === 'cloud' ? PM.CloudSpeaker : eng === 'piper' ? PiperSpeaker : Speaker)({
     onSegment: (i, frac = 0, q) => {
       const el = R.segs[i]; if (!el) return;
       (R.heardSi ||= new Set()).add(i);
@@ -2869,10 +3016,16 @@ async function startReaderSpeech(resume, request) {
       };
       go();
       updateFullScreenContent(el, chunk);
+      car.render();
       if (chunk && sanitizeSpeakSize(prefs.ttsSpeakSize) !== 'off') requestAnimationFrame(go);
       saveSay();
     },
     onState: st => {
+      car.render();
+      if (st === 'playing' && !car.active && !R.fsDismissed && prefs.ttsFullScreen === 'auto') setFullScreenOpen(true);
+      if (st === 'stopped') setFullScreenOpen(false);
+      $('#tts-fs-play').innerHTML = st === 'playing' ? ICON.pause : ICON.play;
+      $('#tts-fs-play').setAttribute('aria-label', st === 'playing' ? 'השהה' : 'הפעל');
       showTtsBar(st !== 'stopped' || R.ttsShown);
       const was = $('#rb').classList.contains('speaking');
       $('#rb').classList.toggle('speaking', st !== 'stopped');
@@ -2894,15 +3047,21 @@ async function startReaderSpeech(resume, request) {
       }
     },
     // Only a run that really reached the end with every chunk spoken marks the lesson as read / moves on.
-    onEnd: ({ complete }) => {
+    onEnd: ({ complete, skipped }) => {
+      if (skipped) { clearSleepTimer(true); return; }
       if (!complete) { clearSleepTimer(true); toast(TTS_ERR.silent); return; }
       R.saidComplete = true; R.proRetries = 0;
       if (prefs.ttsContinuous && nextUnitId()) nextUnit(true);
       else { clearSleepTimer(true); setProgress(...pk(), { done: true, frac: 1 }); }
     },
     onError: code => {
-      clearSleepTimer(true);
+      if (code !== 'daily') clearSleepTimer(true);
       R.speaker = null; R.ttsShown = false; showTtsBar(false);
+      if (code === 'daily') {
+        R.daily = null;
+        ttsToggle({ doc, q: dailyPlayer.queue[dailyPlayer.i] });
+        return;
+      }
       if (/^(pro|cloud)-ein-unresolved$/.test(code)) {
         toast('ההקראה נעצרה כי חסר ניקוד למילה אין. השיעור לא סומן כנלמד.');
         return;
@@ -2929,21 +3088,24 @@ async function startReaderSpeech(resume, request) {
         return;
       }
       // round 6: the no-voice message is written inside the sheet, above the install steps – a toast covered them
-      if (code === 'no-voice') { openSheet('tts', TTS_ERR[code]); return; }
+      if (code === 'no-voice') { car.close(); openSheet('tts', TTS_ERR[code]); return; }
       toast(TTS_ERR[code] || `ההקראה נעצרה בגלל שגיאה במנוע הדיבור (${code}). השיעור לא סומן כנלמד.`);
     },
   });
-  R.speaker.load(ttsSegments(), { rate: prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit, proVoice: proVoicePref(), lex, phonikud: !!proOk?.phonikud, phonikudPrepass: !!proOk?.phonikud && proPhonikudPrepass(), personal: personalText(), guardNames: ['pro', 'cloud'].includes(prefs.ttsEngine) },
+  const dailyPlayer = daily && R.speaker;
+  R.speaker.load(ttsSegments(), { daily, rate: R.carRate || prefs.ttsRate, voice: prefs.ttsVoice, stress: prefs.ttsStress, divineName: prefs.ttsDivineOral, divineScripture: prefs.ttsDivineScripture, divineOral: prefs.ttsDivineOral, skipCites: prefs.ttsSkipCites, lockscreen: prefs.ttsLockscreen, variant: prefs.ttsModel, voiceGender: prefs.ttsGender, havara: prefs.ttsHavara, pitch: prefs.ttsPitch, unit: R.unit, proVoice: proVoicePref(), lex, phonikud: !!proOk?.phonikud, phonikudPrepass: !!proOk?.phonikud && proPhonikudPrepass(), personal: personalText(), guardNames: ['pro', 'cloud'].includes(prefs.ttsEngine) },
     { title: R.doc.title + ' – ' + R.doc.subtitle, album: R.lib ? 'ספרייה' : dayPlan(R.iso, { il: prefs.il }).hebDate });
   if (!R.speaker.queue.length) {
     R.speaker = null; R.ttsShown = false; showTtsBar(false);
+    car.close();
     toast('אין ביאור להקראה בשיעור הזה');
     return;
   }
   const cur = currentSeg();
   R.ttsShown = true; showTtsBar(true);
   const p = getProgress(...pk());
-  const target = resume?.doc === doc ? resume.q : null;
+  const target = resume?.doc === doc ? resume.q : R.carStart != null ? { si: R.carStart, frac: 0 } : null;
+  R.carStart = null;
   const curI = target?.si ?? Math.max(0, R.segs.indexOf(cur));
   let qi;
   if (target) {
@@ -2970,7 +3132,7 @@ async function startReaderSpeech(resume, request) {
 // ---------------- Wake lock ----------------
 async function requestWake() {
   try {
-    if (prefs.wakeLock && 'wakeLock' in navigator && !$('#reader').hidden) { if (!R.wake) { R.wake = await navigator.wakeLock.request('screen'); R.wake.addEventListener('release', () => { R.wake = null; }); } }
+    if (!car.active && prefs.wakeLock && 'wakeLock' in navigator && !$('#reader').hidden) { if (!R.wake) { R.wake = await navigator.wakeLock.request('screen'); R.wake.addEventListener('release', () => { R.wake = null; }); } }
     else if (R.wake) { await R.wake.release(); R.wake = null; }
   } catch { R.wake = null; }
 }
@@ -2985,6 +3147,7 @@ function closeReader() {
   R.ttsShown = false; clearTimeout(R.hideT);
   if (R.doc && R.unit) { const a = anchor(); if (a) setProgress(...pk(), { sec: null, ...a }); }
   el.hidden = true; el.innerHTML = ''; document.body.style.overflow = '';
+  if (car.active) car.close();
   $('#app').hidden = false;
   syncNav();
   R.unit = null; R.sid = null; R.lib = null; R.libInfo = null; R.personal = false; R.doc = null; document.title = 'חת״ת ורמב״ם – קריאה יומית';
@@ -2996,7 +3159,11 @@ if (!prefs.locationChosen) prefs.il = guessIsrael();  // stated default until th
 applyPrefs();
 route(); syncNav();
 // 1.0.259: the pro voice reloads the page once to turn on cross-origin isolation; come back to the הקראה settings the user was in
-try { if (localStorage.getItem('pro-reopen-tts-sheet') === '1') { localStorage.removeItem('pro-reopen-tts-sheet'); if (!$('#reader').hidden) setTimeout(() => openSheet('tts'), 300); } } catch { /* blocked */ }
+try { if (localStorage.getItem('pro-reopen-tts-sheet') === '1') { localStorage.removeItem('pro-reopen-tts-sheet'); if (!$('#reader').hidden) setTimeout(() => {
+    openSheet('tts');
+    const details = $('#sheet .tts-adv-details');
+    if (details) details.open = true;
+  }, 300); } } catch { /* blocked */ }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // Update flow: the new worker activates immediately (skipWaiting); the running page still has the old code,
   // so reload at once on the home page, or offer a reload in the reader (never interrupt reading/TTS).

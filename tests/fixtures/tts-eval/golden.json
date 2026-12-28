@@ -252,8 +252,8 @@
   "rashi-gen1-1": {
    "prep": "בְּרֵאשִׁית. אָמַר רַבִּי יִצְחָק לֹא הָיָה צָרִיךְ לְהַתְחִיל אֶת הַתּוֹרָה אֶלָּא מֵהַחֹדֶשׁ הַזֶּה לָכֶם, שֶׁהִיא מִצְוָה רִאשׁוֹנָה שֶׁנִּצְטַוּוּ בָּהּ יִשׂרָאֵל, וּמַה טַּעַם",
    "ipa": {
-    "israeli": "beʁeʃˈit. ʔamˈaʁ ʁabˈi jitsχˈak lˈo hajˈa tsaʁˈiχ lehatχˈil ʔˈet hatoʁˈa ʔelˈa mehaχˈodeʃ hazˈe laχˈem, ʃehˈi mitsvˈa ʁiʃonˈa ʃenitstavu bˈa jisʁaʔˈel, ʔumˈa taʔˈam",
-    "chabad": "beʁˈejʃis. ˈomaʁ ʁˈabi jˈitsχok lˈoj hˈojo tsˈoʁiχ lehˈasχil ˈes hatˈojʁo ˈelo mejhaχˈojdeʃ hazˈe lˈoχem, ʃˈehi mˈitsvo ʁiʃˈojno ʃenitstˈavu bˈo jisʁˈoejl, ʔumˈa tˈaam"
+    "israeli": "beʁeʃˈit. ʔamˈaʁ ʁabˈi jitsχˈak lˈo hajˈa tsaʁˈiχ lehatχˈil ʔˈet hatoʁˈa ʔelˈa mehaχˈodeʃ hazˈe laχˈem, ʃehˈi mitsvˈa ʁiʃonˈa ʃenitstavˈu bˈa jisʁaʔˈel, ʔumˈa taʔˈam",
+    "chabad": "beʁˈejʃis. ˈomaʁ ʁˈabi jˈitsχok lˈoj hˈojo tsˈoʁiχ lehˈasχil ˈes hatˈojʁo ˈelo mejhaχˈojdeʃ hazˈe lˈoχem, ʃehˈi mˈitsvo ʁiʃˈojno ʃenitstˈavu bˈo jisʁˈoejl, ʔumˈa tˈaam"
    },
    "trace": {
     "israeli": [
@@ -274,7 +274,7 @@
      "שֶׁהִיא|ʃehˈi|0|default",
      "מִצְוָה|mitsvˈa|0|exc",
      "רִאשׁוֹנָה|ʁiʃonˈa|0|default",
-     "שֶׁנִּצְטַוּוּ|ʃenitstavu|0|suf2",
+     "שֶׁנִּצְטַוּוּ|ʃenitstavˈu|0|suf2",
      "בָּהּ|bˈa|0|mono",
      "יִשׂרָאֵל|jisʁaʔˈel|0|default",
      "וּמַה|ʔumˈa|0|default",
@@ -295,7 +295,7 @@
      "מֵהַחֹדֶשׁ|mejhaχˈojdeʃ|1|suf2",
      "הַזֶּה|hazˈe|0|default",
      "לָכֶם|lˈoχem|1|default+milel",
-     "שֶׁהִיא|ʃˈehi|1|default+milel",
+     "שֶׁהִיא|ʃehˈi|0|default",
      "מִצְוָה|mˈitsvo|1|exc+milel",
      "רִאשׁוֹנָה|ʁiʃˈojno|1|default+milel",
      "שֶׁנִּצְטַוּוּ|ʃenitstˈavu|1|suf2+milel",
@@ -310,7 +310,7 @@
    "prep": "תֹהוּ וָבֹהוּ. תֹּהוּ לְשׁוֹן תֵּמַהּ וְשִׁמָּמוֹן, שֶׁאָדָם תּוֹהֵא וּמִשְׁתּוֹמֵם עַל בֹּהוּ שֶׁבָּהּ:",
    "ipa": {
     "israeli": "tˈohu vavˈohu. tˈohu leʃˈon temˈa veʃimamˈon, ʃeʔadˈam tohˈe ʔumiʃtomˈem ʔˈal bˈohu ʃebˈa.",
-    "chabad": "sˈojhu vovˈojhu. tˈojhu leʃˈojn tˈejma veʃimˈomojn, ʃeˈodom tˈojhej ʔumiʃtˈojmejm ˈal bˈojhu ʃˈebo."
+    "chabad": "sˈojhu vovˈojhu. tˈojhu leʃˈojn tˈejma veʃimˈomojn, ʃeˈodom tˈojhej ʔumiʃtˈojmejm ˈal bˈojhu ʃebˈo."
    },
    "trace": {
     "israeli": [
@@ -339,7 +339,7 @@
      "וּמִשְׁתּוֹמֵם|ʔumiʃtˈojmejm|1|default+milel",
      "עַל|ˈal|0|mono",
      "בֹּהוּ|bˈojhu|1|suf1",
-     "שֶׁבָּהּ|ʃˈebo|1|default+milel"
+     "שֶׁבָּהּ|ʃebˈo|0|default"
     ]
    }
   },
@@ -572,8 +572,8 @@
   "rambam-brachot1-2": {
    "prep": "וּמִדִּבְרֵי סוֹפְרִים לְבָרֵךְ עַל כׇּל מַאֲכָל תְּחִלָּה וְאַחַר כָּךְ יֵהָנֶה מִמֶּנּוּ וַאֲפִילּוּ נִתְכַּוּין לֶאֱכֹול אוֹ לִשְׁתּוֹת כׇּל שֶׁהוּא מְבָרֵךְ וְאַחַר כָּךְ יֵהָנֶה וְכֵן",
    "ipa": {
-    "israeli": "ʔumidivʁˈej sofeʁˈim levaʁˈeχ ʔˈal kˈol maʔaχˈol teχilˈa veʔaχˈaʁ kˈaχ jehanˈe mimˈenu vaʔafilˈu nitkˈaun leʔeχˈol ʔˈo liʃtˈot kˈol ʃehˈu mevaʁˈeχ veʔaχˈaʁ kˈaχ jehanˈe veχˈen",
-    "chabad": "ʔumidˈivʁej sˈojfeʁim levˈoʁejχ ˈal kˈol maaχˈol teχˈilo veˈaχaʁ kˈoχ jejhˈone mimˈenu vaafˈilu nˈiskaun leeχˈojl ˈoj lˈiʃtojs kˈol ʃˈehu mevˈoʁejχ veˈaχaʁ kˈoχ jejhˈone veχˈejn"
+    "israeli": "ʔumidivʁˈej sofeʁˈim levaʁˈeχ ʔˈal kˈol maʔaχˈol teχilˈa veʔaχˈaʁ kˈaχ jehanˈe mimˈenu vaʔafˈilu nitkˈaun leʔeχˈol ʔˈo liʃtˈot kˈol ʃehˈu mevaʁˈeχ veʔaχˈaʁ kˈaχ jehanˈe veχˈen",
+    "chabad": "ʔumidˈivʁej sˈojfeʁim levˈoʁejχ ˈal kˈol maaχˈol teχˈilo veˈaχaʁ kˈoχ jejhˈone mimˈenu vaafˈilu nˈiskaun leeχˈojl ˈoj lˈiʃtojs kˈol ʃehˈu mevˈoʁejχ veˈaχaʁ kˈoχ jejhˈone veχˈejn"
    },
    "trace": {
     "israeli": [
@@ -588,7 +588,7 @@
      "כָּךְ|kˈaχ|0|mono",
      "יֵהָנֶה|jehanˈe|0|default",
      "מִמֶּנּוּ|mimˈenu|1|suf1",
-     "וַאֲפִילּוּ|vaʔafilˈu|0|suf2",
+     "וַאֲפִילּוּ|vaʔafˈilu|1|extraExc",
      "נִתְכַּוּין|nitkˈaun|0|default",
      "לֶאֱכֹול|leʔeχˈol|0|default",
      "אוֹ|ʔˈo|0|mono",
@@ -613,13 +613,13 @@
      "כָּךְ|kˈoχ|0|mono",
      "יֵהָנֶה|jejhˈone|1|default+milel",
      "מִמֶּנּוּ|mimˈenu|1|suf1",
-     "וַאֲפִילּוּ|vaafˈilu|1|suf2+milel",
+     "וַאֲפִילּוּ|vaafˈilu|1|extraExc",
      "נִתְכַּוּין|nˈiskaun|1|default+milel",
      "לֶאֱכֹול|leeχˈojl|0|default",
      "אוֹ|ˈoj|0|mono",
      "לִשְׁתּוֹת|lˈiʃtojs|1|default+milel",
      "כׇּל|kˈol|0|mono",
-     "שֶׁהוּא|ʃˈehu|1|default+milel",
+     "שֶׁהוּא|ʃehˈu|0|default",
      "מְבָרֵךְ|mevˈoʁejχ|1|default+milel",
      "וְאַחַר|veˈaχaʁ|1|default+milel",
      "כָּךְ|kˈoχ|0|mono",
@@ -631,7 +631,7 @@
   "rambam-brachot1-3": {
    "prep": "וּכְשֵׁם שֶׁמְּבָרְכִין עַל הַהֲנָיָיה כָּךְ מְבָרְכִין עַל כׇּל מִצְוָה וּמִצְוָה וְאַחַר כָּךְ יַעֲשֶׂה אוֹתָהּ וּבְרָכוֹת רַבּוֹת תִּקְּנוּ חֲכָמִים דֶּרֶךְ שֶׁבַח וְהוֹדָיָה וְדֶרֶךְ בַּקָּשָׁה",
    "ipa": {
-    "israeli": "ʔuχeʃˈem ʃemevaʁχˈin ʔˈal hahanajˈa kˈaχ mevaʁχˈin ʔˈal kˈol mitsvˈa ʔumitsvˈa veʔaχˈaʁ kˈaχ jaʔasˈe ʔotˈa ʔuveʁaχˈot ʁabˈot tˈikenu χaχamˈim dˈeʁeχ ʃˈevaχ vehodajˈa vedˈeʁeχ bakaʃˈa",
+    "israeli": "ʔuχeʃˈem ʃemevaʁχˈin ʔˈal hahanajˈa kˈaχ mevaʁχˈin ʔˈal kˈol mitsvˈa ʔumitsvˈa veʔaχˈaʁ kˈaχ jaʔasˈe ʔotˈa ʔuveʁaχˈot ʁabˈot tikenˈu χaχamˈim dˈeʁeχ ʃˈevaχ vehodajˈa vedˈeʁeχ bakaʃˈa",
     "chabad": "ʔuχeʃˈejm ʃemevˈoʁχin ˈal hahanˈojo kˈoχ mevˈoʁχin ˈal kˈol mˈitsvo ʔumˈitsvo veˈaχaʁ kˈoχ jaasˈe ˈojso ʔuveʁˈoχojs ʁˈabojs tˈikenu χaχˈomim dˈeʁeχ ʃˈevaχ vehojdˈojo vedˈeʁeχ bakˈoʃo"
    },
    "trace": {
@@ -652,7 +652,7 @@
      "אוֹתָהּ|ʔotˈa|0|default",
      "וּבְרָכוֹת|ʔuveʁaχˈot|0|default",
      "רַבּוֹת|ʁabˈot|0|default",
-     "תִּקְּנוּ|tˈikenu|1|suf1",
+     "תִּקְּנוּ|tikenˈu|0|extraExc",
      "חֲכָמִים|χaχamˈim|0|default",
      "דֶּרֶךְ|dˈeʁeχ|1|suf2",
      "שֶׁבַח|ʃˈevaχ|1|suf2",
@@ -677,7 +677,7 @@
      "אוֹתָהּ|ˈojso|1|default+milel",
      "וּבְרָכוֹת|ʔuveʁˈoχojs|1|default+milel",
      "רַבּוֹת|ʁˈabojs|1|default+milel",
-     "תִּקְּנוּ|tˈikenu|1|suf1",
+     "תִּקְּנוּ|tˈikenu|1|extraExc+milel",
      "חֲכָמִים|χaχˈomim|1|default+milel",
      "דֶּרֶךְ|dˈeʁeχ|1|suf2",
      "שֶׁבַח|ʃˈevaχ|1|suf2",
@@ -690,12 +690,12 @@
   "tanya-la1-1": {
    "prep": "תַּנְיָא: \"מַשְׁבִּיעִים אוֹתוֹ, תְּהִי צַדִּיק וְאַל תְּהִי רָשָׁע. וַאֲפִילוּ כָּל הָעוֹלָם כּוּלּוֹ אוֹמְרִים לְךָ צַדִּיק אַתָּה, הֱיֵה",
    "ipa": {
-    "israeli": "tanjˈa. maʃbiʔˈim ʔotˈo, tehˈi tsadˈik veʔˈal tehˈi ʁaʃˈa. vaʔafˈilu kˈol haʔolˈam kulˈo ʔomeʁˈim leχˈa tsadˈik ʔatˈa, hejˈe",
-    "chabad": "tˈanjo. maʃbˈiim ˈojsoj, tehˈi tsˈadik veˈal tehˈi ʁˈoʃo. vaafˈilu kˈol hoˈojlom kˈuloj ˈojmeʁim leχˈo tsˈadik ˈato, hejˈej"
+    "israeli": "tˈanja, maʃbiʔˈim ʔotˈo, tehˈi tsadˈik veʔˈal tehˈi ʁaʃˈa. vaʔafˈilu kˈol haʔolˈam kulˈo ʔomeʁˈim leχˈa tsadˈik ʔatˈa, hejˈe",
+    "chabad": "tˈanjo, maʃbˈiim ˈojsoj, tehˈi tsˈadik veˈal tehˈi ʁˈoʃo. vaafˈilu kˈol hoˈojlom kˈuloj ˈojmeʁim leχˈo tsˈadik ˈato, hejˈej"
    },
    "trace": {
     "israeli": [
-     "תַּנְיָא|tanjˈa|0|default",
+     "תַּנְיָא|tˈanja|1|extraExc",
      "מַשְׁבִּיעִים|maʃbiʔˈim|0|default",
      "אוֹתוֹ|ʔotˈo|0|default",
      "תְּהִי|tehˈi|0|mono",
@@ -714,7 +714,7 @@
      "הֱיֵה|hejˈe|0|default"
     ],
     "chabad": [
-     "תַּנְיָא|tˈanjo|1|default+milel",
+     "תַּנְיָא|tˈanjo|1|extraExc",
      "מַשְׁבִּיעִים|maʃbˈiim|1|default+milel",
      "אוֹתוֹ|ˈojsoj|1|default+milel",
      "תְּהִי|tehˈi|0|mono",
@@ -737,8 +737,8 @@
   "tanya-la1-2": {
    "prep": "וְצָרִיךְ לְהָבִין, דְּהָא תְּנַן: \"וְאַל תְּהִי רָשָׁע בִּפְנֵי עַצְמֶךָ\".",
    "ipa": {
-    "israeli": "vetsaʁˈiχ lehavˈin, dehˈa tenˈan. veʔˈal tehˈi ʁaʃˈa bifnˈej ʔatsmˈeχa.",
-    "chabad": "vetsˈoʁiχ lehˈovin, dehˈo tenˈan. veˈal tehˈi ʁˈoʃo bˈifnej atsmˈeχo."
+    "israeli": "vetsaʁˈiχ lehavˈin, dehˈa tenˈan, veʔˈal tehˈi ʁaʃˈa bifnˈej ʔatsmˈeχa.",
+    "chabad": "vetsˈoʁiχ lehˈovin, dehˈo tenˈan, veˈal tehˈi ʁˈoʃo bˈifnej atsmˈeχo."
    },
    "trace": {
     "israeli": [
@@ -823,8 +823,8 @@
   "tanya-la1-4": {
    "prep": "אַךְ הָעִנְיָן, כִּי הִנֵּה מָצִינוּ בַּגְּמָרָא הַשֵּׁם חֲלוּקּוֹת: צַדִּיק וְטוֹב לוֹ, צַדִּיק וְרַע לוֹ, רָשָׁע וְטוֹב לוֹ, רָשָׁע וְרַע לוֹ, וּבֵינוֹנִי.",
    "ipa": {
-    "israeli": "ʔˈaχ haʔinjˈan, kˈi hinˈe matsˈinu baɡemaʁˈa haʃˈem χalukˈot. tsadˈik vetˈov lˈo, tsadˈik veʁˈa lˈo, ʁaʃˈa vetˈov lˈo, ʁaʃˈa veʁˈa lˈo, ʔuvenonˈi.",
-    "chabad": "ˈaχ hoˈinjon, kˈi hˈinej motsˈinu baɡemˈoʁo haʃˈejm χalˈukojs. tsˈadik vetˈojv lˈoj, tsˈadik veʁˈa lˈoj, ʁˈoʃo vetˈojv lˈoj, ʁˈoʃo veʁˈa lˈoj, ʔuvejnˈojni."
+    "israeli": "ʔˈaχ haʔinjˈan, kˈi hinˈe matsˈinu baɡemaʁˈa haʃˈem χalukˈot, tsadˈik vetˈov lˈo, tsadˈik veʁˈa lˈo, ʁaʃˈa vetˈov lˈo, ʁaʃˈa veʁˈa lˈo, ʔuvenonˈi.",
+    "chabad": "ˈaχ hoˈinjon, kˈi hˈinej motsˈinu baɡemˈoʁo haʃˈejm χalˈukojs, tsˈadik vetˈojv lˈoj, tsˈadik veʁˈa lˈoj, ʁˈoʃo vetˈojv lˈoj, ʁˈoʃo veʁˈa lˈoj, ʔuvejnˈojni."
    },
    "trace": {
     "israeli": [
@@ -878,8 +878,8 @@
   "hayomyom-tishrei3-1": {
    "prep": "מַתְחִילִין \"מִזְמוֹר לְדָוִד\" וְלֹא \"לְכוּ נְרַנְּנָה\", וְכֵן בְּכׇל שַׁבָּת מוֹצָאֵי יוֹם טוֹב. הַפְּטוּרָה: שׁוּבָה יִכָּשְׁלוּ בָּם. מִי קֵל כָּמוֹךָ מִיְּמֵי קֶדֶם.",
    "ipa": {
-    "israeli": "matχilˈin mizmˈoʁ ledavˈid velˈo leχˈu neʁanenˈa, veχˈen beχˈol ʃabˈat motsˈaʔej jˈom tˈov. hapetuʁˈa. ʃuvˈa jikaʃlˈu bˈam. mˈi kˈel kamˈoχa mijemˈej kˈedem.",
-    "chabad": "masχˈilin mˈizmojʁ ledˈovid velˈoj leχˈu neʁˈaneno, veχˈejn beχˈol ʃˈabos mojtsˈoej jˈojm tˈojv. hapetˈuʁo. ʃˈuvo jikˈoʃlu bˈom. mˈi kˈejl komˈojχo mˈijemej kˈedem."
+    "israeli": "matχilˈin mizmˈoʁ ledavˈid velˈo leχˈu neʁanenˈa, veχˈen beχˈol ʃabˈat motsˈaʔej jˈom tˈov. hapetuʁˈa, ʃuvˈa jikaʃlˈu bˈam. mˈi kˈel kamˈoχa mijemˈej kˈedem.",
+    "chabad": "masχˈilin mˈizmojʁ ledˈovid velˈoj leχˈu neʁˈaneno, veχˈejn beχˈol ʃˈabos mojtsˈoej jˈojm tˈojv. hapetˈuʁo, ʃˈuvo jikˈoʃlu bˈom. mˈi kˈejl komˈojχo mˈijemej kˈedem."
    },
    "trace": {
     "israeli": [
@@ -1087,8 +1087,8 @@
   "bavli-bb100a-1": {
    "prep": "רַב אָשֵׁי אָמַר: כׇּל מִן הַצַּד, דֶּרֶךְ עֲקַלָּתוֹן הִיא; קְרוֹבָה לָזֶה, וּרְחוֹקָה לָזֶה.",
    "ipa": {
-    "israeli": "ʁˈav ʔaʃˈej ʔamˈaʁ. kˈol mˈin hatsˈad, dˈeʁeχ ʔakalatˈon hˈi, keʁovˈa lazˈe, ʔuʁeχokˈa lazˈe.",
-    "chabad": "ʁˈav ˈoʃej ˈomaʁ. kˈol mˈin hatsˈad, dˈeʁeχ akalˈosojn hˈi, keʁˈojvo lˈoze, ʔuʁeχˈojko lˈoze."
+    "israeli": "ʁˈav ʔaʃˈej ʔamˈaʁ, kˈol mˈin hatsˈad, dˈeʁeχ ʔakalatˈon hˈi, keʁovˈa lazˈe, ʔuʁeχokˈa lazˈe.",
+    "chabad": "ʁˈav ˈoʃej ˈomaʁ, kˈol mˈin hatsˈad, dˈeʁeχ akalˈosojn hˈi, keʁˈojvo lˈoze, ʔuʁeχˈojko lˈoze."
    },
    "trace": {
     "israeli": [
@@ -1126,8 +1126,8 @@
   "bavli-bb100a-2": {
    "prep": "וְלֵימָא לְהוּ: שִׁקְלוּ דִּידְכוּ וְהַבוּ לִי דִּידִי! הָא מַנִּי, רַבִּי אֱלִיעֶזֶר הִיא. דְּתַנְיָא, רַבִּי יְהוּדָה אוֹמֵר מִשּׁוּם רַבִּי אֱלִיעֶזֶר: רַבִּים שֶׁבֵּרְרוּ",
    "ipa": {
-    "israeli": "velemˈa lehˈu. ʃiklˈu didχˈu vehˈavu lˈi didˈi! hˈa mˈani, ʁabˈi ʔeliʔˈezeʁ hˈi. detanjˈa, ʁabˈi jehudˈa ʔomˈeʁ miʃˈum ʁabˈi ʔeliʔˈezeʁ. ʁabˈim ʃebeʁeʁˈu",
-    "chabad": "velˈejmo lehˈu. ʃˈiklu dˈidχu vehˈavu lˈi dˈidi! hˈo mˈani, ʁˈabi eliˈezeʁ hˈi. desˈanjo, ʁˈabi jehˈudo ˈojmejʁ mˈiʃum ʁˈabi eliˈezeʁ. ʁˈabim ʃebˈejʁeʁu"
+    "israeli": "velemˈa lehˈu, ʃiklˈu didχˈu vehˈavu lˈi didˈi! hˈa mˈani, ʁabˈi ʔeliʔˈezeʁ hˈi. detanjˈa, ʁabˈi jehudˈa ʔomˈeʁ miʃˈum ʁabˈi ʔeliʔˈezeʁ, ʁabˈim ʃebeʁeʁˈu",
+    "chabad": "velˈejmo lehˈu, ʃˈiklu dˈidχu vehˈavu lˈi dˈidi! hˈo mˈani, ʁˈabi eliˈezeʁ hˈi. desˈanjo, ʁˈabi jehˈudo ˈojmejʁ mˈiʃum ʁˈabi eliˈezeʁ, ʁˈabim ʃebˈejʁeʁu"
    },
    "trace": {
     "israeli": [
@@ -1181,8 +1181,8 @@
   "siddur-shacharit1-1": {
    "prep": "הוֹדוּ לַהַשֵּׁם קִרְאוּ בִשְׁמוֹ, הוֹדִיעוּ בָעַמִּים עֲלִילוֹתָיו: שִׁירוּ לוֹ זַמְּרוּ לוֹ, שִׂיחוּ בְּכָל נִפְלְאֹתָיו: הִתְהַלְּלוּ בְּשֵׁם קָדְשׁוֹ, יִשְׂמַח לֵב מְבַקְּשֵׁי הַשֵּׁם: דִּרְשׁוּ",
    "ipa": {
-    "israeli": "hodˈu lahaʃˈem kiʁʔˈu viʃmˈo, hodˈiʔu vaʔamˈim ʔalilotˈav. ʃˈiʁu lˈo zameʁˈu lˈo, sˈiχu beχˈol nifleʔotˈav. hithalelˈu beʃˈem kodʃˈo, jismˈaχ lˈev mevakeʃˈej haʃˈem. diʁʃˈu",
-    "chabad": "hˈojdu lahˈaʃejm kˈiʁu vˈiʃmoj, hojdˈiu voˈamim alilˈojsov. ʃˈiʁu lˈoj zˈameʁu lˈoj, sˈiχu beχˈol nifleˈojsov. hishˈalelu beʃˈejm kˈodʃoj, jˈismaχ lˈejv mevˈakeʃej haʃˈejm. dˈiʁʃu"
+    "israeli": "hodˈu lahaʃˈem kiʁʔˈu viʃmˈo, hodˈiʔu vaʔamˈim ʔalilotˈav, ʃˈiʁu lˈo zameʁˈu lˈo, sˈiχu beχˈol nifleʔotˈav, hithalelˈu beʃˈem kodʃˈo, jismˈaχ lˈev mevakeʃˈej haʃˈem, diʁʃˈu",
+    "chabad": "hˈojdu lahˈaʃejm kˈiʁu vˈiʃmoj, hojdˈiu voˈamim alilˈojsov, ʃˈiʁu lˈoj zˈameʁu lˈoj, sˈiχu beχˈol nifleˈojsov, hishˈalelu beʃˈejm kˈodʃoj, jˈismaχ lˈejv mevˈakeʃej haʃˈejm, dˈiʁʃu"
    },
    "trace": {
     "israeli": [
@@ -1238,8 +1238,8 @@
   "siddur-shacharit1-2": {
    "prep": "מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת לְדָוִד: אֲרוֹמִמְךָ הַשֵּׁם כִּי דִלִּיתָנִי, וְלֹא שִׂמַּחְתָּ אֹיְבַי לִי: הַשֵּׁם אֱלֹקָי, שִׁוַּעְתִּי אֵלֶיךָ וַתִּרְפָּאֵנִי: הַשֵּׁם הֶעֱלִיתָ מִן שְׁאוֹל",
    "ipa": {
-    "israeli": "mizmˈoʁ ʃˈiʁ χanukˈat habˈajit ledavˈid. ʔaʁomimχˈa haʃˈem kˈi dilitˈani, velˈo simˈaχta ʔojvˈaj lˈi. haʃˈem ʔelokˈaj, ʃivˈaʔti ʔelˈeχa vatiʁpaʔˈeni. haʃˈem heʔelˈita mˈin ʃeʔˈol",
-    "chabad": "mˈizmojʁ ʃˈiʁ χanˈukas habˈajis ledˈovid. aʁojmˈimχo haʃˈejm kˈi dilisˈoni, velˈoj simˈaχto ˈojvaj lˈi. haʃˈejm elˈojkoj, ʃivˈati ejlˈeχo vatiʁpoˈejni. haʃˈejm heelˈiso mˈin ʃeˈojl"
+    "israeli": "mizmˈoʁ ʃˈiʁ χanukˈat habˈajit ledavˈid, ʔaʁomimχˈa haʃˈem kˈi dilitˈani, velˈo simˈaχta ʔojvˈaj lˈi, haʃˈem ʔelokˈaj, ʃivˈaʔti ʔelˈeχa vatiʁpaʔˈeni, haʃˈem heʔelˈita mˈin ʃeʔˈol",
+    "chabad": "mˈizmojʁ ʃˈiʁ χanˈukas habˈajis ledˈovid, aʁojmˈimχo haʃˈejm kˈi dilisˈoni, velˈoj simˈaχto ˈojvaj lˈi, haʃˈejm elˈojkoj, ʃivˈati ejlˈeχo vatiʁpoˈejni, haʃˈejm heelˈiso mˈin ʃeˈojl"
    },
    "trace": {
     "israeli": [
@@ -1328,8 +1328,8 @@
   "synthetic-abbr": {
    "prep": "וְהַקָּדוֹשׁ בָּרוּךְ הוּא אָמַר לְמשֶׁה רַבֵּנוּ עָלָיו הַשָּׁלוֹם: \"וְכוּלֵּי\" (שְׁמוֹת יוּד בֵּית, גִּימֶל).",
    "ipa": {
-    "israeli": "vehakadˈoʃ baʁˈuχ hˈu ʔamˈaʁ lemʃˈe ʁabˈenu ʔalˈav haʃalˈom. veχulˈej ʃemˈot jˈud bˈet, ɡˈimel.",
-    "chabad": "vehakˈodojʃ bˈoʁuχ hˈu ˈomaʁ lemʃˈe ʁabˈejnu ˈolov haʃˈolojm. veχˈulej ʃemˈojs jˈud bˈejs, ɡˈimel."
+    "israeli": "vehakadˈoʃ baʁˈuχ hˈu ʔamˈaʁ lemʃˈe ʁabˈenu ʔalˈav haʃalˈom, veχulˈej,ʃemˈot jˈud bˈet, ɡˈimel,.",
+    "chabad": "vehakˈodojʃ bˈoʁuχ hˈu ˈomaʁ lemʃˈe ʁabˈejnu ˈolov haʃˈolojm, veχˈulej,ʃemˈojs jˈud bˈejs, ɡˈimel,."
    },
    "trace": {
     "israeli": [

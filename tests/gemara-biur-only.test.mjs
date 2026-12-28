@@ -223,7 +223,7 @@ test('browser: setting default is off, persists when enabled, and sits with the 
   try {
     const p = await pageWith(b, srv.url);
     await p.goto(srv.url + '#/settings');
-    await p.waitForSelector('input[name=ttsGemaraBiurOnly]');
+    await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('input[name=ttsGemaraBiurOnly]');
     const inTts = await p.evaluate(() => {
       const el = document.querySelector('input[name=ttsGemaraBiurOnly]');
       return !!(el && el.closest('#set-tts'));
@@ -237,7 +237,7 @@ test('browser: setting default is off, persists when enabled, and sits with the 
     // enabling biur-only clears the vocalized-Gemara option
     const p2 = await pageWith(b, srv.url, { prefs: { ttsVocalizedGemara: true, ttsGemaraBiurOnly: false } });
     await p2.goto(srv.url + '#/settings');
-    await p2.waitForSelector('input[name=ttsGemaraBiurOnly]');
+    await p2.click('.tts-adv-details > summary:visible'); await p2.waitForSelector('input[name=ttsGemaraBiurOnly]');
     assert.equal(await p2.isChecked('input[name=ttsVocalizedGemara]'), true);
     await p2.locator('input[name=ttsGemaraBiurOnly]').check({ force: true });
     assert.equal(await p2.isChecked('input[name=ttsVocalizedGemara]'), false);

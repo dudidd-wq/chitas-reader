@@ -13,12 +13,12 @@ test('אנא בכח appears once, as a heading', async () => {
 });
 import { dupTitleDrops } from '../site/js/texts.js';
 import fs from 'node:fs';
-test('heading-echo notes dropped site-wide (47), real repeats untouched', () => {
+test('heading-echo notes dropped site-wide (48 after the 1.0.272 audit), real repeats untouched', () => {
   const d = fileURLToPath(new URL('../site/data/siddur/', import.meta.url)); let c = 0;
   for (const b of fs.readdirSync(d)) { if (!fs.statSync(d + b).isDirectory()) continue;
     for (const f of fs.readdirSync(d + b)) { const r = JSON.parse(fs.readFileSync(d + b + '/' + f)).b;
       for (const i of dupTitleDrops(r, b, +f.split('.')[0])) { c++; assert.equal(r[i][0], 'n'); } } }
-  assert.equal(c, 47);
+  assert.equal(c, 48);
 });
 test('ברכת הגומל title once, as heading', async () => {
   for (const [b, n] of [['shacharit', 5], ['shabbat', 5]]) {

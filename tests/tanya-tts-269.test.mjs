@@ -14,6 +14,7 @@ import { analyze, scriptPass } from '../site/js/analyzer.js';
 import { textToIPA } from '../site/js/g2p.js';
 import { niqqudForTTS } from '../site/js/niqqud.js';
 
+import { fileURLToPath } from 'node:url';
 const D = new URL('../site/data/', import.meta.url);
 const stress = JSON.parse(fs.readFileSync(new URL('../site/voice/stress-he.json', import.meta.url)));
 const lex = JSON.parse(fs.readFileSync(new URL('../site/voice/pro/voclex.json', import.meta.url)));
@@ -57,9 +58,9 @@ test('1.0.269: editorial notes are not read; unpointed headings are pointed', ()
   const ed = /הגהה(?! מאדמו)|נוסח אחר|בכתב יד(?!ו)|אפשר צריך להיות/;
   const hits = [];
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.json') ? [path.join(d, e.name)] : []);
-  for (const f of walk(new URL('tanya/', D).pathname)) {
+  for (const f of walk(fileURLToPath(new URL('tanya/', D)))) {
     const d = JSON.parse(fs.readFileSync(f, 'utf8'));
-    for (const s of d.say || []) if (typeof s === 'string' && ed.test(bare(s))) hits.push([path.relative(new URL('tanya/', D).pathname, f), s]);
+    for (const s of d.say || []) if (typeof s === 'string' && ed.test(bare(s))) hits.push([path.relative(fileURLToPath(new URL('tanya/', D)), f), s]);
   }
   assert.ok(hits.length >= 20, 'editorial notes found: ' + hits.length);
   for (const [f, s] of hits) { const a = bare(ana(s)); assert.doesNotMatch(a, /הגהה(?! מאדמו)|נוסח אחר|בכתב יד(?!ו)|אפשר צריך להיות|ליתא/, f + ': ' + a.slice(0, 200)); }
@@ -97,7 +98,7 @@ test('1.0.269: no "תו לא מוכר" in the analyzer output of Tanya, Gemara, 
     return out;
   };
   for (const corpus of ['tanya', 'gemara', 'tolt', 'onkelos']) {
-    const base = new URL(corpus + '/', D).pathname;
+    const base = fileURLToPath(new URL(corpus + '/', D));
     let n = 0; const bad = [];
     for (const f of walk(base)) {
       let d; try { d = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { continue; }

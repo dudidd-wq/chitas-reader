@@ -19,6 +19,16 @@
   <main id="view" tabindex="-1"></main>
 </div>
 <div id="reader" hidden></div>
+<dialog id="car-mode" dir="rtl" aria-labelledby="car-title">
+  <header id="car-title"></header>
+  <div id="car-stage" aria-live="off"><div id="car-first"></div><div id="car-second"></div></div>
+  <div class="car-controls">
+    <button id="car-prev">הקודם</button><button id="car-play">הפעלה</button><button id="car-next">הבא</button>
+    <button id="car-speed" dir="ltr" aria-label="מהירות">1×</button>
+    <button id="car-inc" aria-label="הגדלה">א+</button><button id="car-dec" aria-label="הקטנה">א−</button>
+    <button id="car-exit">יציאה ממצב רכב</button>
+  </div>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:2rem">האתר דורש JavaScript כדי לחשב את השיעורים היומיים.</p></noscript>
 <script type="module" src="js/app.js"></script>

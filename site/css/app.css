@@ -975,6 +975,43 @@ html[data-bnav] #reader .r-bottom, html[data-bnav] #reader .lnav { padding-botto
 }
 
 
+/* Read-aloud and the two-row car display */
+.tts-primary { min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+.tts-primary fieldset { min-inline-size: 0; margin: 0; }
+.tts-primary .set-sub, .tts-primary p { margin: .4rem 0; }
+.tts-primary #tts-preview { justify-self: start; min-height: 44px; }
+.tts-primary .tts-source .seg-ctl > label, #qv-gender-label .seg-ctl > label {
+  flex: 1 1 0 !important; min-width: 0; padding: .4rem .15rem; text-align: center;
+  justify-content: center; border-radius: 1.6rem; min-height: 48px; line-height: 1.3;
+}
+#tts-source-note { display: block; margin-top: .65rem; }
+.tts-adv-details { border-top: 1px solid var(--line); padding-block: .6rem; }
+.tts-adv-details > summary { cursor: pointer; font-weight: 600; padding-block: .8rem; }
+.tts-adv-details > * + * { margin-block: 1rem; }
+@media (max-width: 545px) {
+  /* Keep the large playback targets reachable in one RTL row. */
+  .r-bottom.tts-on .tts-ctl { gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .tts-ctl .btn { min-width: 44px; padding-inline: .15rem; }
+}
+#car-mode[open] {
+  position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  box-sizing: border-box; width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; border: 0; background: #0B1220; color: #FFFBEB; text-align: center;
+  padding: max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+#car-title { font-size: clamp(19px,5vmin,36px); color: #FDE68A; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#car-stage { display: grid; align-content: center; grid-template-columns: minmax(0,1fr); font: bold 60px/1.4 'Frank Ruhl Libre', 'Noto Serif Hebrew', serif; }
+#car-stage > div { white-space: nowrap; height: 1.4em; }
+.car-controls { display: grid; grid-template-columns: 1fr 1.2fr 1fr 1fr .8fr .8fr 1.6fr; gap: clamp(4px,1vw,16px); }
+#car-mode button { padding: .2em; min-height: clamp(56px,16vmin,96px); border: 1px solid #52627b; background: #1e2d46; color: inherit; border-radius: 16px; font: 700 clamp(17px,4.8vmin,30px)/1.15 system-ui; touch-action: manipulation; }
+#car-mode #car-play { background: #FDE68A; color: #0B1220; }
+#car-mode button:active { border-color: #FFFBEB; background: #3b5072; }
+@media (max-width: 540px) {
+  .car-controls { grid-template-columns: repeat(4, 1fr); }
+  #car-play { grid-column: span 2; }
+}
+.tts-adv-details:not([open]) > :not(summary) { display: none !important; }
+
 /* ===================================================================================================================
    1.0.113: designs (prefs.design) – "ספר קודש" (sefer), "מודרני וצבעוני" (modern), "לילי" (nocturne).
    The default 'classic' sets no data-design attribute, so none of the rules below apply to it. Each design restyles
@@ -1519,4 +1556,3 @@ html[data-rashi-font="text"][data-design] .r-content .rashi { font-family: var(-
 /* 1.0.258: pro settings opt-in – controls shown with the pro section meet the 44×44 tap target */
 #pro-cloud-region, #pro-cloud-key { min-height: 44px; box-sizing: border-box; }
 #pro a[href*="LICENSE.blue-codec"] { display: inline-block; min-height: 44px; min-width: 44px; line-height: 44px; padding: 0 .25rem; }
-

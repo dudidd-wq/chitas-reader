@@ -6,7 +6,7 @@ const ROOT=fileURLToPath(new URL('../',import.meta.url)),walk=d=>fs.readdirSync(
 const files=walk('site/data/siddur').filter(f=>f.endsWith('.json')&&!f.endsWith('/index.json')).sort(),data=JSON.parse(fs.readFileSync(ROOT+'site/voice/stress-he.json'));
 const trace=s=>{const m=prepareForTTS(s,{primaryStress:true}),tr=[];textToIPA(m.replace(/\u05AB/g,''),{data,accents:{primary:m},trace:tr});return tr;};
 test('1.0.80/1.0.94: every Siddur source field is the proofread text; the speech build does not edit display/nusach',()=>{
- const original=files.map(f=>{const d=JSON.parse(fs.readFileSync(f));delete d.say;return[f,d];});assert.equal(crypto.createHash('sha256').update(JSON.stringify(original)).digest('hex'),'3c0a859044dda561b9f58ea41212f0e9eec95a502f39985bcdf9b38e2b527e25'/* 1.0.94: display text changed on purpose by the Tehillat Hashem proofreading (tools/data/siddur-proofread-194.json); still only the say layer is generated */);
+ const original=files.map(f=>{const d=JSON.parse(fs.readFileSync(f));delete d.say;return[f,d];});assert.equal(crypto.createHash('sha256').update(JSON.stringify(original)).digest('hex'),'c1851c86fb6342563c40812c1d549df4f6ca50d8e10dfad2609890fe392bf482'/* 1.0.272 Siddur audit and biblical cantillation, 1.0.94: display text changed on purpose by the Tehillat Hashem proofreading (tools/data/siddur-proofread-194.json); still only the say layer is generated */);
 });
 test('1.0.80: speech sanitizer drops nested nonspoken markers/instructions, keeps prayer words',()=>{
  assert.equal(siddurSpeechHtml('(א) אָמֵן <span class="sid-in">הקהל <span lang="en">Cong</span></span> <span data-nr="1">אבג</span> תּוֹדָה').replace(/\s+/g,' ').trim(),'אָמֵן תּוֹדָה'.normalize('NFD'));

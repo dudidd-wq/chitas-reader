@@ -13,7 +13,7 @@ test('1.0.80: Siddur paragraph/table/repeats keep local primary metadata and ski
 test('local voice update: exact UI, no automatic fetch, click reuses models and downloads only changed stress',{skip:!CHROME},async()=>{
  const srv=await serve(),b=await launch();try{const p=await pageWith(b,srv.url);await p.goto(srv.url+'#/settings');
  await p.evaluate(async files=>{const c=await caches.open('voice-v1');for(const k of ['ort','wasm','config','full'])await c.put(new URL(files[k].url,document.baseURI),new Response('cached placeholder'));await c.put(new URL('voice/stress-he.json?v=legacy',document.baseURI),new Response('{}'));},VOICE_FILES);
- const req=[];p.on('request',r=>{if(r.url().includes('/voice/'))req.push(new URL(r.url()).pathname);});await p.reload();await p.waitForSelector('#qv-dl:visible');
+ const req=[];p.on('request',r=>{if(r.url().includes('/voice/'))req.push(new URL(r.url()).pathname);});await p.reload();await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-dl:visible');
  assert.equal(await p.textContent('#qv-dl'),'קול איכותי – הורדה חד-פעמית (92 MB)');assert.match(await p.textContent('#qv-st'),/אינו מותקן/);assert.deepEqual(req,[]);
  await p.click('#qv-dl');await p.waitForFunction(()=>document.querySelector('#qv-dl').hidden&&document.querySelector('input[name=ttsEngine][value=piper]').checked);
  assert.deepEqual(req,['/voice/stress-he.json']);assert.match(await p.textContent('#qv-st'),/מותקן במכשיר/);

@@ -308,6 +308,7 @@ export function markShvaNa(L, opt = {}) {
   }
   return L;
 }
+const SHAMRA = qamatzKey('שָׁמְרָה');
 /** Qamatz katan where it is not marked: kol (כָּל and its prefixed forms), and words of a list verified against the
  *  Torah/Tehillim edition, which marks qamatz katan (data.qk: key → index of the letter). Nothing else is guessed. */
 export function markQamatzKatan(L, data = {}) {
@@ -454,7 +455,10 @@ function wordToIPA1(word, k, data, opt) {
   if (D.tavRafe !== 't' && !L.some(l => /[\u05B0-\u05BC\u05C7]/.test(l.diac))) D = { ...D, tavRafe: 't' };
   if (opt.raw) return modern(postNormalize(phonemizeLetters(L)));   // word already carries its marks (tests)
   if (!opt.noShvaNa) markShvaNa(L);
-  markQamatzKatan(L, data);
+  // The biblical imperative and the ordinary feminine past share a qk lookup key.
+  // Keep /a/ in unaccented prose. Verse accents and explicit U+05C7 retain /o/.
+  if (L[0].ch !== 'ש' || qamatzKey(L) !== SHAMRA ||
+      typeof opt.accents === 'string' || opt.accents instanceof Map) markQamatzKatan(L, data);
   const nu = nuclei(L);
   if (!opt.noStress && nu.length) {
     const j = Math.max(0, nu.length - 1 - Math.min(k ?? 0, nu.length - 1));

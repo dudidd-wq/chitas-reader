@@ -42,7 +42,8 @@ export const CHROME = findChrome();
 export const launch = () => chromium.launch({ executablePath: CHROME });
 /** Default test prefs: location already chosen (skips the first-run question). */
 // 1.0.244: the smart siddur depends on the real clock; older tests see the full siddur, smart-siddur tests turn it on with a fixed clock.
-export const PREFS = { il: true, locationChosen: true, smartSiddur: false };
+// Tests interacting with the underlying reader use manual full-screen mode.
+export const PREFS = { ttsFullScreen: 'manual', il: true, locationChosen: true, smartSiddur: false };
 export async function pageWith(browser, base, { prefs = {}, progress = {}, viewport = { width: 390, height: 800 }, init } = {}) {
   const ctx = await browser.newContext({ viewport, locale: 'he-IL', serviceWorkers: 'block' });
   const p = await ctx.newPage();

@@ -78,6 +78,7 @@ export function corpusForms() {
 export async function ensureAramForms() {
   if (FORMS.ARAM.size > 0) return true;
   const url = new URL('../engine/aram-forms.json', import.meta.url);
+  if (url.protocol !== 'file:') url.search = '?v=273';
   try {
     if (typeof fetch === 'function') {
       const r = await fetch(url);

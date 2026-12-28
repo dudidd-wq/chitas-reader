@@ -74,7 +74,7 @@ test('1.0.88 browser: four choices, default unchanged; natural downloads only on
   const voiceReqs = () => log.filter(p => p.includes('/voice/'));
   try {
     const p = await pageWith(b, srv.url, { init: fakeSynth });
-    await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-st');
+    await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-st');
     assert.deepEqual(await p.$$eval('input[name=ttsGender]', a => a.map(x => x.value)), ['male', 'deep', 'natural', 'female']);
     assert.equal(await p.isChecked('input[name=ttsGender][value=male]'), true, 'default stays the male timbre');
     // preview: a small file outside /voice/, fetched only on click

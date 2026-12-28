@@ -78,12 +78,12 @@ test('1.0.92 browser: slider in settings and the read-aloud sheet, readout + res
   const srv = await serve(), b = await launch();
   try {
     const p = await pageWith(b, srv.url, { init: fake });
-    await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-pitch-in');
+    await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-pitch-in');
     assert.equal(await p.$eval('#qv-pitch-in', e => [e.min, e.max, e.step, e.value].join()), '-6,6,0.5,0');
     assert.match(await p.textContent('#qv-pitch'), /עמוק יותר[\s\S]*גבוה יותר/);
     assert.equal(await p.isDisabled('#qv-pitch-reset'), true);
-    // placed between the voice choice and the pronunciation
-    assert.ok(await p.evaluate(() => { const a = document.querySelector('#qv-prev-row'), m = document.querySelector('#qv-pitch'), h = document.querySelector('#qv-havara-label'); return !!(a.compareDocumentPosition(m) & 4) && !!(m.compareDocumentPosition(h) & 4); }));
+    // The advanced pitch control stays between the local and pronunciation samples.
+    assert.ok(await p.evaluate(() => { const a = document.querySelector('#qv-local-examples'), m = document.querySelector('#qv-pitch'), h = document.querySelector('#qv-havara-prev'); return !!(a.compareDocumentPosition(m) & 4) && !!(m.compareDocumentPosition(h) & 4); }));
     await slide(p, '#qv-pitch-in', 2.5);
     assert.equal(await p.textContent('#o-pitch'), '+2.5 חצאי טון');
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('chitas-reader.v1')).prefs.ttsPitch), 2.5);
@@ -94,7 +94,7 @@ test('1.0.92 browser: slider in settings and the read-aloud sheet, readout + res
     await p.goto(srv.url + '#/r/hayomyom/2026-11-09'); await p.waitForSelector('#rc .seg');
     await p.keyboard.press('p'); await p.waitForFunction(() => window.__pitches.length >= 1);
     assert.equal(await p.evaluate(() => window.__pitches[0]), 1);
-    await p.click('#t-set'); await p.waitForSelector('#sheet #qv-pitch-in');
+    await p.click('#t-set'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#sheet #qv-pitch-in');
     await slide(p, '#sheet #qv-pitch-in', -3);
     await p.waitForFunction(() => window.__pitches.some(x => Math.abs(x - 2 ** (-3 / 12)) < 1e-3), null, { timeout: 10000 });
     assert.equal(await p.textContent('#sheet #o-pitch'), '−3 חצאי טון');
@@ -105,7 +105,7 @@ test('1.0.92 browser: the local voice reads with the offset, and the preview pla
   const log = [], srv = await serve(undefined, log), b = await launch();
   try {
     const p = await pageWith(b, srv.url, { init: fake, prefs: { ttsPitch: 2 } });
-    await p.goto(srv.url + '#/settings'); await p.waitForSelector('#qv-st');
+    await p.goto(srv.url + '#/settings'); await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#qv-st');
     assert.equal(await p.$eval('#qv-pitch-in', e => e.value), '2');
     await p.click('.qv-prev[data-v=male]'); await p.waitForTimeout(1500);
     assert.ok(log.some(x => x.includes('/voice-samples/female.mp3')), 'shifted male preview fetched from unshifted base');

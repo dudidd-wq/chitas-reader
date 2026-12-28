@@ -54,7 +54,7 @@ export function proSettingsHtml(prefs) {
       <label><input type="radio" name="proEngine" value="pro" ${prefs.ttsEngine === 'pro' ? 'checked' : ''}>מקצועי במכשיר</label>
       ${flags.cloud === 'on' ? `<label><input type="radio" name="proEngine" value="cloud" ${prefs.ttsEngine === 'cloud' ? 'checked' : ''}>ענן (מפתח Azure שלך)</label>` : ''}
     </div>
-    <p class="qv-sub">קול:</p><div class="seg-ctl" role="radiogroup">${voices('male')}${voices('female')}</div>
+    <div id="pro-voices" class="seg-ctl" role="radiogroup" aria-label="קול מקצועי במכשיר">${voices('male')}${voices('female')}</div>
     <p class="row"><button type="button" class="btn ghost" id="pro-sample">השמעה לדוגמה</button></p>
     <p id="pro-st" role="status" aria-live="polite">בודק…</p>
     <progress id="pro-prog" max="1" value="0" hidden></progress>
@@ -124,7 +124,7 @@ export async function bindProSettings(root, ctx) {
       speaker.startAt(0);
     } catch { failed(); }
   });
-  root.addEventListener('change', e => {
+  (root.closest?.('form') || root).addEventListener('change', e => {
     if (e.target.name === 'proVoice') { setProVoicePref(e.target.value); ctx.onVoiceChange?.(e.target.value); }
     // "not in use" goes back to the engine the reader had before (Piper stays Piper), never silently to the browser voice
     if (e.target.name === 'proEngine') { const v = e.target.value; if (v !== 'off' && !['pro', 'cloud'].includes(ctx.prefs.ttsEngine)) rememberEngine(ctx.prefs.ttsEngine); ctx.setPref('ttsEngine', v === 'off' ? previousEngine() : v); ctx.onEngineChange?.(); }

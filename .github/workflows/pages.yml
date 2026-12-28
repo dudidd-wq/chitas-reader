@@ -54,6 +54,12 @@ jobs:
           for id in $ids; do
             gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}"
           done
+      - name: Keep the latest published daily audio on regular deployments
+        uses: actions/cache/restore@v4
+        with:
+          path: site/daily-audio
+          key: daily-audio-v1-
+          restore-keys: daily-audio-v1-
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

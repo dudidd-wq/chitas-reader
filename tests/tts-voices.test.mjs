@@ -27,7 +27,7 @@ test('network voices: unusable – local voice is the only one used, network voi
     assert.deepEqual(order, ['Device Hebrew'], 'usable voices are local only');
     await openChrome(p);
     await p.click('#b-tts', { button: 'right' });
-    await p.waitForSelector('#sheet:not([hidden]) #voice-sel');
+    await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#sheet:not([hidden]) #voice-sel');
     const opts = await p.$$eval('#voice-sel option', o => o.map(x => ({ t: x.textContent, d: x.disabled, v: x.value })));
     const cloud = opts.find(o => /Cloud Hebrew/.test(o.t));
     assert.ok(cloud && cloud.d && cloud.v === '' && /מקוון.*לא זמין/.test(cloud.t), JSON.stringify(opts));
@@ -81,7 +81,7 @@ test('no network voice → no disclosure clutter', { skip }, async () => {
     await p.goto(srv.url + '#/r/tanya/2026-02-06'); await p.waitForSelector('#rc .seg');
     await openChrome(p);
     await p.click('#b-tts', { button: 'right' });
-    await p.waitForSelector('#sheet:not([hidden]) #voice-sel');
+    await p.click('.tts-adv-details > summary:visible'); await p.waitForSelector('#sheet:not([hidden]) #voice-sel');
     assert.equal(await p.$eval('#voice-net', e => e.hidden), true);
   } finally { await b.close(); srv.close(); }
 });
