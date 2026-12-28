@@ -101,6 +101,7 @@ function applyPrefs() {
   // 1.0.120: play lives in the slim bar in every design, including the original.
   if (typeof syncNav === 'function' && document.getElementById('reader')) syncNav();
   r.dataset.theme = prefs.theme; r.dataset.font = prefs.font; r.dataset.readingBold = String(prefs.readingBold);
+  try { window.ChitasAutoDisplay?.setAppTheme?.(prefs.theme); } catch {}
   r.style.setProperty('--reading-weight', prefs.readingBold ? '700' : '400');
   r.style.setProperty('--size', prefs.size + 'px'); r.style.setProperty('--lh', prefs.lineHeight);
   const meta = document.querySelector('meta[name="theme-color"]');
