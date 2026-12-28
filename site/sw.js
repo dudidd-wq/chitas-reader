@@ -5,7 +5,7 @@
 // re-fetched and checked against the manifest hash. Only when that succeeded is the old cache deleted; until then it
 // remains an offline fallback, so an update while the network is poor never loses the 30-day save.
 const VERSION = '1.0.273';
-const DATA_VERSION = '80f5b9686b6b';
+const DATA_VERSION = 'f563d41b2c03';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${DATA_VERSION}`;
 const MANIFEST = new URL('data/manifest.json', self.registration.scope).href;
