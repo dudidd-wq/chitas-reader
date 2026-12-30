@@ -2982,8 +2982,21 @@ async function startReaderSpeech(resume, request) {
   const unit = R.unit, iso = R.iso, doc = R.doc;
   if (!doc) return; // still loading (e.g. right after a day change): nothing to read yet
   const automatic = prefs.ttsSource === 'auto' && prefs.ttsEngine === 'web';
+  // Fluency fix: the pre-built daily lesson is preferred for every engine choice that it can stand in for (auto,
+  // pro, and the local Piper voice when the reader chose its own female timbre – the daily file IS the noa voice,
+  // rendered offline as whole sentences). A play pressed
+  // while its small JSON is still loading waits for it (bounded), instead of silently starting on-device synthesis.
+  const dailyEngine = automatic || prefs.ttsEngine === 'pro' || (prefs.ttsEngine === 'piper' && prefs.ttsGender === 'female');
+  if (dailyEngine && !R.daily && R.dailyRequest) {
+    // the AudioContext must start inside the click (a local voice may still be chosen after the wait)
+    if (piperSupported()) try { PiperSpeaker.prototype.ctx.call({}); } catch { /* checked again on play */ }
+    const req = R.dailyRequest;
+    const data = await Promise.race([req.catch(() => null), new Promise(r => setTimeout(() => r(null), 2500))]);
+    if (R.dailyRequest === req && !R.daily && data) R.daily = data;
+    if (request !== ttsRequest || R.speaker || R.doc !== doc) return;
+  }
   const segmentIds = R.daily && new Set(R.segs.map(el => el.dataset.id));
-  const daily = (automatic || prefs.ttsEngine === 'pro') && !R.lib && !R.sid && !R.personal &&
+  const daily = dailyEngine && !R.lib && !R.sid && !R.personal &&
     prefs.ttsHavara === 'israeli' && !prefs.ttsBiur && prefs.ttsSkipCites &&
     prefs.ttsDivineScripture === 'hashem' && prefs.ttsDivineOral === 'hashem' &&
     (unit !== 'chumash' || (prefs.ttsRashi && prefs.il && prefs.rashi)) && R.daily?.date === iso && R.daily.lessonId === unit &&
@@ -3066,6 +3079,7 @@ async function startReaderSpeech(resume, request) {
       R.speaker = null; R.ttsShown = false; showTtsBar(false);
       if (code === 'daily') {
         R.daily = null;
+        toast('ההקראה המוכנה של היום אינה זמינה – ממשיכים בקול שבמכשיר.'); // never switch engines silently
         ttsToggle({ doc, q: dailyPlayer.queue[dailyPlayer.i] });
         return;
       }

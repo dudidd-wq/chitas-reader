@@ -1,6 +1,6 @@
 // Voice worker: loads the installed local voice from Cache Storage (never from the network) and synthesises chunks.
 // Messages in: {type:'init', variant:'full'|'int8'|'natural'} · {type:'synth', id, text, accents, rate, timbre, havara}
-// Messages out: {type:'ready', ms} · {type:'audio', id, audio, sampleRate, ipa, ms} · {type:'error', id?, code, message}
+// Messages out: {type:'ready', ms} · {type:'audio', id, audio, sampleRate, ipa, ms, leadQuietSec, tailQuietSec} · {type:'error', id?, code, message}
 import { VOICE_FILES } from './voice-files.js';
 import { createVoice } from './piper-core.js';
 
@@ -33,7 +33,7 @@ self.onmessage = async ({ data: m }) => {
     try {
       if (!voice) await loading;
       const t = performance.now(), r = await voice.synth(m.text, { accents: m.accents, rate: m.rate, timbre: m.timbre || null, havara: m.havara || 'israeli', guardNames: m.guardNames });
-      self.postMessage({ type: 'audio', id: m.id, audio: r.audio, sampleRate: voice.sampleRate, ipa: r.ipa, ms: Math.round(performance.now() - t) }, [r.audio.buffer]);
+      self.postMessage({ type: 'audio', id: m.id, audio: r.audio, sampleRate: voice.sampleRate, ipa: r.ipa, ms: Math.round(performance.now() - t), leadQuietSec: r.leadQuietSec, tailQuietSec: r.tailQuietSec }, [r.audio.buffer]);
     } catch (e) { self.postMessage({ type: 'error', id: m.id, code: e.code || 'synth-failed', message: String(e?.message || e) }); }
   }
 };

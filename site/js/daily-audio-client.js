@@ -43,13 +43,16 @@ async function asset(path, timeout) {
   if (!r.ok) throw new Error('Unpublished');
   return r;
 }
+/** Fluency fix: the pre-built lesson is the primary, most fluent path. The old 0.7 s / 0.8 s / 6 s limits made a slow
+ *  mobile connection silently drop it for on-device synthesis (and the whole MP3, ~5-10 MB, rarely arrived in 6 s). */
+export const DAILY_TIMEOUTS = { manifestMs: 4000, lessonMs: 4000, audioMs: 90000 };
 export async function loadDailyAudio(date, unit) {
   try {
-    const m = await (await asset('manifest.json', 700)).json();
+    const m = await (await asset('manifest.json', DAILY_TIMEOUTS.manifestMs)).json();
     if (!validManifest(m) || m.date !== date) return null;
     const item = m.lessons.find(x => x.lessonId === unit);
     if (!item) return null;
-    const d = await (await asset(item.url, 800)).json();
+    const d = await (await asset(item.url, DAILY_TIMEOUTS.lessonMs)).json();
     if (!validLesson(d) || d.date !== date || d.lessonId !== unit) return null;
     if (item.audioUrl && item.audioUrl !== date + '/' + d.audioUrl) return null;
     if (item.durationMs != null && item.durationMs !== d.durationMs) return null;
@@ -116,7 +119,7 @@ export class DailySpeaker extends Speaker {
     this.mediaSession(true);
     try {
       if (!this.url) {
-        const blob = await (await asset(this.opts.daily.date + '/' + this.opts.daily.audioUrl, 6000)).blob();
+        const blob = await (await asset(this.opts.daily.date + '/' + this.opts.daily.audioUrl, DAILY_TIMEOUTS.audioMs)).blob();
         if (token !== this.generation) return;
         this.url = URL.createObjectURL(blob);
         this.audio.src = this.url;

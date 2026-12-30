@@ -96,19 +96,21 @@ test('t362u: Piper queues sanitized speech with the right highlight IDs and paus
   const second = ' נַמְשִׁיךְ לִקְרֹא אֶת הַטֶּקְסְט.';
   speaker.load([segment], opts);
   assert.deepEqual(readQueue(), [[first + second, 0.38, undefined], [display[2], 0.22, undefined]]);
+  // fluency fix: the follow slices no longer cut the speech – the sentence is one chunk, the slice inside it is a mark
+  const marks = () => speaker.queue.map(q => (q.marks || []).map(m => [m.hl.id, m.at]));
   speaker.load([{ ...segment, hls: [follow] }], opts);
   assert.deepEqual(readQueue(), [
-    [first, 0, 'piper-0'],
-    [second, 0.38, 'piper-1'],
+    [first + second, 0.38, 'piper-0'],
     [display[2], 0.22, 'piper-2'],
   ]);
+  assert.deepEqual(marks(), [[['piper-1', first.length]], []]);
   const hlsOnlyCounts = display.map((text, i) => ({ id: `piper-${i}`, letters: lettersOf(text) }));
   speaker.load([{ ...segment, hls: [hlsOnlyCounts] }], opts);
   assert.deepEqual(readQueue(), [
-    [first, 0, 'piper-0'],
-    [second, 0.38, 'piper-1'],
+    [first + second, 0.38, 'piper-0'],
     [display[2], 0.22, 'piper-2'],
   ]);
+  assert.deepEqual(marks(), [[['piper-1', first.length]], []]);
   // Pointed speech aligns דַּייָ -> דַּהַשֵּׁם even when follow metadata carries no display text.
   const aram = 'קוּרְבָּנַיָּא דַּייָ בְּרֵישָׁא, וּבָתַר כֵּן נִשְׁמַע כָּל מִלָּה';
   const aramDisplay = splitFollowText(aram, 20);
@@ -116,9 +118,9 @@ test('t362u: Piper queues sanitized speech with the right highlight IDs and paus
   const aramHls = aramDisplay.map((text, i) => ({ id: `aram-${i}`, letters: lettersOf(text) }));
   speaker.load([{ parts: [aram], hls: [aramHls] }], opts);
   assert.deepEqual(readQueue(), [
-    ['קוּרְבָּנַיָּא דַּהַשֵּׁם בְּרֵישָׁא,', 0, 'aram-0'],
-    [' וּבָתַר כֵּן נִשְׁמַע כָּל מִלָּה', 0.22, 'aram-1'],
+    ['קוּרְבָּנַיָּא דַּהַשֵּׁם בְּרֵישָׁא, וּבָתַר כֵּן נִשְׁמַע כָּל מִלָּה', 0.22, 'aram-0'],
   ]);
+  assert.deepEqual(marks(), [[['aram-1', 'קוּרְבָּנַיָּא דַּהַשֵּׁם בְּרֵישָׁא,'.length]]]);
 });
 
 test('t362u: speech/display alignment stays 1:1 when counts match, and maps by letters otherwise', () => {
@@ -160,7 +162,7 @@ test('t362u: source keeps frozen pins and adds the size control next to the high
   assert.match(tts, /const source = \[\.\.\.pauseChunks\(prepared\)\]/);
   assert.match(tts, /followPauseChunks\(source, s\.hls\?\.\[pi\]\)/);
   assert.match(piper, /const text = this\.isPro \? pointEinAffirmations\(prepared\) : prepared;/);
-  assert.match(piper, /followPauseChunks\(\[\.\.\.pauseChunks\(text\)\], s\.hls\?\.\[pi\], nameOptions\)/);
+  assert.match(piper, /followMarks\(\[\.\.\.pauseChunks\(text\)\], s\.hls\?\.\[pi\], nameOptions\)/);
   assert.doesNotMatch(app, /הצג מה שהוקרא/);
   const css = fs.readFileSync(new URL('../site/css/app.css', import.meta.url), 'utf8');
   assert.match(css, /data-speak-size="mid"/);

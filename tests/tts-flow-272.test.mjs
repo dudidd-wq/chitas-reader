@@ -118,7 +118,8 @@ test('legacy-compat: padFor 60 ms / 0 without endPunct, q.gap path exact; levelL
     delete globalThis.__ttsPauseScale;
     assert.equal(sp.padFor({ gap: 0, final: false }, { sampleRate: SR }), Math.round(0.06 * SR));
     assert.equal(sp.padFor({ gap: 0, final: true }, { sampleRate: SR }), 0);
-    for (const sr of RATES) assert.equal(sp.padFor({ gap: 0.38, final: true, endPunct: 'period', brk: 4 }, { sampleRate: sr, tailQuietSec: 0.075 }), Math.round(0.38 * sr), 'gap path: no margin subtraction');
+    // fluency fix: q.gap is the TOTAL pause – the measured kept tail (75 ms) and the assumed lead (12 ms) are part of it
+    for (const sr of RATES) assert.equal(sp.padFor({ gap: 0.38, final: true, endPunct: 'period', brk: 4 }, { sampleRate: sr, tailQuietSec: 0.075 }), Math.round((0.38 - 0.075 - 0.012) * sr), 'gap path: kept margins subtracted');
     const sp2 = speaker(1.5); assert.equal(sp2.padFor({ gap: 0.38 }, { sampleRate: SR }), Math.round(0.38 * SR / 1.5));
   } finally { if (prev !== undefined) globalThis.__ttsPauseScale = prev; }
   assert.deepEqual(Array.from(PV.levelLoudness(levelQuietIn, 1000)).slice(0, 15), LEVEL_REF_QUIET);

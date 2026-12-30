@@ -375,6 +375,31 @@ export function followPauseChunks(pauseList, follow, nameOptions) {
   return applyFollowCuts(list, followCuts(prepared, followWithSpokenNames(follow, prepared, nameOptions)));
 }
 
+/** Fluency fix: the follow highlight no longer cuts the SPEECH. Every pause chunk stays one synthesis unit (a whole
+ *  sentence / clause); the display slices become timed marks inside it. Returns the pause list with, per chunk,
+ *  hl (the slice active at its start, or the chunk's own hl) and marks [{hl, at}] (character offsets inside the chunk
+ *  where a later slice begins; the speaker turns them into highlight times by letter weight). Lossless: the chunk
+ *  texts and gaps are exactly pauseList's. */
+export function followMarks(pauseList, follow, nameOptions) {
+  const list = Array.isArray(pauseList) ? pauseList : [];
+  const prepared = list.map(x => x.c).join('');
+  const cuts = followCuts(prepared, followWithSpokenNames(follow, prepared, nameOptions));
+  let pos = 0;
+  return list.map(item => {
+    const c = item.c, startAt = pos, end = pos + c.length; pos = end;
+    if (!Array.isArray(cuts) || !cuts.length || !cuts.some(k => k.id)) return { ...item, hl: item.hl ?? null, marks: [] };
+    const head = cuts.find(k => k.start <= startAt && k.end > startAt);
+    const marks = cuts.filter(k => k.id && k.start > startAt && k.start < end && lettersOf(c.slice(k.start - startAt)) > 0)
+      .map(k => ({ hl: { id: k.id }, at: k.start - startAt }));
+    return { ...item, hl: head?.id ? { id: head.id } : (item.hl ?? null), marks };
+  });
+}
+/** letter-weighted fraction (0..1) of a chunk spoken before character offset `at` */
+export function markFraction(text, at) {
+  const all = lettersOf(text) || 1;
+  return Math.max(0, Math.min(1, lettersOf(String(text).slice(0, at)) / all));
+}
+
 export function clearHlNow(root = (typeof document !== 'undefined' ? document : null)) {
   root?.querySelectorAll?.('.hl-now').forEach(e => e.classList.remove('hl-now'));
   if (root?.classList?.contains('hl-now')) root.classList.remove('hl-now');

@@ -5,7 +5,8 @@
 import { Speaker } from './tts.js';
 import { pauseChunks } from './tts-prep.js';
 import { prepareSpeechForTTS } from './divine-tts.js';
-import { followPauseChunks } from './tts-live-hl.js';
+import { followMarks, markFraction } from './tts-live-hl.js';
+import { pauseAfter } from './audio-post.js';
 import { VOICE_FILES } from './voice-files.js';
 import { timbreFor, f0Stats } from './voice-pitch.js';
 import { markVoiceInstalled, markVoiceRemovedByUser } from './voice-ux.js';
@@ -149,14 +150,15 @@ export class PiperSpeaker extends Speaker {
         const primary = !!s.primaryParts?.[pi];
         const nameOptions = { divineName: s.divineNames?.[pi] ?? opts.divineName, guardNames: this.isPro || opts.guardNames, source: html };
         const prepared = prepareSpeechForTTS(html, { ...nameOptions, stress: true, chol: pi === 0 ? s.chol : undefined, cites: opts.skipCites !== false && !!s.cites?.[pi], primaryStress: primary, unit: opts.unit });
-        // t362u: follow sub-utterances are slices of this already-prepared text (concat unchanged; mid-slice gap is 0).
+        // Fluency fix: a pause chunk (whole sentence / clause) is ONE synthesis unit. The follow highlight slices
+        // (t362u) no longer cut the speech; they are timed marks inside the chunk (followMarks).
         const text = this.isPro ? pointEinAffirmations(prepared) : prepared;
-        for (const { c, gap, hl } of followPauseChunks([...pauseChunks(text)], s.hls?.[pi], nameOptions)) chunks.push(primary
-          ? { c: c.replace(/\u05AB/g, ''), acc: { primary: c }, gap, hl }
-          : { c, acc: s.accParts?.[pi] ?? (pi === 0 ? s.acc : null), gap, hl });
+        for (const { c, gap, hl, marks } of followMarks([...pauseChunks(text)], s.hls?.[pi], nameOptions)) chunks.push(primary
+          ? { c: c.replace(/\u05AB/g, ''), acc: { primary: c }, gap, hl, marks }
+          : { c, acc: s.accParts?.[pi] ?? (pi === 0 ? s.acc : null), gap, hl, marks });
       });
       const total = chunks.reduce((a, x) => a + x.c.length, 0) || 1; let done = 0;
-      for (const { c, acc, gap, hl } of chunks) { this.queue.push({ si, text: c, acc, gap, hl, frac: done / total }); done += c.length; }
+      for (const { c, acc, gap, hl, marks } of chunks) { this.queue.push({ si, text: c, acc, gap, hl, ...(marks?.length ? { marks } : {}), frac: done / total }); done += c.length; }
     });
     this.segCount = segments.length; this.bad = 0; this.audio = new Map();
   }
@@ -183,8 +185,61 @@ export class PiperSpeaker extends Speaker {
   fetchChunk(i) {
     const q = this.queue[i]; if (!q) return null;
     const g = timbreFor(this.opts.voiceGender, this.opts.pitch), key = i + '@' + (this.opts.rate || 1) + '@' + (this.opts.voiceGender || 'male') + '@' + (this.opts.havara || 'israeli') + '@' + (this.opts.pitch || 0);
-    if (!this.audio.has(key)) { const p = synth(q.text, q.acc, this.opts.rate || 1, g, this.opts.havara || 'israeli', this.opts.guardNames); p.catch(() => {}); this.audio.set(key, p); }
+    if (!this.audio.has(key)) { const p = synth(q.text, q.acc, this.opts.rate || 1, g, this.opts.havara || 'israeli', this.opts.guardNames); p.then(v => { p.value = v; }, () => { p.failed = true; }); this.audio.set(key, p); }
     return this.audio.get(key);
+  }
+  /** Fluency fix: silence after a chunk = the punctuation pause table (audio-post.js; paragraph end 0.38 s, sentence
+   *  0.37 s, ';' 0.26 s, ',' 0.16 s) minus the quiet the trim already kept at this tail and the next head. The
+   *  old pad (q.gap on top of ~60 ms of kept margins) gave 0.45 s pauses everywhere. q.gap 0 (a highlight slice /
+   *  continuation) stays 0. Samples. */
+  padFor(q, m) {
+    if (!(q?.gap > 0)) return 0;
+    const i = this.queue.indexOf(q), paragraph = i >= 0 && (i === this.queue.length - 1 || this.queue[i + 1].si !== q.si);
+    const sec = pauseAfter(q.text, { paragraph, forced: !/[.:;?!׃,]["״'׳’”»)\]]*$/.test(q.text.trim()), rate: this.opts.rate || 1, scale: globalThis.__ttsPauseScale ?? 1,
+      tailQuietSec: m.tailQuietSec ?? 0.05, leadQuietSec: 0.015 });
+    return Math.round(sec * m.sampleRate);
+  }
+  /** highlight marks inside a chunk (followMarks): fire at their letter-weighted share of the speech, from `delay`
+   *  seconds (the chunk's start on the clock) – one timer per mark, cancelled by cut() */
+  armMarks(q, delaySec, speechSec, token) {
+    for (const t of this.markTimers || []) clearTimeout(t);
+    this.markTimers = [];
+    for (const mk of q?.marks || []) {
+      const at = Math.max(0, delaySec + speechSec * markFraction(q.text, mk.at));
+      const t = setTimeout(() => { if (this.token === token && this.state === 'playing') this.onSegment?.(q.si, q.frac, { ...q, hl: mk.hl }); }, at * 1000);
+      t?.unref?.(); this.markTimers.push(t);
+    }
+  }
+  /** Fluency fix (gapless Web Audio): ~0.3 s before the playing chunk ends, the next chunk – if already rendered – is
+   *  started exactly at the end time on the audio clock, so there is no onended latency gap between chunks. If it is
+   *  not ready, the usual onended path continues. */
+  armPreschedule(token) {
+    clearTimeout(this.preTimer);
+    const ac = PiperSpeaker.ac; if (!ac || this.usesForegroundAudio() || !(this.endAt > 0)) return;
+    const wait = Math.max(0, (this.endAt - ac.currentTime - 0.3) * 1000);
+    this.preTimer = setTimeout(() => this.preschedule(token), wait); this.preTimer?.unref?.();
+  }
+  preschedule(token) {
+    const ac = PiperSpeaker.ac;
+    if (this.token !== token || this.state !== 'playing' || this.stopAfterCurrent || !ac) return;
+    const i = this.i + 1, q = this.queue[i]; if (!q) return;
+    const p = this.fetchChunk(i), m = p?.value;
+    if (!m) { if (ac.currentTime < this.endAt - 0.03) { this.preTimer = setTimeout(() => this.preschedule(token), 25); this.preTimer?.unref?.(); } return; }
+    if (!m.audio.length) return;
+    const pad = this.padFor(q, m), buf = ac.createBuffer(1, m.audio.length + pad, m.sampleRate);
+    buf.copyToChannel ? buf.copyToChannel(m.audio, 0) : buf.getChannelData(0).set(m.audio);
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
+    const at = Math.max(this.endAt, ac.currentTime + 0.005), next = this.token = Symbol();
+    src.onended = () => { if (this.token !== next || this.state !== 'playing') return; this.advanceFromChunk(null); };
+    src.start(at);
+    this.prevSrc = this.src; this.src = src; this.i = i; this.endAt = at + buf.duration;
+    const delay = Math.max(0, at - ac.currentTime);
+    const t = setTimeout(() => { if (this.token === next && this.state === 'playing') { this.chunkStarted = performance.now(); this.onSegment?.(q.si, q.frac, q); } }, delay * 1000); t?.unref?.();
+    this.armMarks(q, delay, m.audio.length / m.sampleRate, next);
+    if (globalThis.__piperLog) globalThis.__piperLog.push({ text: q.text, ipa: m.ipa, ms: m.ms, sec: m.audio.length / m.sampleRate, gender: ['female', 'deep', 'natural'].includes(this.opts.voiceGender) ? this.opts.voiceGender : 'male', havara: this.opts.havara || 'israeli', pitch: this.opts.pitch || 0, f0: f0Stats(m.audio, m.sampleRate).mean });
+    for (const k of [1, 2, 3, 4]) this.fetchChunk(i + k);
+    for (const k of this.audio.keys()) if (parseInt(k) < i - 1) this.audio.delete(k);
+    this.armPreschedule(next);
   }
   async speakCurrent() {
     if (this.state !== 'playing' || !worker) return;
@@ -194,21 +249,25 @@ export class PiperSpeaker extends Speaker {
     this.onSegment?.(q.si, q.frac, q);
     let m;
     try { m = await this.fetchChunk(i); } catch (e) { if (this.token === token) this.fail('piper-' + (e.code || 'synth-failed')); return; }
-    for (const k of [1, 2]) this.fetchChunk(i + k);   // synthesise ahead while this chunk plays
+    for (const k of [1, 2, 3, 4]) this.fetchChunk(i + k);   // synthesise 4 chunks ahead while this chunk plays
     for (const k of this.audio.keys()) if (parseInt(k) < i - 1) this.audio.delete(k);
     if (this.token !== token || this.state !== 'playing') return;
     if (!m.audio.length) { this.i++; this.speakCurrent(); return; }   // nothing to say (e.g. punctuation only) – not a sleep-timer stop
-    // 1.0.96: q.gap – seconds of silence after the chunk (the Gemara's pause at a comma / period), appended to the buffer
-    const pad = Math.round((q.gap || 0) * m.sampleRate / (this.opts.rate || 1));
+    // 1.0.96: silence after the chunk (the pause at a comma / period), appended to the buffer – now the pause table
+    // minus the quiet already kept (padFor)
+    const pad = this.padFor(q, m);
     this.playPcm(m, pad, token);
     this.chunkStarted = performance.now();
+    this.armMarks(q, 0, m.audio.length / m.sampleRate, token);
+    this.armPreschedule(token);
     // test hook only (the tests define __piperLog): what was played, incl. the timbre and its measured mean F0
     if (globalThis.__piperLog) globalThis.__piperLog.push({ text: q.text, ipa: m.ipa, ms: m.ms, sec: m.audio.length / m.sampleRate, gender: ['female', 'deep', 'natural'].includes(this.opts.voiceGender) ? this.opts.voiceGender : 'male', havara: this.opts.havara || 'israeli', pitch: this.opts.pitch || 0, f0: f0Stats(m.audio, m.sampleRate).mean });
   }
   playPcm(m, pad, token) {
     // always release whatever is already coming out of the speaker before starting the new chunk
     try { this.src?.stop(); } catch { /* not started or already stopped */ }
-    this.src = null;
+    try { this.prevSrc?.stop(); } catch { /* not started or already stopped */ }
+    this.src = null; this.prevSrc = null; this.endAt = 0;
     if (this.usesForegroundAudio()) {
       const samples = pad ? new Float32Array(m.audio.length + pad) : m.audio;
       if (pad) samples.set(m.audio, 0);
@@ -229,6 +288,7 @@ export class PiperSpeaker extends Speaker {
     const src = this.src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
     src.onended = () => { if (this.token !== token || this.state !== 'playing') return; this.advanceFromChunk(null); };
     src.start();
+    this.endAt = (ac.currentTime || 0) + (buf.duration ?? (m.audio.length + pad) / m.sampleRate);
   }
   ensureAudioEl() {
     if (!this.el) {
@@ -246,7 +306,12 @@ export class PiperSpeaker extends Speaker {
     }
     if (this.audioUrl) { URL.revokeObjectURL(this.audioUrl); this.audioUrl = null; }
   }
-  cut() { this.token = null; try { this.src?.stop(); } catch { /* not started */ } this.src = null; this.releaseAudio(); }
+  cut() {
+    this.token = null; clearTimeout(this.preTimer); for (const t of this.markTimers || []) clearTimeout(t); this.markTimers = [];
+    try { this.src?.stop(); } catch { /* not started */ }
+    try { this.prevSrc?.stop(); } catch { /* not started */ }
+    this.src = null; this.prevSrc = null; this.endAt = 0; this.releaseAudio();
+  }
   finish() { this.releaseAudio(); super.finish(); }
   pause() {
     if (this.state !== 'playing') return;

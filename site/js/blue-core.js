@@ -2,6 +2,7 @@
 // IPA -> 44.1 kHz audio. Port of the blue_onnx release path (MIT, Maxim Melichov): tagged text ids,
 // duration_predictor_style, text_encoder, Euler flow steps (CFG baked into the graph), vocoder.
 // Pure module: no DOM, works in a Worker and in Node (tests/bench). Every ORT tensor is disposed.
+import { activeRms, softLimit, dbToLin, linToDb, TARGET_RMS_DB, MAX_GAIN_DB } from './audio-post.js';
 export const SR = 44100, FRAME = 512 * 6, LDIM = 144;
 const REPL = { '“': '"', '”': '"', '‘': "'", '’': "'", '´': "'", '`': "'", '–': '-', '‑': '-', '—': '-', '_': ' ', '[': ' ', ']': ' ', '|': ' ', '^': ' ', '$': ' ' };
 /** same normalisation as blue_onnx ipa_text.normalize_ipa */
@@ -41,17 +42,24 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>
 export function randn(n, seed) { const r = rng(seed), a = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = Math.max(r(), 1e-12), v = r(), m = Math.sqrt(-2 * Math.log(u)); a[i] = m * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = m * Math.sin(2 * Math.PI * v); } return a; }
 /** FNV-1a of the IPA: a stable per-text seed, so the same chunk always renders the same audio */
 export function seedOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-/** trim to the predicted length, cut trailing low-energy tail, 8 ms fades, fixed per-voice gain + soft limiter */
-export function finish(wav, dur, gain = 1) {
+/** trim to the predicted length, cut trailing low-energy tail, 8 ms fades, per-voice gain + soft limiter.
+ *  Fluency fix: the gain is followed by active-speech RMS normalisation to -18 dBFS (clamped ±6 dB, audio-post.js), so
+ *  every BlueV3 chunk leaves the worker at the same loudness (the player's levelWithGain then applies one steady gain
+ *  instead of chasing 3-8 dB jumps). normalize: false keeps the old fixed-gain behaviour. */
+export function finish(wav, dur, gain = 1, { normalize = true } = {}) {
   let n = Math.min(wav.length, Math.round(dur * SR));
   const win = 441; let end = n;
   const keep = Math.round(SR * 0.06); // energy tail cut only in the last 15%, and always >= 60 ms after the last voiced window
   for (let i = n - win; i > n * 0.85; i -= win) { let e = 0; for (let j = i; j < i + win; j++) e += wav[j] * wav[j]; if (Math.sqrt(e / win) > 0.004) { end = Math.min(n, i + win + keep); break; } }
   n = end;
+  let g = gain;
+  if (normalize && n) {
+    const { rms } = activeRms(wav.subarray(0, n), SR);
+    if (rms > 0) g = gain * dbToLin(Math.max(-MAX_GAIN_DB, Math.min(MAX_GAIN_DB, TARGET_RMS_DB - linToDb(rms * gain))));
+  }
   const out = new Float32Array(n), fade = Math.round(SR * 0.008);
   for (let i = 0; i < n; i++) {
-    let v = wav[i] * gain;
-    v = Math.abs(v) > 0.8 ? Math.sign(v) * (0.8 + 0.2 * Math.tanh((Math.abs(v) - 0.8) / 0.2)) : v; // soft limit, ceiling ~ -1 dBFS
+    const v = softLimit(wav[i] * g); // soft limit, ceiling -1 dBFS
     const f = i < fade ? i / fade : (i > n - fade ? (n - i) / fade : 1);
     out[i] = v * f;
   }

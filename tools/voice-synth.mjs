@@ -3,7 +3,8 @@
 // Usage: node tools/voice-synth.mjs "<vocalised text>" out.wav [--int8] [--rate 1]
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { prepareForTTS, chunkText } from '../site/js/tts-prep.js';
+import { prepareForTTS } from '../site/js/tts-prep.js';
+import { prosodicUnits, pauseAfter } from '../site/js/audio-post.js';
 import { createVoice } from '../site/js/piper-core.js';
 
 const SITE = fileURLToPath(new URL('../site/', import.meta.url));
@@ -34,10 +35,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const v = await nodeVoice({ int8: process.argv.includes('--int8') });
   console.error('load ms', Math.round(performance.now() - t));
   const parts = [];
-  for (const c of chunkText(prepareForTTS(text, { stress: true, divineName: 'hashem' }))) {
-    t = performance.now(); const r = await v.synth(c, { rate, accents: text });
+  // same units and pauses as the daily builder: whole sentences / clauses, table pause minus the kept margins
+  for (const u of prosodicUnits(prepareForTTS(text, { stress: true, divineName: 'hashem' }))) {
+    t = performance.now(); const r = await v.synth(u.text, { rate, accents: text });
     console.error(`${Math.round(performance.now() - t)} ms → ${(r.audio.length / 22050).toFixed(2)} s | ${r.ipa}`);
-    parts.push(r.audio, new Float32Array(Math.round(22050 * 0.25)));
+    parts.push(r.audio, new Float32Array(Math.round(22050 * pauseAfter(u.text, { forced: u.forced, rate, tailQuietSec: r.tailQuietSec }))));
   }
   const all = new Float32Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
   fs.writeFileSync(out, wav(all));

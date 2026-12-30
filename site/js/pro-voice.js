@@ -8,6 +8,7 @@ import { analyze, splitChunk, estSec, CUT_KINDS, phonikudInput, alignPhonikud, n
 import * as AN from './analyzer.js';
 import { chunkForPhonikud } from './phonikud-core.js';
 import { hasUnresolvedEin } from './pro-guard.js';
+import { markFraction } from './tts-live-hl.js';
 import { Sha256 } from './pro-sha256.js';
 import { Governor, runtimeCheck, sentinelWrite, sentinelClear, sentinelOpen, SENTINEL_KEY, CRASH_KEY, isLowMem, isIOS, isMobile } from './pro-checks.js';
 
@@ -589,7 +590,7 @@ export class ProSpeaker extends PiperSpeaker {
       pieces.forEach((p, j) => {
         const isLast = j === pieces.length - 1;
         const n = (p.text.match(/\S+/g) || []).filter(t => /[\u05D0-\u05EA]/.test(t)).length;
-        out.push({ ...q, text: p.text, acc: pieceAcc(q.acc, p.text), src: q.text, ana, w0: wi, final: isLast && forcedCut ? false : p.final, kind: p.kind, frac: q.frac + (j ? 1e-6 * j : 0), gap: isLast ? (forcedCut ? 0 : q.gap) : 0, entry: k, ph: needPh ? 'todo' : 'none', replanned: false, ...(isLast ? {} : boundaryFields(p)) });
+        out.push({ ...q, text: p.text, acc: pieceAcc(q.acc, p.text), src: q.text, ana, w0: wi, final: isLast && forcedCut ? false : p.final, kind: p.kind, frac: q.frac + (j ? 1e-6 * j : 0), gap: isLast ? (forcedCut ? 0 : q.gap) : 0, entry: k, ph: needPh ? 'todo' : 'none', replanned: false, ...(isLast ? {} : boundaryFields(p)), ...pieceMarks(q, wi, n, p.text) });
         wi += n;
       });
     });
@@ -606,8 +607,9 @@ export class ProSpeaker extends PiperSpeaker {
       const pieces = splitChunk(q.text, { opening: acc, target: acc === 0 ? firstTarget : 12, rate, secPerPh: this.secPerPh });
       let wi = q.w0 || 0;
       const repl = pieces.map((p, j) => {
-        const r = { ...q, text: p.text, acc: pieceAcc(q.acc, p.text), w0: wi, final: j < pieces.length - 1 ? p.final : q.final, kind: p.kind, gap: j === pieces.length - 1 ? q.gap : 0, replanned: true, ...(j < pieces.length - 1 ? boundaryFields(p) : {}) };
-        wi += (p.text.match(/\S+/g) || []).filter(t => /[\u05D0-\u05EA]/.test(t)).length; return r;
+        const nw = (p.text.match(/\S+/g) || []).filter(t => /[\u05D0-\u05EA]/.test(t)).length;
+        const r = { ...q, text: p.text, acc: pieceAcc(q.acc, p.text), w0: wi, final: j < pieces.length - 1 ? p.final : q.final, kind: p.kind, gap: j === pieces.length - 1 ? q.gap : 0, replanned: true, ...(j < pieces.length - 1 ? boundaryFields(p) : {}), ...pieceMarks(q, wi - (q.w0 || 0), nw, p.text) };
+        wi += nw; return r;
       });
       this.queue.splice(k, 1, ...repl); changed = changed || repl.length > 1;
       acc += repl.reduce((a, p) => a + estSec(p.text, rate), 0); k += repl.length;
@@ -635,7 +637,7 @@ export class ProSpeaker extends PiperSpeaker {
       this.ensureAudioEl();
       if (this.usesScheduler()) this.streamOut();
     }
-    this.onState?.('playing'); this.mediaSession(true); this.gov.reset();
+    this.onState?.('playing'); this.mediaSession(true); this.gov.reset(); this.prebufferPending = true;
     this.played = Math.min(this.played, this.i - 1); clearTimeout(blueIdleTimer); stageOwner = this;
     // the heartbeat writes this speaker's current stage (a swap's 'phonikud-run' is never overwritten with 'synth')
     clearInterval(this.hb); this.hb = setInterval(() => sentinelWrite(this.stage), 5000); this.hb.unref?.();
@@ -819,7 +821,8 @@ export class ProSpeaker extends PiperSpeaker {
       const timbre = male && !same ? timbreFor('male', 0) : null;
       const r = await synthWithPiper(model, q.text, q.acc, speed, timbre, havara);
       if (cancelled()) return null;
-      this.fallbacks++; if (!same && !male) this.onNotice?.('קטע זה בקול אחר.');
+      // Fluency fix (engine lock): a chunk in another engine is never silent – it is always announced
+      this.fallbacks++; this.onNotice?.('קטע זה בקול אחר.');
       return { ...r, fallback: 'piper' };
     } catch (e) {
       if (unsafePronunciation(e.code)) throw e;
@@ -859,6 +862,13 @@ export class ProSpeaker extends PiperSpeaker {
       return;
     }
     if (this.token !== token || this.state !== 'playing') return;
+    // Fluency fix: a device that renders slower than real time (RTF >= 0.9, e.g. a single-thread phone WebView at
+    // 1.1-1.34) would start, run dry after the first piece and stall mid-sentence. Pre-buffer the next 2 pieces before
+    // the first sound of a run (play / skip / setRate), so the scheduler can join them gaplessly.
+    if (this.prebufferPending) {
+      this.prebufferPending = false;
+      if (this.isSlowDevice(m)) { this.prefetchAhead(i); await this.prebuffer(i, token); if (this.token !== token || this.state !== 'playing') return; }
+    }
     const sec = m.audio.length / m.sampleRate; this.gov.observe(m.rtf, sec);
     // the step decision comes before the look-ahead, so the chunks requested next carry the steps they will play at
     const next = this.queue[i + 1];
@@ -874,8 +884,21 @@ export class ProSpeaker extends PiperSpeaker {
     this.played = i;
     this.playPcm(m, pad, token);
     this.chunkStarted = performance.now();
+    if (!this.usesScheduler()) this.armMarks(q, 0, sec, token); // the scheduler fires marks on the audio clock
     this.maybeSwap(i);
     if (globalThis.__proLog) globalThis.__proLog.push({ i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph, lateMs: this.sched?.items?.find(x => x.i === i)?.lateMs });
+  }
+  /** RTF of this device: the measured EWMA once known, else the self-test's */
+  isSlowDevice(m) { const r = this.gov?.ewma ?? m?.rtf ?? this.rtfShort; return Number.isFinite(r) && Math.max(r, this.rtfShort || 0) >= 0.9; }
+  /** wait (max maxMs) until the next `need` pieces are rendered (or the queue ends) */
+  async prebuffer(i, token, need = 2, maxMs = 20000) {
+    const t0 = performance.now();
+    for (;;) {
+      let ok = true;
+      for (let k = 1; k <= need && i + k < this.queue.length; k++) { const p = this.findCachedChunk(i + k); if (!p || !p.done) { ok = false; break; } }
+      if (ok || this.token !== token || this.state !== 'playing' || performance.now() - t0 > maxMs) return;
+      await new Promise(r => { const t = setTimeout(r, 50); t?.unref?.(); });
+    }
   }
   prefetchAhead(i) {
     // look-ahead by time (§4.2): >= 25 s of audio or 4 chunks buffered
@@ -891,7 +914,12 @@ export class ProSpeaker extends PiperSpeaker {
    *  a known boundary (endPunct, contract v1) gets the pause hierarchy minus the quiet already kept at the join. */
   padFor(q, m) {
     const scale = globalThis.__ttsPauseScale ?? 1, rate = this.opts.rate || 1;
-    if (q.gap) return Math.round(q.gap * scale * m.sampleRate / rate);
+    // Fluency fix: q.gap is the TOTAL pause; the quiet trimEdges kept at this tail (45-75 ms) and the next head (12 ms)
+    // is part of it, so only the rest is appended (it was stacked on top: 0.38 + 0.087 s). Unknown margins: as before.
+    if (q.gap) {
+      const keep = Number.isFinite(m?.tailQuietSec) ? m.tailQuietSec + LEAD_ASSUMED : 0;
+      return Math.round(Math.max(0.6 * q.gap * scale / rate, q.gap * scale / rate - keep) * m.sampleRate);
+    }
     if (q.endPunct != null) {
       const j = planJoin({ targetMs: pauseMs(q, { rate, scale }), tailQuietMs: (m.tailQuietSec ?? 0.02) * 1000, leadQuietMs: LEAD_ASSUMED * 1000 });
       return Math.round(j.padMs / 1000 * m.sampleRate);
@@ -1053,6 +1081,12 @@ export class ProSpeaker extends PiperSpeaker {
         const m = it.m;
         if (globalThis.__proLog && q && m) globalThis.__proLog.push({ i: it.i, si: q.si, entry: q.entry, text: q.text, kind: q.kind, final: q.final, ipa: m.ipa, ms: m.ms, sec: m.audio.length / m.sampleRate, steps: this.gov.steps, fallback: m.fallback || null, split: !!m.split, guarded: m.guarded || 0, ph: q.ph, ahead: true, lateMs: it.lateMs });
       }
+      // highlight marks inside a scheduled piece (followMarks): at their letter-weighted share of the piece's speech
+      for (const it of sc.items) {
+        const q = this.queue[it.i]; if (!it.shown || !q?.marks?.length || (it.mk ?? 0) >= q.marks.length) continue;
+        const dur = it.m.audio.length / it.m.sampleRate; it.mk ??= 0;
+        while (it.mk < q.marks.length && now >= it.start + dur * markFraction(q.text, q.marks[it.mk].at)) { const mk = q.marks[it.mk++]; if (this.i === it.i) this.onSegment?.(q.si, q.frac, { ...q, hl: mk.hl }); }
+      }
       sc.items = sc.items.filter(it => !(it.shown && it.end < now - 1));
       const hidden = typeof document === 'object' && document.visibilityState === 'hidden';
       sc.watch = (!hidden && typeof requestAnimationFrame === 'function') ? requestAnimationFrame(tick) : setTimeout(tick, hidden ? 120 : 40);
@@ -1211,6 +1245,20 @@ function boundaryFields(p) { return { brk: p?.brk, endPunct: p?.endPunct, cue: p
 function softJoin(q) { return q?.brk != null ? q.brk <= 1 : (q?.endPunct === 'tech' || q?.endPunct === 'weak'); }
 /** the boundary after `text` from the analyzer (contract v1), or null while it does not exist */
 function boundaryOfText(text, next) { if (typeof AN.boundaryOf !== 'function') return null; try { return AN.boundaryOf(text, next) || null; } catch { return null; } }
+/** Fluency fix: the follow-highlight marks of an entry (char offsets in src.text, followMarks) for one piece cut from
+ *  it – w0: index of the piece's first Hebrew word within src, n: its word count. -> {hl, marks} with offsets in text */
+function pieceMarks(src, w0, n, text) {
+  if (!src?.marks?.length) return {};
+  const heb = t => /[\u05D0-\u05EA]/.test(t);
+  const wordAt = at => (String(src.text).slice(0, at).match(/\S+/g) || []).filter(heb).length;
+  const offsets = []; String(text).replace(/\S+/g, (t, o) => { if (heb(t)) offsets.push(o); return t; });
+  let hl = src.hl ?? null; const marks = [];
+  for (const mk of src.marks) {
+    const w = wordAt(mk.at);
+    if (w <= w0) hl = mk.hl; else if (w < w0 + n && offsets[w - w0] != null) marks.push({ hl: mk.hl, at: offsets[w - w0] });
+  }
+  return { hl, marks };
+}
 function pieceAcc(acc, text) { return acc && typeof acc === 'object' && typeof acc.primary === 'string' ? { primary: carryPrimary(acc.primary, text) } : acc; }
 export { floatToWavBlob };
 if (typeof addEventListener === 'function') addEventListener('pagehide', () => { sentinelClear(); abortPhonikud(); if (!phLock) terminateBlue('released'); });
